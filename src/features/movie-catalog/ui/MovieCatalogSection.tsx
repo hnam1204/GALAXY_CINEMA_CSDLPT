@@ -1,0 +1,102 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronRight, LocateFixed } from 'lucide-react';
+import { SectionHeading } from '@/shared/ui/SectionHeading';
+import { Button } from '@/shared/ui/Button';
+import { ROUTES } from '@/shared/config/constants';
+import type { MovieSummary, MovieTab } from '../model/movie.types';
+import { MovieCard } from './MovieCard';
+import { TrailerModal } from './TrailerModal';
+import { useMoviesByTab } from '../model/useMovieQueries';
+import { QueryEmptyState, QueryErrorState } from '@/shared/ui/QueryState';
+
+const TABS: { id: MovieTab; label: string }[] = [
+  { id: 'showing', label: 'Đang chiếu' },
+  { id: 'comingSoon', label: 'Sắp chiếu' },
+  { id: 'imax', label: 'Phim IMAX' },
+];
+
+interface MovieCatalogSectionProps {
+  limit?: number;
+  showMoreButton?: boolean;
+  initialTab?: MovieTab;
+}
+
+export function MovieCatalogSection({
+  limit = 8,
+  showMoreButton = true,
+  initialTab = 'showing',
+}: MovieCatalogSectionProps) {
+  const [tab, setTab] = useState<MovieTab>(initialTab);
+  const [region, setRegion] = useState('Toàn quốc');
+  const [trailerMovie, setTrailerMovie] = useState<MovieSummary | null>(null);
+
+  const { data = [], isLoading, isError, refetch } = useMoviesByTab(tab);
+
+  const visibleMovies = limit ? data.slice(0, limit) : data;
+
+  return (
+    <section className="mx-auto max-w-7xl px-4 py-10 md:py-12">
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-5 md:gap-8">
+          <SectionHeading title="PHIM" />
+          <div className="flex items-center gap-5 text-sm md:text-base font-semibold">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`relative pb-1.5 transition-colors ${
+                  tab === t.id
+                    ? 'text-[#034ea2] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#034ea2]'
+                    : 'text-[#4a4a4a] hover:text-[#034ea2]'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setRegion((r) => (r === 'Toàn quốc' ? 'TP. Hồ Chí Minh' : 'Toàn quốc'))}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#034ea2] hover:underline"
+        >
+          <LocateFixed className="h-4 w-4" />
+          {region}
+        </button>
+      </div>
+
+      {isLoading ? (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-6">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="aspect-[2/3] rounded-lg glx-skeleton" />
+          ))}
+        </div>
+      ) : isError ? (
+        <QueryErrorState onRetry={() => void refetch()} />
+      ) : visibleMovies.length === 0 ? (
+        <QueryEmptyState message="Không có phim phù hợp với bộ lọc hiện tại." />
+      ) : (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-6">
+          {visibleMovies.map((movie) => (
+            <MovieCard key={movie.id} movie={movie} onPlayTrailer={setTrailerMovie} />
+          ))}
+        </div>
+      )}
+
+      {showMoreButton && (
+        <div className="mt-8 flex justify-center">
+          <Link to={tab === 'comingSoon' ? ROUTES.comingSoon : ROUTES.showing}>
+            <Button variant="outline" size="md" className="px-7">
+              Xem thêm <ChevronRight className="h-4 w-4" />
+            </Button>
+          </Link>
+        </div>
+      )}
+
+      <TrailerModal movie={trailerMovie} onClose={() => setTrailerMovie(null)} />
+    </section>
+  );
+}

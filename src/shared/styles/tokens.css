@@ -1,0 +1,12 @@
+:root {
+  --color-primary-blue: #034ea2;
+  --color-primary-orange: #f58020;
+  --color-coral: #f26b38;
+  --color-coral-border: #fb9440;
+  --color-text-body: #4a4a4a;
+  --color-text-dark: #333333;
+  --color-text-muted: #777777;
+  --color-footer-bg: #333333;
+  --color-footer-text: #d0d0d0;
+  --font-sans: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}

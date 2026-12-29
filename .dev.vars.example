@@ -1,0 +1,5 @@
+JWT_SECRET=replace-with-a-long-random-secret
+SEPAY_WEBHOOK_SECRET=replace-with-sepay-webhook-secret
+SEPAY_BANK_CODE=VCB
+SEPAY_ACCOUNT_NO=0000000000
+SEPAY_ACCOUNT_NAME=GALAXY CINEMA

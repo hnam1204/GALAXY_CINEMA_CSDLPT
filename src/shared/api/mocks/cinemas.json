@@ -1,0 +1,44 @@
+[
+  {
+    "region": "TP. Hồ Chí Minh",
+    "cinemas": [
+      { "id": "glx-nguyen-du", "name": "Galaxy Nguyễn Du", "slug": "galaxy-nguyen-du", "address": "116 Nguyễn Du, Quận 1, TP.HCM" },
+      { "id": "glx-sala", "name": "Galaxy Sala", "slug": "galaxy-sala", "address": "Thiso Mall Sala, TP. Thủ Đức, TP.HCM" },
+      { "id": "glx-tan-binh", "name": "Galaxy Tân Bình", "slug": "galaxy-tan-binh", "address": "246 Nguyễn Hồng Đào, Tân Bình, TP.HCM" },
+      { "id": "glx-kinh-duong-vuong", "name": "Galaxy Kinh Dương Vương", "slug": "galaxy-kinh-duong-vuong", "address": "718bis Kinh Dương Vương, Q.6, TP.HCM" },
+      { "id": "glx-quang-trung", "name": "Galaxy Quang Trung", "slug": "galaxy-quang-trung", "address": "304A Quang Trung, Gò Vấp, TP.HCM" },
+      { "id": "glx-huynh-tan-phat", "name": "Galaxy Huỳnh Tấn Phát", "slug": "galaxy-huynh-tan-phat", "address": "1362 Huỳnh Tấn Phát, Q.7, TP.HCM" }
+    ]
+  },
+  {
+    "region": "Hà Nội",
+    "cinemas": [
+      { "id": "glx-trung-hoa", "name": "Galaxy Tràng Thi", "slug": "galaxy-trang-thi", "address": "10B Tràng Thi, Hoàn Kiếm, Hà Nội" },
+      { "id": "glx-mipec", "name": "Galaxy Mipec Long Biên", "slug": "galaxy-mipec-long-bien", "address": "Long Biên, Hà Nội" },
+      { "id": "glx-aeon-ha-dong", "name": "Galaxy Aeon Mall Hà Đông", "slug": "galaxy-aeon-ha-dong", "address": "Hà Đông, Hà Nội" }
+    ]
+  },
+  {
+    "region": "Miền Trung",
+    "cinemas": [
+      { "id": "glx-da-nang", "name": "Galaxy Đà Nẵng", "slug": "galaxy-da-nang", "address": "Tầng 3 Coopmart, 478 Điện Biên Phủ, Đà Nẵng" },
+      { "id": "glx-vinh", "name": "Galaxy Vinh", "slug": "galaxy-vinh", "address": "TP. Vinh, Nghệ An" },
+      { "id": "glx-buon-ma-thuot", "name": "Galaxy Buôn Ma Thuột", "slug": "galaxy-buon-ma-thuot", "address": "TP. Buôn Ma Thuột, Đắk Lắk" }
+    ]
+  },
+  {
+    "region": "Mê Kông & Miền Nam",
+    "cinemas": [
+      { "id": "glx-ben-tre", "name": "Galaxy Bến Tre", "slug": "galaxy-ben-tre", "address": "TP. Bến Tre" },
+      { "id": "glx-ca-mau", "name": "Galaxy Cà Mau", "slug": "galaxy-ca-mau", "address": "TP. Cà Mau" },
+      { "id": "glx-long-xuyen", "name": "Galaxy Long Xuyên", "slug": "galaxy-long-xuyen", "address": "TP. Long Xuyên, An Giang" }
+    ]
+  },
+  {
+    "region": "Hải Phòng & Quảng Ninh",
+    "cinemas": [
+      { "id": "glx-hai-phong", "name": "Galaxy Hải Phòng", "slug": "galaxy-hai-phong", "address": "104 Lương Khánh Thiện, Hải Phòng" },
+      { "id": "glx-ha-long", "name": "Galaxy Hạ Long", "slug": "galaxy-ha-long", "address": "TP. Hạ Long, Quảng Ninh" }
+    ]
+  }
+]

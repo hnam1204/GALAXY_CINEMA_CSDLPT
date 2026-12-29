@@ -1,0 +1,70 @@
+{
+  "reviews": [
+    {
+      "id": "rev-1",
+      "title": "[Review] Jumanji: Thế Giới Đảo Chiều – Cuộc Phiêu Lưu Đảo Ngược Đầy Hài Hước Và Kịch Tính",
+      "slug": "review-jumanji-the-gioi-dao-chieu",
+      "image": "https://cdn.galaxycine.vn/media/2026/12/18/jumanji-750_1797564861750.jpg",
+      "likes": 428,
+      "views": 18240
+    },
+    {
+      "id": "rev-2",
+      "title": "[Review] Avengers: Doomsday – Chương Mới Đầy Tham Vọng Của Vũ Trụ Điện Ảnh Marvel",
+      "slug": "review-avengers-doomsday",
+      "image": "https://cdn.galaxycine.vn/media/2026/12/10/avengers-doomsday-3_1796870864852.jpg",
+      "likes": 912,
+      "views": 34510
+    },
+    {
+      "id": "rev-3",
+      "title": "[Review] Người Mẹ Xấu – Tâm Lý Kịch Tính Nghẹt Thở Đến Phút Cuối",
+      "slug": "review-nguoi-me-xau",
+      "image": "https://cdn.galaxycine.vn/media/2026/12/21/1800x1200-17_1797820812325.jpg",
+      "likes": 215,
+      "views": 9420
+    },
+    {
+      "id": "rev-4",
+      "title": "[Review] The Angry Birds Movie 3 – Bữa Tiệc Sắc Màu Vui Nhộn Cho Cả Gia Đình",
+      "slug": "review-angry-birds-3",
+      "image": "https://cdn.galaxycine.vn/media/2026/12/18/the-angry-birds-3-2_1797584660496.jpg",
+      "likes": 176,
+      "views": 7830
+    }
+  ],
+  "blogs": [
+    {
+      "id": "blog-1",
+      "title": "IMAX With Laser Tại Galaxy Sala Có Gì Khác Biệt So Với Phòng Chiếu Tiêu Chuẩn?",
+      "slug": "imax-with-laser-galaxy-sala",
+      "image": "https://cdn.galaxycine.vn/media/2026/12/9/lich-chieu-jff2026--4_1796809542675.jpg",
+      "likes": 354,
+      "views": 14200
+    },
+    {
+      "id": "blog-2",
+      "title": "Liên Hoan Phim Nhật Bản JFF 2026: Những Tác Phẩm Không Thể Bỏ Lỡ Tại Galaxy",
+      "slug": "lien-hoan-phim-nhat-ban-jff-2026",
+      "image": "https://cdn.galaxycine.vn/media/2026/12/9/lich-chieu-jff2026--1_1796809533841.jpg",
+      "likes": 289,
+      "views": 11050
+    },
+    {
+      "id": "blog-3",
+      "title": "Trải Nghiệm Phòng Chiếu Đặc Biệt Lagom & Romántico Dành Cho Cặp Đôi",
+      "slug": "phong-chieu-lagom-romantico",
+      "image": "https://cdn.galaxycine.vn/media/2026/10/16/cineg-2_1792142544914.jpg",
+      "likes": 198,
+      "views": 8310
+    },
+    {
+      "id": "blog-4",
+      "title": "Ưu Đãi Thành Viên U22 & CineG: Xem Phim Giá Mềm Mọi Ngày Trong Tuần",
+      "slug": "uu-dai-thanh-vien-u22-cineg",
+      "image": "https://cdn.galaxycine.vn/media/2026/11/27/1350_1795763567036.jpg",
+      "likes": 410,
+      "views": 16490
+    }
+  ]
+}
