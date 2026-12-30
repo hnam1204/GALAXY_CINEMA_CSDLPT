@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useMoviesByTab } from '@/features/movie-catalog';
@@ -72,7 +73,7 @@ export function Step1SelectShowtime() {
                 }}
                 className={`rounded-md border p-1.5 text-left transition ${movieSlug === movie.slug ? 'border-[#f58020] ring-2 ring-[#f58020]/30' : 'border-neutral-200'}`}
               >
-                <img
+                <SafeImage
                   src={movie.imagePortrait}
                   alt={movie.name}
                   loading="lazy"

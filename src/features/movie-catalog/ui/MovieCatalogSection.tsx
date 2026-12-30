@@ -19,12 +19,14 @@ interface MovieCatalogSectionProps {
   limit?: number;
   showMoreButton?: boolean;
   initialTab?: MovieTab;
+  headingAs?: 'h1' | 'h2';
 }
 
 export function MovieCatalogSection({
   limit = 8,
   showMoreButton = true,
   initialTab = 'showing',
+  headingAs = 'h2',
 }: MovieCatalogSectionProps) {
   const [tab, setTab] = useState<MovieTab>(initialTab);
   const [region, setRegion] = useState('Toàn quốc');
@@ -42,7 +44,7 @@ export function MovieCatalogSection({
     <section className="mx-auto max-w-7xl px-4 py-10 md:py-12">
       <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-5 md:gap-8">
-          <SectionHeading title="PHIM" />
+          <SectionHeading title="PHIM" as={headingAs} />
           <div className="flex items-center gap-5 text-sm md:text-base font-semibold">
             {TABS.map((t) => (
               <button

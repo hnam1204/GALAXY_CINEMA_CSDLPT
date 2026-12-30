@@ -3,6 +3,7 @@ import { hasIncompleteSweetboxPair } from '../../../src/shared/lib/seatRules';
 import { calculateBookingQuote } from '../lib/bookingPricing';
 import { queryFirst, type AppEnv } from '../lib/db';
 import { ApiError, success } from '../lib/response';
+import { assertSeatCodesExist } from '../lib/seatValidation';
 import { requireAuth } from '../middleware/auth';
 import { cancelPendingBooking } from '../repositories/bookingLifecycleRepository';
 import {
@@ -12,7 +13,7 @@ import {
   findVoucherByCode,
   loadActiveCombos,
 } from '../repositories/bookingRepository';
-import { cleanupExpiredSeats } from '../repositories/seatHoldRepository';
+import { cleanupExpiredSeats, getShowtimeSeatMap } from '../repositories/seatHoldRepository';
 import { getAvailableStarsBalance } from '../repositories/userRepository';
 import {
   assertBookingAccess,
@@ -30,6 +31,9 @@ async function buildQuote(db: D1Database, userId: string, input: QuoteInput) {
     throw new ApiError(400, 'INVALID_SWEETBOX_PAIR', 'Sweetbox phải chọn đủ cặp 2 ghế liền nhau');
   }
   const prices = await assertBookableShowtime(db, input.showtimeId);
+  const seatMap = await getShowtimeSeatMap(db, input.showtimeId);
+  if (!seatMap) throw new ApiError(404, 'SHOWTIME_NOT_FOUND', 'Không tìm thấy suất chiếu');
+  assertSeatCodesExist(seatMap.rows, seatMap.cols, seats);
   const [comboCatalog, voucher, balance] = await Promise.all([
     loadActiveCombos(db),
     input.voucherCode ? findVoucherByCode(db, input.voucherCode) : Promise.resolve(null),

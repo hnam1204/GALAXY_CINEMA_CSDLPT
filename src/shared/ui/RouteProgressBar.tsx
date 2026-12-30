@@ -55,8 +55,8 @@ export function RouteProgressBar() {
       }`}
     >
       <div
-        className="h-full bg-gradient-to-r from-[#F58020] to-[#FB9440] transition-[width] duration-200 ease-out"
-        style={{ width: `${progress}%` }}
+        className="h-full origin-left bg-gradient-to-r from-[#F58020] to-[#FB9440] transition-transform duration-200 ease-out"
+        style={{ transform: `scaleX(${progress / 100})` }}
       />
     </div>
   );

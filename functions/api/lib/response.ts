@@ -35,14 +35,34 @@ export class ApiError extends Error {
   }
 }
 
+function respond<T>(
+  context: AppContext,
+  data: T,
+  meta: Record<string, unknown> | undefined,
+  status: ContentfulStatusCode,
+  cacheControl: string,
+) {
+  const body: ApiEnvelope<T> = { data, error: null, meta: meta ?? null };
+  return context.json(body, status, { 'Cache-Control': cacheControl });
+}
+
 export function success<T>(
   context: AppContext,
   data: T,
   meta?: Record<string, unknown>,
   status: ContentfulStatusCode = 200,
 ) {
-  const body: ApiEnvelope<T> = { data, error: null, meta: meta ?? null };
-  return context.json(body, status);
+  return respond(context, data, meta, status, 'no-store');
+}
+
+export function okCached<T>(
+  context: AppContext,
+  data: T,
+  cacheControl: string,
+  meta?: Record<string, unknown>,
+  status: ContentfulStatusCode = 200,
+) {
+  return respond(context, data, meta, status, cacheControl);
 }
 
 export function failure(context: AppContext, error: ApiError) {
@@ -51,5 +71,5 @@ export function failure(context: AppContext, error: ApiError) {
     error: { code: error.code, message: error.message, ...(error.details === undefined ? {} : { details: error.details }) },
     meta: null,
   };
-  return context.json(body, error.status, error.headers);
+  return context.json(body, error.status, { 'Cache-Control': 'no-store', ...error.headers });
 }

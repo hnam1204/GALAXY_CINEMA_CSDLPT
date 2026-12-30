@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { useMoviesByTab } from '@/features/movie-catalog';
 import { useCinemaGroups } from '@/features/showtime';
 import { AgeBadge } from '@/shared/ui/AgeBadge';
@@ -51,7 +52,7 @@ export function TicketSummarySidebar({
       <div className="space-y-4 p-4">
       {movie ? (
         <div className="flex gap-3.5">
-          <img
+          <SafeImage
             src={movie.imagePortrait}
             alt={movie.name}
             loading="lazy"

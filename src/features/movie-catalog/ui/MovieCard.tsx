@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { Link } from 'react-router-dom';
 import { Play, Ticket } from 'lucide-react';
 import { AgeBadge } from '@/shared/ui/AgeBadge';
@@ -14,7 +15,7 @@ export function MovieCard({ movie, onPlayTrailer }: MovieCardProps) {
   return (
     <article className="group flex flex-col">
       <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[10px] border-[1.6px] border-white bg-neutral-100 shadow-sm">
-        <img
+        <SafeImage
           src={movie.imagePortrait}
           alt={movie.name}
           loading="lazy"
@@ -39,7 +40,7 @@ export function MovieCard({ movie, onPlayTrailer }: MovieCardProps) {
             <button
               type="button"
               onClick={() => onPlayTrailer(movie)}
-              className="inline-flex h-[40px] w-[120px] items-center justify-center gap-1.5 rounded-[4px] border border-white bg-transparent text-[14px] font-semibold text-white transition-all duration-200 hover:border-transparent hover:bg-[#FB9440]/80"
+              className="inline-flex h-[40px] w-[120px] items-center justify-center gap-1.5 rounded-[4px] border border-white bg-transparent text-[14px] font-semibold text-white transition-colors duration-200 hover:border-transparent hover:bg-[#FB9440]/80"
             >
               <Play className="h-4 w-4 fill-white" />
               Trailer

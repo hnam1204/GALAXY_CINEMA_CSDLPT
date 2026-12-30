@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -48,7 +49,7 @@ export function HeroCarousel() {
       <div className="relative mx-auto flex w-full items-stretch justify-center overflow-hidden">
         {prevSlide && (
           <div className="pointer-events-none hidden flex-1 overflow-hidden opacity-45 min-[1200px]:block">
-            <img src={prevSlide.image || prevSlide.imageLandscape} alt="" aria-hidden="true" loading="lazy" className="h-full w-full object-cover object-right" />
+            <SafeImage kind="banner" src={prevSlide.image || prevSlide.imageLandscape} alt="" aria-hidden="true" loading="lazy" className="h-full w-full object-cover object-right" />
           </div>
         )}
 
@@ -59,8 +60,9 @@ export function HeroCarousel() {
           >
             {slides.map((slide, idx) => (
               <Link key={slide.id} to={getHref(slide.link)} className="h-full w-full shrink-0">
-                <img
+                <SafeImage
                   src={slide.image || slide.imageLandscape}
+                  kind="banner"
                   alt={slide.name}
                   loading={idx === 0 ? 'eager' : 'lazy'}
                   decoding="async"
@@ -77,7 +79,7 @@ export function HeroCarousel() {
                 type="button"
                 onClick={prev}
                 aria-label="Slide trước"
-                className="absolute left-3 top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/45 p-2 text-white transition-all duration-300 hover:scale-105 hover:bg-black/75"
+                className="absolute left-3 top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/45 p-2 text-white transition-[background-color,transform] duration-300 hover:scale-105 hover:bg-black/75"
               >
                 <ChevronLeft className="h-5 w-5 md:h-6 md:w-6" />
               </button>
@@ -85,7 +87,7 @@ export function HeroCarousel() {
                 type="button"
                 onClick={next}
                 aria-label="Slide sau"
-                className="absolute right-3 top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/45 p-2 text-white transition-all duration-300 hover:scale-105 hover:bg-black/75"
+                className="absolute right-3 top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/45 p-2 text-white transition-[background-color,transform] duration-300 hover:scale-105 hover:bg-black/75"
               >
                 <ChevronRight className="h-5 w-5 md:h-6 md:w-6" />
               </button>
@@ -99,7 +101,7 @@ export function HeroCarousel() {
                 type="button"
                 onClick={() => setIndex(idx)}
                 aria-label={`Chọn banner ${idx + 1}`}
-                className={`h-2 rounded-full transition-all duration-300 ${
+                className={`h-2 rounded-full transition-[width] duration-300 ${
                   idx === index ? 'w-6 bg-[#F58020]' : 'w-2 bg-white/60 hover:bg-white'
                 }`}
               />
@@ -109,7 +111,7 @@ export function HeroCarousel() {
 
         {nextSlide && (
           <div className="pointer-events-none hidden flex-1 overflow-hidden opacity-45 min-[1200px]:block">
-            <img src={nextSlide.image || nextSlide.imageLandscape} alt="" aria-hidden="true" loading="lazy" className="h-full w-full object-cover object-left" />
+            <SafeImage kind="banner" src={nextSlide.image || nextSlide.imageLandscape} alt="" aria-hidden="true" loading="lazy" className="h-full w-full object-cover object-left" />
           </div>
         )}
       </div>

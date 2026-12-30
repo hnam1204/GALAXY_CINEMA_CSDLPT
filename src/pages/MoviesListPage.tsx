@@ -9,5 +9,5 @@ export default function MoviesListPage({ defaultTab = 'showing' }: MoviesListPag
   const [params] = useSearchParams();
   const tabParam = params.get('tab') as MovieTab | null;
 
-  return <MovieCatalogSection limit={0} showMoreButton={false} initialTab={tabParam || defaultTab} />;
+  return <MovieCatalogSection limit={0} showMoreButton={false} initialTab={tabParam || defaultTab} headingAs="h1" />;
 }

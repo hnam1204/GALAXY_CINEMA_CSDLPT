@@ -73,7 +73,7 @@ export function UserMenuDropdown() {
 
       <div
         role="menu"
-        className={`absolute right-0 top-full z-50 w-52 pt-2 transition-all duration-200 ease-out ${
+        className={`absolute right-0 top-full z-50 w-52 pt-2 transition-[opacity,transform] duration-200 ease-out ${
           isOpen
             ? 'pointer-events-auto visible translate-y-0 opacity-100'
             : 'pointer-events-none invisible translate-y-1 opacity-0'

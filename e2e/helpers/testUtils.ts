@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
+export { findBookableShowtime, type BookableShowtimeInfo } from './showtimeUtils';
+export { sendSepayWebhook } from './paymentUtils';
 
 export interface ErrorCollector {
   consoleErrors: string[];
@@ -77,61 +79,6 @@ export function getVnNowDateTime(offsetMinutes = 30): { date: string; time: stri
   const hours = String(targetVn.getUTCHours()).padStart(2, '0');
   const minutes = String(targetVn.getUTCMinutes()).padStart(2, '0');
   return { date, time: `${hours}:${minutes}` };
-}
-
-export interface BookableShowtimeInfo {
-  id: string;
-  movieSlug: string;
-  cinemaId: string;
-  date: string;
-  time: string;
-}
-
-export async function findBookableShowtime(
-  page: Page,
-  skip = 0,
-  requireRowI = false,
-): Promise<BookableShowtimeInfo> {
-  const res = await page.request.get('/api/showtimes');
-  const json = (await res.json()) as { data: (BookableShowtimeInfo & { isBookable?: boolean })[] };
-  const list = (json.data || []).filter((s) => s.isBookable !== false);
-  if (requireRowI) {
-    for (const candidate of list) {
-      const seatRes = await page.request.get(`/api/showtimes/${encodeURIComponent(candidate.id)}/seats`);
-      const seatJson = (await seatRes.json()) as { data?: { rows?: string[] } };
-      if (seatJson.data?.rows?.includes('I')) return candidate;
-    }
-  }
-  const picked = list[skip] ?? list[0];
-  if (!picked) throw new Error('No bookable showtime found in local D1');
-  return picked;
-}
-
-export async function sendSepayWebhook(params: {
-  txId: number;
-  bookingCode: string;
-  amount: number;
-  secret: string;
-}): Promise<{ status: number; body: Record<string, unknown> }> {
-  const res = await fetch('http://127.0.0.1:8788/api/webhooks/sepay', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Apikey ${params.secret}`,
-    },
-    body: JSON.stringify({
-      id: params.txId,
-      gateway: 'VCB',
-      transactionDate: new Date().toISOString(),
-      accountNumber: '1029384756',
-      content: `Thanh toan ${params.bookingCode}`,
-      transferType: 'in',
-      transferAmount: params.amount,
-      referenceCode: `FT${params.txId}`,
-    }),
-  });
-  const body = (await res.json()) as Record<string, unknown>;
-  return { status: res.status, body };
 }
 
 export function parseVndAmount(text: string): number {

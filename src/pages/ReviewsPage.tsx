@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Eye, ThumbsUp } from 'lucide-react';
@@ -35,7 +36,7 @@ export default function ReviewsPage() {
     <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-10 lg:grid-cols-12">
       <div className="space-y-6 lg:col-span-8">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-4">
-          <SectionHeading title="BÌNH LUẬN PHIM" />
+          <SectionHeading title="BÌNH LUẬN PHIM" as="h1" />
           <select
             value={category}
             onChange={(e) => {
@@ -68,7 +69,7 @@ export default function ReviewsPage() {
                   to={`${ROUTES.reviews}/${item.slug}`}
                   className="aspect-[16/10] shrink-0 overflow-hidden rounded-md bg-neutral-100 sm:w-56"
                 >
-                  <img
+                  <SafeImage
                     src={item.image}
                     alt={item.title}
                     loading="lazy"

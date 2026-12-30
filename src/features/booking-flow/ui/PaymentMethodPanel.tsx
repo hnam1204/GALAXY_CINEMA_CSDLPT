@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { useState } from 'react';
 import { Check, Copy, CreditCard, Loader2 } from 'lucide-react';
 import { formatCurrency } from '@/shared/lib/format';
@@ -73,7 +74,7 @@ export function PaymentMethodPanel({
         </div>
       ) : (
         <div className="flex flex-col items-center gap-5 rounded-lg border border-[#034ea2]/30 bg-blue-50/60 p-5 sm:flex-row">
-          <img
+          <SafeImage
             src={pendingBooking.payment.qrImageUrl}
             alt="VietQR SePay"
             className="h-44 w-44 rounded-md border border-white bg-white p-1.5 shadow-sm"

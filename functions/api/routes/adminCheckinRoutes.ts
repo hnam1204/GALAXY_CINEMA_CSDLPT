@@ -30,7 +30,7 @@ export function registerAdminCheckinRoutes(app: Hono<AppEnv>) {
     }
     const booking = await findBookingForCheckin(context.env.DB, bookingCode);
     if (!booking) throw new ApiError(404, 'BOOKING_NOT_FOUND', 'Không tìm thấy vé');
-    if (booking.status !== 'PAID') throw new ApiError(400, 'TICKET_NOT_PAID', `Vé chưa thanh toán (trạng thái: ${booking.status})`);
+    if (booking.status !== 'PAID') throw new ApiError(400, 'TICKET_NOT_PAID', 'Vé chưa được thanh toán hoặc đã bị hủy/hoàn tiền');
     const window = getCheckinWindowStatus(booking.showDate, booking.showTime);
     if (window === 'TOO_EARLY') throw new ApiError(400, 'CHECKIN_TOO_EARLY', 'Chưa đến giờ soát vé');
     if (window === 'EXPIRED') throw new ApiError(400, 'CHECKIN_EXPIRED', 'Đã quá thời gian soát vé');

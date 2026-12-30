@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { Link } from 'react-router-dom';
 import { useQuickBooking } from '@/features/quick-booking';
 import { AgeBadge } from '@/shared/ui/AgeBadge';
@@ -84,7 +85,7 @@ export function QuickBookingSidebarWidget() {
           {showing.slice(0, 3).map((movie) => (
             <Link key={movie.id} to={`${ROUTES.movieDetail}/${movie.slug}`} className="group block">
               <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-neutral-100">
-                <img
+                <SafeImage
                   src={movie.imagePortrait}
                   alt={movie.name}
                   loading="lazy"

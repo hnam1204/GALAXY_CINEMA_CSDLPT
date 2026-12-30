@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { useState } from 'react';
 import { Modal } from '@/shared/ui/Modal';
 import { Button } from '@/shared/ui/Button';
@@ -30,7 +31,7 @@ export function AuthModal() {
     <Modal open={isAuthModalOpen} onClose={() => closeAuthModal(false)} maxWidthClass="max-w-md">
       <div className="max-h-[90vh] space-y-4 overflow-y-auto p-6">
         <div className="space-y-2 text-center">
-          <img src={GALAXY_ASSETS.logo} alt="CINEMAVERSE" className="mx-auto h-10 w-auto object-contain" />
+          <SafeImage src={GALAXY_ASSETS.logo} alt="CINEMAVERSE" className="mx-auto h-10 w-auto object-contain" />
           <h3 className="text-lg font-extrabold text-[#333333]">{title}</h3>
           {authModalNotice && (
             <p className="rounded border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-medium text-[#034ea2]">

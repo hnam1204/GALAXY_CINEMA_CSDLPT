@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { Link } from 'react-router-dom';
 import { MapPin, Sparkles } from 'lucide-react';
 import { useBanners } from '@/features/hero-banner';
@@ -42,7 +43,8 @@ export default function PremiumHallPage() {
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-neutral-900">
                   {cover && (
-                    <img
+                    <SafeImage
+                      kind="banner"
                       src={cover}
                       alt={hall.name}
                       loading={idx < 3 ? 'eager' : 'lazy'}

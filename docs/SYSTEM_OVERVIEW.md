@@ -26,3 +26,7 @@ Mọi page đều dùng `React.lazy()` + `Suspense` (`<GalaxyLoader />`):
 ## 3. Bảo mật & Hiệu năng
 - `public/_headers`: CSP (cho phép YouTube & Google Maps `frame-src`), HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` + cache immutable cho `/assets/*`.
 - `DOMPurify` lọc HTML động; PBKDF2 `100_000` iterations; HttpOnly cookie session; HMAC-SHA256 QR token; constant-time comparison cho password, QR và SePay API key.
+
+### SPA fallback trên Cloudflare Pages
+
+`wrangler.jsonc` đặt `assets.not_found_handling` là `single-page-application`. Kiểm chứng local dùng `wrangler pages dev dist --port 8788` hoặc worker dev tương đương, trong đó các request trực tiếp tới `/booking`, `/dat-ve/david`, `/rap-gia-ve/galaxy-nguyen-du` và `/admin` đều trả HTML SPA với HTTP 200. Không thêm `public/_redirects` vì Wrangler có thể cảnh báo vòng lặp vô hạn.

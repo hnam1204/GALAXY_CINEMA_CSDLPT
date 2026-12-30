@@ -3,7 +3,7 @@ import { clearSessionCookie, getSessionCookie, setSessionCookie } from '../lib/c
 import { generateSessionToken, hashPassword, sha256Hex, verifyPassword } from '../lib/crypto';
 import type { AppEnv } from '../lib/db';
 import { ApiError, success } from '../lib/response';
-import { enforceAuthRateLimit, getClientIp } from '../lib/rateLimit';
+import { enforceAuthRateLimit, getClientIp, resetAuthRateLimit } from '../lib/rateLimit';
 import { requireAuth } from '../middleware/auth';
 import { addStarsLedgerEntry } from '../repositories/memberRepository';
 import {
@@ -74,13 +74,20 @@ export function registerAuthRoutes(app: Hono<AppEnv>) {
   });
 
   app.post('/auth/login', async (context) => {
-    await enforceAuthRateLimit(context.env.DB, `login:${getClientIp(context.req.raw)}`, 10);
     const input = await parseBody(context.req.raw, loginSchema);
+    const ipKey = `login:${getClientIp(context.req.raw)}`;
+    const accountKey = `login:acct:${input.email.trim().toLowerCase()}`;
+    await enforceAuthRateLimit(context.env.DB, ipKey, 10);
+    await enforceAuthRateLimit(context.env.DB, accountKey, 10);
     const record = await findUserByEmail(context.env.DB, input.email);
     const valid = record ? await verifyPassword(input.password, record.password_hash) : false;
     if (!record || !valid) {
       throw new ApiError(401, 'INVALID_CREDENTIALS', 'Email hoặc mật khẩu không chính xác');
     }
+    await Promise.all([
+      resetAuthRateLimit(context.env.DB, ipKey),
+      resetAuthRateLimit(context.env.DB, accountKey),
+    ]);
     const token = generateSessionToken();
     await createSession(context.env.DB, {
       id: crypto.randomUUID(),
@@ -102,10 +109,12 @@ export function registerAuthRoutes(app: Hono<AppEnv>) {
   app.get('/auth/me', requireAuth, (context) => success(context, context.get('user')));
 
   app.post('/auth/forgot-password', async (context) => {
-    await enforceAuthRateLimit(context.env.DB, `forgot:${getClientIp(context.req.raw)}`, 5);
-    await parseBody(context.req.raw, forgotSchema);
+    const input = await parseBody(context.req.raw, forgotSchema);
+    const ipKey = `forgot:${getClientIp(context.req.raw)}`;
+    const accountKey = `forgot:acct:${input.email.trim().toLowerCase()}`;
+    await enforceAuthRateLimit(context.env.DB, ipKey, 10);
+    await enforceAuthRateLimit(context.env.DB, accountKey, 10);
     return success(context, {
       message: 'Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được gửi.',
     });
-  });
-}
+  }); }

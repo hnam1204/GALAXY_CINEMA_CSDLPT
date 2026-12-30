@@ -7,6 +7,7 @@ export async function enforceAuthRateLimit(
   maxAttempts: number,
   windowMinutes = 15,
 ): Promise<void> {
+  await db.prepare("DELETE FROM auth_rate_limits WHERE reset_at <= datetime('now')").run();
   await db
     .prepare(
       `INSERT INTO auth_rate_limits (rate_key, attempts, reset_at)
@@ -32,9 +33,13 @@ export async function enforceAuthRateLimit(
 }
 
 export function getClientIp(request: Request): string {
-  return (
-    request.headers.get('CF-Connecting-IP') ||
-    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
-    'unknown'
-  );
+  const hostname = new URL(request.url).hostname;
+  const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1';
+  const cloudflareIp = request.headers.get('CF-Connecting-IP');
+  if (cloudflareIp && request.headers.has('CF-Ray') && !isLocalHost) return cloudflareIp;
+  return 'local-client';
+}
+
+export async function resetAuthRateLimit(db: D1Database, rateKey: string): Promise<void> {
+  await db.prepare('DELETE FROM auth_rate_limits WHERE rate_key = ?').bind(rateKey).run();
 }

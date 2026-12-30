@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { Link } from 'react-router-dom';
 import { SectionHeading } from '@/shared/ui/SectionHeading';
 import { ROUTES } from '@/shared/config/constants';
@@ -18,7 +19,8 @@ export function PromoSection() {
             className="group block overflow-hidden rounded-lg"
           >
             <div className="aspect-[16/10] w-full overflow-hidden rounded-lg bg-neutral-100">
-              <img
+              <SafeImage
+                kind="banner"
                 src={promo.imageLandscape}
                 alt={promo.name}
                 loading="lazy"

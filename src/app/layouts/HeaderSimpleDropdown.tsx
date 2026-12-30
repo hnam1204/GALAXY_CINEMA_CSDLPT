@@ -26,7 +26,7 @@ export function HeaderSimpleDropdown({
       aria-hidden={!isOpen}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      className={`absolute left-1/2 top-full z-50 -translate-x-1/2 pt-3 transition-all duration-200 ease-out ${
+      className={`absolute left-1/2 top-full z-50 -translate-x-1/2 pt-3 transition-[opacity,transform] duration-200 ease-out ${
         isOpen
           ? 'pointer-events-auto visible translate-y-0 opacity-100'
           : 'pointer-events-none invisible translate-y-1 opacity-0'
@@ -40,7 +40,7 @@ export function HeaderSimpleDropdown({
               to={item.to}
               tabIndex={isOpen ? 0 : -1}
               onClick={onSelect}
-              className="block whitespace-nowrap border-l-4 border-transparent px-4 py-2.5 text-center text-[14px] leading-[21px] text-[#333333] transition-all duration-300 hover:border-[#FD841F] hover:bg-[#FB770B]/10 hover:text-[#F26B38]"
+              className="block whitespace-nowrap border-l-4 border-transparent px-4 py-2.5 text-center text-[14px] leading-[21px] text-[#333333] transition-colors duration-300 hover:border-[#FD841F] hover:bg-[#FB770B]/10 hover:text-[#F26B38]"
             >
               {item.label}
             </Link>

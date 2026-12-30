@@ -12,8 +12,21 @@ import {
   useCinemaGroups,
 } from '@/features/showtime';
 import { ROUTES } from '@/shared/config/constants';
-import { QueryEmptyState, QueryErrorState, QueryLoadingState } from '@/shared/ui/QueryState';
+import { QueryEmptyState, QueryErrorState } from '@/shared/ui/QueryState';
 import { useDocumentMeta } from '@/shared/lib/useDocumentMeta';
+
+function CinemaPageSkeleton() {
+  return (
+    <div className="min-h-[1800px] pb-12">
+      <div className="h-56 w-full glx-skeleton sm:h-72" />
+      <div className="mx-auto max-w-screen-xl space-y-10 px-4 py-8">
+        <div className="h-14 rounded-lg glx-skeleton" />
+        <div className="min-h-[420px] rounded-lg glx-skeleton" />
+        <div className="min-h-[760px] rounded-lg glx-skeleton" />
+      </div>
+    </div>
+  );
+}
 
 export default function CinemasPage() {
   const { slug } = useParams();
@@ -54,7 +67,7 @@ export default function CinemasPage() {
       : 'Tra cứu lịch chiếu, địa chỉ và bảng giá vé hệ thống rạp Galaxy Cinema trên toàn quốc.',
   );
 
-  if (isLoading) return <QueryLoadingState />;
+  if (isLoading) return <CinemaPageSkeleton />;
   if (isError) return <QueryErrorState onRetry={() => void refetch()} message="Không thể tải danh sách rạp." />;
   if (!matched) return <QueryEmptyState message="Chưa có dữ liệu rạp chiếu." />;
 
@@ -71,7 +84,7 @@ export default function CinemasPage() {
   };
 
   return (
-    <div className="pb-12">
+    <div className="min-h-[1800px] pb-12">
       <CinemaGalleryBanner cinemaName={activeCinema.name} slides={gallerySlides} />
       <div className="mx-auto max-w-screen-xl space-y-10 px-4 py-8">
         <CinemaSelector

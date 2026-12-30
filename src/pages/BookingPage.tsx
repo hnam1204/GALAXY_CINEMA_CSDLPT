@@ -1,8 +1,7 @@
 import {
   BookingStepper, Step1SelectShowtime, Step2SeatMap, Step3Combos, Step4Checkout, Step5Confirm,
-  TicketSummarySidebar,
+  TicketSummarySidebar, useBookingFlowController,
 } from '@/features/booking-flow';
-import { useBookingFlowController } from '@/features/booking-flow/model/useBookingFlowController';
 import { useDocumentMeta } from '@/shared/lib/useDocumentMeta';
 
 export default function BookingPage() {
@@ -13,6 +12,7 @@ export default function BookingPage() {
     : flow.holdPending ? 'Đang giữ ghế...' : 'Tiếp tục';
   return (
     <div className="min-h-screen bg-[#f9f9f9] pb-12">
+      <h1 className="sr-only">Đặt Vé Trực Tuyến</h1>
       <BookingStepper currentStep={flow.step} />
       {flow.step >= 3 && flow.step <= 4 && (
         <div className="mx-auto mt-4 flex max-w-6xl items-center justify-between rounded border border-orange-100 bg-orange-50 px-4 py-2 text-xs font-semibold text-[#f58020]">

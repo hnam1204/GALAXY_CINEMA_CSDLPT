@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { Link } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '@/shared/ui/Button';
@@ -32,7 +33,7 @@ export function MemberTicketsTab() {
             className="flex flex-col items-start justify-between gap-4 rounded-lg border border-neutral-200 bg-white p-4 sm:flex-row sm:items-center"
           >
             <div className="flex gap-3.5">
-              <img
+              <SafeImage
                 src={ticket.moviePoster}
                 alt={ticket.movieName}
                 loading="lazy"

@@ -43,7 +43,7 @@ export function MemberRewardsTab({ user }: { user: MemberUser }) {
         </div>
         <div className="sm:col-span-3 space-y-1">
           <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-200">
-            <div className="h-full rounded-full bg-[#f58020] transition-all" style={{ width: `${progressPct}%` }} />
+            <div className="h-full rounded-full bg-[#f58020] transition-[width]" style={{ width: `${progressPct}%` }} />
           </div>
           <div className="flex justify-between text-[11px] text-neutral-500">
             <span>Star (0 đ · 3%)</span>

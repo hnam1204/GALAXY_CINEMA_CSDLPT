@@ -7,7 +7,7 @@ const dateSchema = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày phải 
 export const checkinSchema = z.object({
   qrToken: z.string().trim().optional(),
   bookingCode: z.string().trim().optional(),
-  reason: z.string().trim().optional(),
+  reason: z.string().trim().min(5).max(300).optional(),
 });
 
 export const createMovieSchema = z.object({
@@ -19,7 +19,7 @@ export const createMovieSchema = z.object({
   status: z.enum(['showing', 'comingSoon']).default('showing'),
   imagePortrait: z.string().url(),
   imageLandscape: z.string().url(),
-  description: z.string().default(''),
+  description: z.string().max(2000).default(''),
 });
 
 export const createShowtimeSchema = z.object({
@@ -45,7 +45,7 @@ export const createVoucherSchema = z.object({
 });
 
 export const toggleVoucherSchema = z.object({ isActive: z.boolean() });
-export const resolvePaymentAlertSchema = z.object({ note: z.string().trim().min(1), markRefunded: z.boolean().optional() });
+export const resolvePaymentAlertSchema = z.object({ note: z.string().trim().min(3).max(500), markRefunded: z.boolean().optional() });
 
 export async function parseJson<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
   let raw: unknown;

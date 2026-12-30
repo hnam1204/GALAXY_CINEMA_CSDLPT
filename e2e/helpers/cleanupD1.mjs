@@ -14,6 +14,7 @@ const cleanupSql = [
   "DELETE FROM users WHERE email LIKE 'e2e_%@galaxy.vn';",
   "DELETE FROM vouchers WHERE code LIKE 'E2E%';",
   "DELETE FROM showtimes WHERE length(id) = 11 AND id LIKE 'st-%';",
+  'DELETE FROM auth_rate_limits;',
 ].join(' ');
 
 execFileSync(process.execPath, [wrangler, 'd1', 'execute', 'galaxy-cinema-db', '--local', '--command', cleanupSql], {
@@ -24,7 +25,8 @@ const verifySql =
   "SELECT (SELECT COUNT(*) FROM users WHERE email LIKE 'e2e_%@galaxy.vn') AS test_users, " +
   "(SELECT COUNT(*) FROM bookings WHERE user_id IN (SELECT id FROM users WHERE email LIKE 'e2e_%@galaxy.vn')) AS test_bookings, " +
   "(SELECT COUNT(*) FROM vouchers WHERE code LIKE 'E2E%') AS test_vouchers, " +
-  "(SELECT COUNT(*) FROM showtimes WHERE length(id) = 11 AND id LIKE 'st-%') AS test_showtimes;";
+  "(SELECT COUNT(*) FROM showtimes WHERE length(id) = 11 AND id LIKE 'st-%') AS test_showtimes, " +
+  '(SELECT COUNT(*) FROM auth_rate_limits) AS rate_limits;';
 
 const out = execFileSync(
   process.execPath,

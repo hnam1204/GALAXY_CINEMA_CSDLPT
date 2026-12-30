@@ -16,6 +16,7 @@ export default function HomePage() {
   );
   return (
     <>
+      <h1 className="sr-only">Galaxy Cinema</h1>
       <HeroCarousel />
       <QuickBookingBar />
       <MovieCatalogSection limit={8} showMoreButton />

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore, useCurrentUser } from '@/features/auth';
 import { useBookingStore } from '../model/bookingStore';
@@ -17,6 +17,7 @@ export function Step4Checkout() {
   const [promoInput, setPromoInput] = useState(voucherCode);
   const [promoMsg, setPromoMsg] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
+  const cancelInFlightRef = useRef(false);
   const statusQuery = useBookingStatusPolling(pendingBooking?.bookingCode ?? '', Boolean(pendingBooking));
   const comboItems = Object.entries(combos).filter(([, quantity]) => quantity > 0).map(([comboId, quantity]) => ({ comboId, quantity }));
 
@@ -38,8 +39,11 @@ export function Step4Checkout() {
 
   const cancelPending = async () => {
     if (!pendingBooking) return;
+    if (cancelInFlightRef.current) return;
+    cancelInFlightRef.current = true;
     try { await cancelMutation.mutateAsync(pendingBooking.bookingCode); setPendingBooking(null); setStatusMessage('Đơn đã được hủy. Bạn có thể chọn ghế lại.'); setStep(2); navigate('/booking', { replace: true }); }
     catch (error) { setStatusMessage(error instanceof Error ? error.message : 'Không thể hủy đơn.'); }
+    finally { cancelInFlightRef.current = false; }
   };
 
   return <div className="space-y-5">

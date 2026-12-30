@@ -1,6 +1,7 @@
 export { useBookingStore } from './model/bookingStore';
 export { useCombos } from './model/useCombos';
 export { useSeatHoldTimer } from './model/useSeatHoldTimer';
+export { useBookingFlowController } from './model/useBookingFlowController';
 export {
   useBookingDetail,
   useBookingQuoteMutation,

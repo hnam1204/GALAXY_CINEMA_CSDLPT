@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Award } from 'lucide-react';
-import type { MemberUser } from '@/features/auth/model/auth.types';
+import type { MemberUser } from '@/shared/types/auth';
 
 const PRESETS = [0, 20, 40, 60, 80, 100];
 

@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/shared/config/constants';
 import { useMoviesByTab, type MovieSummary } from '@/features/movie-catalog';
@@ -46,7 +47,7 @@ function MegaMovieRow({
             className="group/card block"
           >
             <div className="relative h-[142px] w-full overflow-hidden rounded-md bg-neutral-100">
-              <img
+              <SafeImage
                 src={movie.imagePortrait}
                 alt={movie.name}
                 loading="lazy"
@@ -79,13 +80,13 @@ export function HeaderMegaMenu({ isOpen, onSelect, onMouseEnter, onMouseLeave }:
       aria-hidden={!isOpen}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      className={`absolute left-1/2 top-full z-50 w-[660px] -translate-x-1/4 pt-3 transition-all duration-200 ease-out ${
+      className={`absolute left-1/2 top-full z-50 w-[660px] -translate-x-1/4 pt-3 transition-[opacity,transform] duration-200 ease-out ${
         isOpen
           ? 'pointer-events-auto visible translate-y-0 opacity-100'
           : 'pointer-events-none invisible translate-y-1 opacity-0'
       }`}
     >
-      <div className="glx-thin-scroll max-h-[calc(100vh-120px)] space-y-3.5 overflow-y-auto rounded-[4px] border border-black/5 bg-white p-4 shadow-[0_6px_16px_rgba(0,0,0,0.08),0_3px_6px_-4px_rgba(0,0,0,0.12),0_9px_28px_8px_rgba(0,0,0,0.05)]">
+      <div className="glx-thin-scroll max-h-[calc(100dvh-120px)] space-y-3.5 overflow-y-auto rounded-[4px] border border-black/5 bg-white p-4 shadow-[0_6px_16px_rgba(0,0,0,0.08),0_3px_6px_-4px_rgba(0,0,0,0.12),0_9px_28px_8px_rgba(0,0,0,0.05)]">
         {isLoading ? (
           <div className="grid grid-cols-4 gap-3">
             {Array.from({ length: 4 }).map((_, i) => (

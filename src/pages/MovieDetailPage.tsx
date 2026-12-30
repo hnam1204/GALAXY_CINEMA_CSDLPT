@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Calendar, Clock, Play, Star } from 'lucide-react';
@@ -15,8 +16,7 @@ import { formatDateShort } from '@/shared/lib/format';
 import { sanitizeHtml } from '@/shared/lib/sanitizeHtml';
 import { useDocumentMeta } from '@/shared/lib/useDocumentMeta';
 import { ROUTES } from '@/shared/config/constants';
-import { QueryErrorState, QueryLoadingState } from '@/shared/ui/QueryState';
-
+import { QueryErrorState } from '@/shared/ui/QueryState';
 export default function MovieDetailPage() {
   const { slug = 'jumanji-open-world' } = useParams();
   const [trailerMovie, setTrailerMovie] = useState<MovieSummary | null>(null);
@@ -29,7 +29,7 @@ export default function MovieDetailPage() {
   );
 
   if (isLoading) {
-    return <QueryLoadingState />;
+    return <div className="min-h-[1200px]"><div className="h-[500px] glx-skeleton" /><div className="mx-auto mt-8 h-[600px] max-w-7xl rounded glx-skeleton" /></div>;
   }
 
   if (isError)
@@ -49,9 +49,10 @@ export default function MovieDetailPage() {
   }
 
   return (
-    <div>
+    <div className="min-h-[1200px]">
       <div className="relative h-64 w-full overflow-hidden bg-black sm:h-80 md:h-[460px] lg:h-[500px]">
-        <img
+        <SafeImage
+          kind="banner"
           src={movie.imageLandscape || movie.imagePortrait}
           alt={movie.name}
           className="mx-auto h-full w-full max-w-5xl object-cover opacity-85"
@@ -73,7 +74,7 @@ export default function MovieDetailPage() {
         <div className="lg:col-span-8">
           <div className="flex flex-col sm:flex-row gap-6">
             <div className="relative z-10 -mt-16 aspect-[2/3] w-[220px] shrink-0 overflow-hidden rounded-[4px] border-[1.6px] border-white bg-neutral-100 drop-shadow-2xl md:mt-0 md:w-[281px] md:-translate-y-16">
-              <img
+              <SafeImage
                 src={movie.imagePortrait}
                 alt={movie.name}
                 loading="lazy"

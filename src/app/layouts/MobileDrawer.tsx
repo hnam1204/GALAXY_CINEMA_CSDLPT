@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LogOut, Search, User, X } from 'lucide-react';
@@ -67,7 +68,7 @@ export function MobileDrawer({ open, onClose }: MobileDrawerProps) {
       >
         <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3.5">
           <Link to={ROUTES.home} onClick={onClose}>
-            <img src={GALAXY_ASSETS.logo} alt="CINEMAVERSE" className="h-9 w-auto object-contain" />
+            <SafeImage src={GALAXY_ASSETS.logo} alt="CINEMAVERSE" className="h-9 w-auto object-contain" />
           </Link>
           <button
             type="button"

@@ -74,8 +74,24 @@ test('03 - Combo, single bank transfer, VietQR F5 recovery & cancel release', as
   await expect(page.getByText('Thời gian giữ ghế')).toBeVisible();
 
   // Cancel booking & verify B1, B2 are immediately free again
-  await page.getByRole('button', { name: 'Hủy đơn & Chọn lại' }).click();
+  let cancelRequests = 0;
+  await page.route('**/api/bookings/**', async (route) => {
+    if (!route.request().url().endsWith('/cancel')) {
+      await route.continue();
+      return;
+    }
+    cancelRequests += 1;
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await route.continue({ headers: { ...route.request().headers(), 'cf-connecting-ip': '10.0.0.3' } });
+  });
+  const cancelButton = page.getByRole('button', { name: 'Hủy đơn & Chọn lại' });
+  await cancelButton.evaluate((element) => {
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    element.dispatchEvent(event);
+    element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  });
   await expect(page.getByText('Màn hình')).toBeVisible();
+  expect(cancelRequests).toBe(1);
   const seatRowsAfter = page.locator('div[class*="min-w-[480px]"] > div');
   await expect(seatRowsAfter.nth(1).locator('button').nth(0)).toBeEnabled();
   await expect(seatRowsAfter.nth(1).locator('button').nth(1)).toBeEnabled();

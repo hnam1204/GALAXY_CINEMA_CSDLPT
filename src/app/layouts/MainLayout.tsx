@@ -9,7 +9,7 @@ export function MainLayout() {
     <div className="flex min-h-screen flex-col overflow-x-clip bg-white">
       <RouteProgressBar />
       <Header />
-      <main className="flex-1">
+      <main className="min-h-[75vh] flex-1">
         <Outlet />
       </main>
       <Footer />

@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Eye, ThumbsUp } from 'lucide-react';
@@ -49,7 +50,8 @@ export function CinemaCornerSection() {
               to={ROUTES.reviews}
               className="block overflow-hidden rounded-lg aspect-[16/9] bg-neutral-100"
             >
-              <img
+              <SafeImage
+                kind="banner"
                 src={featured.image}
                 alt={featured.title}
                 loading="lazy"
@@ -77,7 +79,8 @@ export function CinemaCornerSection() {
                 to={ROUTES.reviews}
                 className="w-36 sm:w-44 shrink-0 overflow-hidden rounded-md aspect-[16/10] bg-neutral-100"
               >
-                <img
+                <SafeImage
+                  kind="banner"
                   src={item.image}
                   alt={item.title}
                   loading="lazy"

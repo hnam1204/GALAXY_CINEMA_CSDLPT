@@ -94,10 +94,12 @@ export async function createSession(
   db: D1Database,
   payload: { id: string; userId: string; tokenHash: string },
 ): Promise<void> {
-  await db
-    .prepare("INSERT INTO sessions (id, user_id, token_hash, expires_at) VALUES (?, ?, ?, datetime('now', '+7 days'))")
-    .bind(payload.id, payload.userId, payload.tokenHash)
-    .run();
+  await db.batch([
+    db.prepare("DELETE FROM sessions WHERE expires_at <= datetime('now')"),
+    db
+      .prepare("INSERT INTO sessions (id, user_id, token_hash, expires_at) VALUES (?, ?, ?, datetime('now', '+7 days'))")
+      .bind(payload.id, payload.userId, payload.tokenHash),
+  ]);
 }
 
 export async function findSessionUserByTokenHash(db: D1Database, tokenHash: string): Promise<AuthUser | null> {

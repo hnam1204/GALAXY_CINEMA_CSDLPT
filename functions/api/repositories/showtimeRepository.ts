@@ -1,5 +1,5 @@
 import { queryAll } from '../lib/db';
-import { isShowtimeBookable } from '../lib/time';
+import { getVnNowDate, isShowtimeBookable } from '../lib/time';
 
 export interface ShowtimeRecord {
   id: string;
@@ -40,6 +40,8 @@ export interface ShowtimeFilters {
 export async function listShowtimes(db: D1Database, filters: ShowtimeFilters): Promise<ShowtimeRecord[]> {
   const clauses = ["s.status = 'OPEN'"];
   const values: unknown[] = [];
+  const hasPrimaryFilter = Boolean(filters.movieSlug || filters.date
+    || (filters.cinemaId && filters.cinemaId !== 'all-cinemas'));
   if (filters.movieSlug) {
     clauses.push('m.slug = ?');
     values.push(filters.movieSlug);
@@ -56,17 +58,25 @@ export async function listShowtimes(db: D1Database, filters: ShowtimeFilters): P
     clauses.push('c.region = ?');
     values.push(filters.region);
   }
+  if (!hasPrimaryFilter) {
+    clauses.push('s.show_date = ?');
+    values.push(getVnNowDate());
+  }
   const rows = await queryAll<ShowtimeRow>(
     db,
-    `SELECT s.id, m.slug AS movie_slug, s.cinema_id, s.show_date, s.show_time, s.format,
-      r.name AS room_name, s.base_price,
-      (SELECT COUNT(*) FROM booking_seats bs INNER JOIN bookings b ON b.id = bs.booking_id
-        WHERE bs.showtime_id = s.id
-          AND (b.status = 'PAID' OR (b.status = 'PENDING' AND b.expires_at > datetime('now')))) AS sold_seats,
-      s.status, m.status AS movie_status
+    `WITH sold AS (
+        SELECT bs.showtime_id, COUNT(*) AS sold_seats
+        FROM booking_seats bs INNER JOIN bookings b ON b.id = bs.booking_id
+        WHERE b.status = 'PAID' OR (b.status = 'PENDING' AND b.expires_at > datetime('now'))
+        GROUP BY bs.showtime_id
+      )
+      SELECT s.id, m.slug AS movie_slug, s.cinema_id, s.show_date, s.show_time, s.format,
+        r.name AS room_name, s.base_price, COALESCE(sold.sold_seats, 0) AS sold_seats,
+        s.status, m.status AS movie_status
       FROM showtimes s JOIN movies m ON m.id = s.movie_id JOIN cinemas c ON c.id = s.cinema_id
-      JOIN rooms r ON r.id = s.room_id WHERE ${clauses.join(' AND ')}
-      ORDER BY s.show_date, s.show_time, m.name`,
+      JOIN rooms r ON r.id = s.room_id LEFT JOIN sold ON sold.showtime_id = s.id
+      WHERE ${clauses.join(' AND ')}
+      ORDER BY s.show_date, s.show_time, m.name${hasPrimaryFilter ? '' : ' LIMIT 300'}`,
     ...values,
   );
   return rows.map((row) => ({

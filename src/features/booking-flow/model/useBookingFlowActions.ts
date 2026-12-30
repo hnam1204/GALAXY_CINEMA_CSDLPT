@@ -1,6 +1,7 @@
 import { ApiError } from '@/shared/api/httpClient';
 import { ROUTES } from '@/shared/config/constants';
-import type { PendingAuthAction } from '@/features/auth/model/auth.types';
+import { useRef } from 'react';
+import type { PendingAuthAction } from '@/shared/types/auth';
 import type { PendingBookingResponse } from '../api/bookingApi';
 import type { ActivePendingBooking } from './bookingFlowTypes';
 import type { BookingStep } from './bookingStore';
@@ -25,7 +26,13 @@ interface ActionOptions {
 }
 
 export function useBookingFlowActions(options: ActionOptions) {
+  const holdInFlightRef = useRef(false);
+  const createInFlightRef = useRef(false);
+  const cancelInFlightRef = useRef(false);
+
   const holdSelectedSeats = async () => {
+    if (holdInFlightRef.current) return;
+    holdInFlightRef.current = true;
     try {
       const held = await options.hold.mutateAsync({
         showtimeId: options.showtimeId,
@@ -39,6 +46,8 @@ export function useBookingFlowActions(options: ActionOptions) {
         options.setActivePending(error.details as ActivePendingBooking);
       }
       options.setFlowError(error instanceof Error ? error.message : 'Không thể giữ ghế.');
+    } finally {
+      holdInFlightRef.current = false;
     }
   };
 
@@ -56,6 +65,8 @@ export function useBookingFlowActions(options: ActionOptions) {
       return;
     }
     if (options.step === 4) {
+      if (createInFlightRef.current) return;
+      createInFlightRef.current = true;
       try {
         const combos = Object.entries(options.combos).filter(([, quantity]) => quantity > 0).map(([comboId, quantity]) => ({ comboId, quantity }));
         const created = await options.create.mutateAsync({ showtimeId: options.showtimeId, holdToken: options.holdToken, seats: options.selectedSeats.map((seat) => seat.id), combos, voucherCode: options.voucherCode || undefined, useStars: options.usedStars || undefined, paymentMethod: options.paymentMethod });
@@ -63,6 +74,7 @@ export function useBookingFlowActions(options: ActionOptions) {
         options.setServerTotalAmount(created.totalAmount);
         options.navigate(`/booking?code=${encodeURIComponent(created.bookingCode)}`, { replace: true });
       } catch (error) { options.setFlowError(error instanceof Error ? error.message : 'Không thể tạo đơn đặt vé.'); }
+      finally { createInFlightRef.current = false; }
       return;
     }
     if (options.step < 5) options.setStep((options.step + 1) as BookingStep);
@@ -77,10 +89,13 @@ export function useBookingFlowActions(options: ActionOptions) {
 
   const cancelActiveBooking = async (activePending: ActivePendingBooking | null) => {
     if (!activePending) return;
+    if (cancelInFlightRef.current) return;
+    cancelInFlightRef.current = true;
     try {
       await options.cancel.mutateAsync(activePending.bookingCode);
       options.setActivePending(null); options.setFlowError(''); options.setHoldMessage('Đơn cũ đã được hủy, bạn có thể giữ ghế mới.');
     } catch (error) { options.setFlowError(error instanceof Error ? error.message : 'Không thể hủy đơn cũ.'); }
+    finally { cancelInFlightRef.current = false; }
   };
 
   return { handleNext, handleBack, holdSelectedSeats, cancelActiveBooking };

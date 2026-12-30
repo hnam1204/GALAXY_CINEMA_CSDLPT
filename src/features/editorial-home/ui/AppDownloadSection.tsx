@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { useEffect, useState } from 'react';
 import { GALAXY_ASSETS } from '@/shared/config/constants';
 import { useMoviesByTab } from '@/features/movie-catalog';
@@ -34,7 +35,7 @@ export function AppDownloadSection() {
             >
               {previewPosters.map((m) => (
                 <div key={m.id} className="relative h-full w-full shrink-0">
-                  <img
+                  <SafeImage
                     src={m.imagePortrait}
                     alt={m.name}
                     loading="lazy"
@@ -62,7 +63,7 @@ export function AppDownloadSection() {
 
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 pt-2">
             <div className="rounded bg-white p-1.5 shadow">
-              <img
+              <SafeImage
                 src={GALAXY_ASSETS.qrCode}
                 alt="QR Tải App Galaxy Cinema"
                 loading="lazy"

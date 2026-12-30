@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { Link, useParams } from 'react-router-dom';
 import { QuickBookingSidebarWidget, usePromotionBySlug } from '@/features/editorial-home';
 import { QueryEmptyState, QueryErrorState, QueryLoadingState } from '@/shared/ui/QueryState';
@@ -23,7 +24,8 @@ export default function PromoDetailPage() {
           / <span className="text-[#333333]">{promo.name}</span>
         </nav>
         <h1 className="text-2xl font-extrabold text-[#333333]">{promo.name}</h1>
-        <img
+        <SafeImage
+          kind="banner"
           src={promo.imageLandscape}
           alt={promo.name}
           loading="eager"

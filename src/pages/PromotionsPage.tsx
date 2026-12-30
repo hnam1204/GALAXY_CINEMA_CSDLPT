@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { Link } from 'react-router-dom';
 import { usePromotions } from '@/features/editorial-home';
 import { QuickBookingSidebarWidget } from '@/features/editorial-home';
@@ -15,7 +16,7 @@ export default function PromotionsPage() {
   return (
     <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-10 lg:grid-cols-12">
       <div className="lg:col-span-8">
-        <SectionHeading title="ƯU ĐÃI & KHUYẾN MÃI" className="mb-6" />
+        <SectionHeading title="ƯU ĐÃI & KHUYẾN MÃI" as="h1" className="mb-6" />
         {isLoading ? (
           <QueryLoadingState />
         ) : isError ? (
@@ -31,7 +32,8 @@ export default function PromotionsPage() {
                 className="group block overflow-hidden rounded-lg border border-neutral-100 shadow-xs"
               >
                 <div className="aspect-[16/10] overflow-hidden bg-neutral-100">
-                  <img
+                  <SafeImage
+                    kind="banner"
                     src={promo.imageLandscape}
                     alt={promo.name}
                     loading="lazy"

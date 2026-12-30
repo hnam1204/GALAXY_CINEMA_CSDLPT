@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search, Star, X } from 'lucide-react';
@@ -70,7 +71,7 @@ export function HeaderSearch() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%+10px)] z-[60] w-[280px] rounded-md border border-neutral-200 bg-white p-2 shadow-[0_6px_16px_rgba(0,0,0,0.08),0_3px_6px_-4px_rgba(0,0,0,0.12),0_9px_28px_8px_rgba(0,0,0,0.05)] transition-all duration-300 sm:w-[380px] lg:w-[440px]">
+        <div className="absolute right-0 top-[calc(100%+10px)] z-[60] w-[280px] rounded-md border border-neutral-200 bg-white p-2 shadow-[0_6px_16px_rgba(0,0,0,0.08),0_3px_6px_-4px_rgba(0,0,0,0.12),0_9px_28px_8px_rgba(0,0,0,0.05)] transition-opacity duration-300 sm:w-[380px] lg:w-[440px]">
           <div className="flex items-center rounded border border-neutral-300 bg-white px-2.5 py-1.5 focus-within:border-[#F58020]">
             <Search className="mr-2 h-4 w-4 shrink-0 text-neutral-400" />
             <input
@@ -107,7 +108,7 @@ export function HeaderSearch() {
                         onClick={() => { setOpen(false); setQuery(''); }}
                         className="flex items-center gap-3 rounded p-2 transition hover:bg-orange-50/70"
                       >
-                        <img src={movie.imagePortrait} alt={movie.name} className="h-14 w-10 shrink-0 rounded object-cover" />
+                        <SafeImage src={movie.imagePortrait} alt={movie.name} className="h-14 w-10 shrink-0 rounded object-cover" />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-bold text-[#333333]">{movie.name}</p>
                           <div className="mt-1 flex items-center gap-2 text-xs text-neutral-500">

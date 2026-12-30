@@ -168,5 +168,16 @@ test('01 - Public pages, Header dropdowns, Premium Hall, Search 0-shift, Active 
   await page.goto('/khong-ton-tai');
   await expect(page.getByText('404')).toBeVisible();
 
+  for (const path of ['/', '/phim-dang-chieu', '/phim-sap-chieu', '/khuyen-mai', '/binh-luan-phim', '/hoi-dap', '/booking']) {
+    await page.goto(path);
+    await expect(page.locator('main h1')).toHaveCount(1);
+  }
+
+  for (const path of ['/booking', '/dat-ve/david', '/rap-gia-ve/galaxy-nguyen-du', '/admin']) {
+    const response = await page.request.get(`http://127.0.0.1:8788${path}`);
+    expect(response.status()).toBe(200);
+    expect(await response.text()).toContain('<div id="root">');
+  }
+
   errors.assertClean();
 });

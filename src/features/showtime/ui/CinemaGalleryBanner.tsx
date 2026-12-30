@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -15,15 +16,18 @@ interface CinemaGalleryBannerProps {
 export function CinemaGalleryBanner({ cinemaName, slides }: CinemaGalleryBannerProps) {
   const [index, setIndex] = useState(0);
   const safeSlides = slides.filter((s) => Boolean(s.image));
-  if (safeSlides.length === 0) return null;
+  const gallerySlides = safeSlides.length > 0
+    ? safeSlides
+    : [{ id: 'fallback', image: '/fallback-banner.svg', title: 'Cinema' }];
 
-  const current = safeSlides[index % safeSlides.length];
-  const prev = () => setIndex((i) => (i - 1 + safeSlides.length) % safeSlides.length);
-  const next = () => setIndex((i) => (i + 1) % safeSlides.length);
+  const current = gallerySlides[index % gallerySlides.length];
+  const prev = () => setIndex((i) => (i - 1 + gallerySlides.length) % gallerySlides.length);
+  const next = () => setIndex((i) => (i + 1) % gallerySlides.length);
 
   return (
     <div className="relative h-56 w-full overflow-hidden bg-neutral-900 sm:h-72">
-      <img
+      <SafeImage
+        kind="banner"
         src={current.image}
         alt={`${cinemaName} - ${current.title}`}
         fetchPriority={index === 0 ? 'high' : 'auto'}
@@ -31,7 +35,7 @@ export function CinemaGalleryBanner({ cinemaName, slides }: CinemaGalleryBannerP
         className="h-full w-full object-cover opacity-85 transition-opacity duration-300"
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
-      {safeSlides.length > 1 && (
+      {gallerySlides.length > 1 && (
         <>
           <button
             type="button"
@@ -52,14 +56,14 @@ export function CinemaGalleryBanner({ cinemaName, slides }: CinemaGalleryBannerP
         </>
       )}
       <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
-        {safeSlides.map((slide, idx) => (
+        {gallerySlides.map((slide, idx) => (
           <button
             key={slide.id}
             type="button"
             onClick={() => setIndex(idx)}
             aria-label={`Xem ảnh ${idx + 1}`}
-            className={`h-2 rounded-full transition-all ${
-              idx === index % safeSlides.length ? 'w-6 bg-[#F58020]' : 'w-2 bg-white/60'
+            className={`h-2 rounded-full transition-[width] ${
+              idx === index % gallerySlides.length ? 'w-6 bg-[#F58020]' : 'w-2 bg-white/60'
             }`}
           />
         ))}

@@ -39,12 +39,29 @@ test('02 - Guest QuickBooking, orphan seat, sweetbox pair & auth gate preservati
   await seatRows.nth(0).locator('button').nth(1).click();
   await expect(page.getByText(/ghế lẻ/i)).toBeVisible();
 
-  // 2. Sweetbox pair check: clicking I1 (row 8, col 0) selects both I1 and I2 for 1x Sweetbox price
+  // 2. Sweetbox pair check: choose the first enabled adjacent pair in row I.
   const sweetboxLegend = await page.getByText(/Sweetbox \(\d+k\)/).textContent();
   const expectedSweetboxK = Number.parseInt(sweetboxLegend?.match(/(\d+)k/)?.[1] || '190', 10);
-  await seatRows.nth(8).locator('button').nth(0).click();
+  let sweetboxRow = seatRows.nth(8);
+  for (let index = 0; index < await seatRows.count(); index += 1) {
+    const candidate = seatRows.nth(index);
+    if ((await candidate.locator('span').first().textContent())?.trim() === 'I') {
+      sweetboxRow = candidate;
+      break;
+    }
+  }
+  const sweetboxButtons = sweetboxRow.locator('button');
+  let sweetboxStart = -1;
+  for (let index = 0; index < (await sweetboxButtons.count()) - 1; index += 1) {
+    if (await sweetboxButtons.nth(index).isEnabled() && await sweetboxButtons.nth(index + 1).isEnabled()) {
+      sweetboxStart = index;
+      break;
+    }
+  }
+  expect(sweetboxStart).toBeGreaterThanOrEqual(0);
+  await sweetboxButtons.nth(sweetboxStart).click();
   await expect(page.getByText('Đã chọn: 2/8')).toBeVisible();
-  await expect(page.locator('aside').getByText('I1, I2')).toBeVisible();
+  await expect(page.locator('aside').getByText(/I\d+, I\d+/)).toBeVisible();
 
   const totalText = await page.locator('aside .text-lg').textContent();
   expect(parseVndAmount(totalText || '')).toBe(expectedSweetboxK * 1000);
@@ -60,7 +77,7 @@ test('02 - Guest QuickBooking, orphan seat, sweetbox pair & auth gate preservati
   await expect(page.getByText('20 ★')).toBeVisible();
   await expect(page.getByText('Chọn Combo Bắp Nước')).toBeVisible();
   await expect(page.getByText('Thời gian giữ ghế')).toBeVisible();
-  await expect(page.locator('aside').getByText('I1, I2')).toBeVisible();
+  await expect(page.locator('aside').getByText(/I\d+, I\d+/)).toBeVisible();
 
   errors.assertClean();
 });

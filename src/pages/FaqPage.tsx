@@ -23,7 +23,7 @@ export default function FaqPage() {
   return (
     <div className="mx-auto max-w-screen-xl space-y-12 px-4 py-10">
       <div className="space-y-4">
-        <SectionHeading title="CÂU HỎI THƯỜNG GẶP (FAQ)" />
+        <SectionHeading title="CÂU HỎI THƯỜNG GẶP (FAQ)" as="h1" />
         <p className="text-sm text-[#777777]">
           Tổng hợp quy định đặt vé trực tuyến, thành viên Star / G-Star / X-Star và chính sách sử
           dụng tại Galaxy Cinema.

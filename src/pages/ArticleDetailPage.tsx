@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { Link, useParams } from 'react-router-dom';
 import { Eye, ThumbsUp } from 'lucide-react';
 import {
@@ -40,7 +41,8 @@ export default function ArticleDetailPage() {
           </span>
           <span className="text-neutral-500">29/12/2026</span>
         </div>
-        <img
+        <SafeImage
+          kind="banner"
           src={article.image}
           alt={article.title}
           loading="eager"
@@ -65,7 +67,7 @@ export default function ArticleDetailPage() {
                 to={`${ROUTES.reviews}/${item.slug}`}
                 className="group flex gap-3"
               >
-                <img
+                <SafeImage
                   src={item.image}
                   alt={item.title}
                   loading="lazy"

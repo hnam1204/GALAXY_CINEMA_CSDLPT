@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { hasIncompleteSweetboxPair, hasOrphanSeat } from '../../../src/shared/lib/seatRules';
 import type { AppEnv } from '../lib/db';
 import { ApiError, success } from '../lib/response';
+import { assertSeatCodesExist } from '../lib/seatValidation';
 import { requireAuth } from '../middleware/auth';
 import { findActivePendingBooking, throwActivePendingBooking } from '../repositories/bookingLifecycleRepository';
 import { assertBookableShowtime } from '../repositories/bookingRepository';
@@ -67,14 +68,7 @@ export function registerSeatRoutes(app: Hono<AppEnv>) {
       throw new ApiError(404, 'SHOWTIME_NOT_FOUND', 'Không tìm thấy suất chiếu');
     }
 
-    const validSeatSet = new Set(
-      seatMap.rows.flatMap((r) => seatMap.cols.map((c) => `${r}${c}`)),
-    );
-    for (const seat of uniqueSeats) {
-      if (!validSeatSet.has(seat)) {
-        throw new ApiError(400, 'INVALID_SEAT', `Ghế ${seat} không tồn tại trong phòng chiếu`);
-      }
-    }
+    assertSeatCodesExist(seatMap.rows, seatMap.cols, uniqueSeats, 'INVALID_SEAT');
 
     const occupiedByOthers = new Set([...seatMap.soldSeats, ...seatMap.heldSeats]);
     for (const seat of uniqueSeats) {

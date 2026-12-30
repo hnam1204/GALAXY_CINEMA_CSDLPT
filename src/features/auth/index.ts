@@ -16,9 +16,11 @@ export type {
   LoginPayload,
   MemberTier,
   MemberUser,
+  PendingAuthAction,
   RegisterPayload,
   StarsLedgerEntry,
   UpdateProfilePayload,
+  UserGender,
 } from './model/auth.types';
 export { AuthModal } from './ui/AuthModal';
 export { UserMenuDropdown } from './ui/UserMenuDropdown';

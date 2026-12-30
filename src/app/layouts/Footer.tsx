@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { Link } from 'react-router-dom';
 import { GALAXY_ASSETS, ROUTES } from '@/shared/config/constants';
 import { FooterCinemaDirectory } from './FooterCinemaDirectory';
@@ -57,7 +58,7 @@ export function Footer() {
 
           <div className="col-span-2 space-y-4 md:col-span-1">
             <div className="inline-block rounded-lg bg-white/95 px-3 py-1.5 shadow-xs">
-              <img
+              <SafeImage
                 src={GALAXY_ASSETS.logo}
                 alt="CINEMAVERSE"
                 className="h-9 w-auto object-contain"
@@ -99,7 +100,7 @@ export function Footer() {
 
         <div className="flex flex-col items-start gap-4 pt-6 text-[11px] text-neutral-400 sm:flex-row sm:items-center">
           <div className="inline-block shrink-0 rounded-md bg-white/95 px-2.5 py-1">
-            <img
+            <SafeImage
               src={GALAXY_ASSETS.logo}
               alt="CINEMAVERSE"
               className="h-7 w-auto object-contain"

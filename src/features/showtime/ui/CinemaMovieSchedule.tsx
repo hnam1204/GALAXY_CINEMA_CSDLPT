@@ -1,3 +1,4 @@
+import { SafeImage } from '@/shared/ui/SafeImage';
 import { Link } from 'react-router-dom';
 import { AgeBadge } from '@/shared/ui/AgeBadge';
 import { ROUTES } from '@/shared/config/constants';
@@ -19,7 +20,7 @@ export function CinemaMovieSchedule({
   selectedDate,
   onDateChange,
 }: CinemaMovieScheduleProps) {
-  const { data: showtimes = [] } = useShowtimes({ cinemaId: cinema.id, date: selectedDate });
+  const { data: showtimes = [], isLoading } = useShowtimes({ cinemaId: cinema.id, date: selectedDate });
   const movieSchedules = movies
     .map((movie) => ({
       movie,
@@ -27,7 +28,7 @@ export function CinemaMovieSchedule({
     }))
     .filter((entry) => entry.slots.length > 0);
   return (
-    <section>
+    <section className="min-h-[420px]">
       <h2 className="mb-4 text-base font-extrabold text-[#333333]">PHIM TẠI {cinema.name}</h2>
       <div className="mb-6 flex gap-2 overflow-x-auto no-scrollbar border-b border-neutral-200 pb-3">
         {SHOWTIME_DATES.map((date) => (
@@ -41,7 +42,13 @@ export function CinemaMovieSchedule({
           </button>
         ))}
       </div>
-      {movieSchedules.length === 0 ? (
+      {isLoading ? (
+        <div className="grid min-h-[320px] grid-cols-1 gap-6 md:grid-cols-2">
+          {Array.from({ length: 2 }).map((_, index) => (
+            <div key={index} className="h-44 rounded-lg glx-skeleton" />
+          ))}
+        </div>
+      ) : movieSchedules.length === 0 ? (
         <p className="py-8 text-center text-sm text-neutral-500">
           Chưa có suất chiếu mở bán tại rạp này trong ngày đã chọn.
         </p>
@@ -49,7 +56,7 @@ export function CinemaMovieSchedule({
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {movieSchedules.map(({ movie, slots }) => (
             <div key={movie.id} className="flex gap-4 rounded-lg border border-neutral-200 p-3.5">
-              <img
+              <SafeImage
                 src={movie.imagePortrait}
                 alt={movie.name}
                 loading="lazy"
