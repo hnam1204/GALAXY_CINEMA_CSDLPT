@@ -29,6 +29,7 @@ export function TicketSummarySidebar({
     combos,
     voucherDiscount,
     starsDiscount,
+    serverTotalAmount,
   } = useBookingStore();
   const { data: movies = [] } = useMoviesByTab('showing');
   const { data: cinemaGroups = [] } = useCinemaGroups();
@@ -42,7 +43,7 @@ export function TicketSummarySidebar({
     .filter((combo) => (combos[combo.id] || 0) > 0)
     .map((combo) => ({ ...combo, qty: combos[combo.id] || 0 }));
   const comboTotal = comboList.reduce((sum, combo) => sum + combo.price * combo.qty, 0);
-  const grandTotal = Math.max(0, seatTotal + comboTotal - voucherDiscount - starsDiscount);
+  const grandTotal = serverTotalAmount ?? Math.max(0, seatTotal + comboTotal - voucherDiscount - starsDiscount);
 
   return (
     <aside className="space-y-4 rounded-md border-t-4 border-[#f58020] bg-white p-5 shadow-md">

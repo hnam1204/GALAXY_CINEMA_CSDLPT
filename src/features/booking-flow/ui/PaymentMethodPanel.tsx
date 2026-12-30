@@ -4,28 +4,33 @@ import { formatCurrency } from '@/shared/lib/format';
 import type { PendingBookingResponse } from '../api/bookingApi';
 import type { PaymentMethod } from '../model/booking.types';
 
-const PAYMENT_METHODS: { id: PaymentMethod; label: string; desc: string }[] = [
+const PAYMENT_METHODS: { id: PaymentMethod; label: string; desc: string; available: boolean }[] = [
   {
     id: 'sepay',
     label: 'Chuyển khoản VietQR (SePay)',
     desc: 'Quét mã QR ngân hàng, xác nhận tự động sau vài giây.',
+    available: true,
   },
-  { id: 'momo', label: 'Ví MoMo', desc: 'Quét mã QR hoặc mở ứng dụng MoMo' },
-  { id: 'shopeepay', label: 'Ví ShopeePay', desc: 'Thanh toán qua ví ShopeePay' },
-  { id: 'zalopay', label: 'Ví ZaloPay', desc: 'Thanh toán nhanh qua ZaloPay' },
-  { id: 'vnpay', label: 'VNPAY-QR / ATM / Visa', desc: 'Thẻ nội địa và quốc tế' },
+  { id: 'momo', label: 'Ví MoMo', desc: 'Quét mã QR hoặc mở ứng dụng MoMo', available: false },
+  { id: 'shopeepay', label: 'Ví ShopeePay', desc: 'Thanh toán qua ví ShopeePay', available: false },
+  { id: 'zalopay', label: 'Ví ZaloPay', desc: 'Thanh toán nhanh qua ZaloPay', available: false },
+  { id: 'vnpay', label: 'VNPAY-QR / ATM / Visa', desc: 'Thẻ nội địa và quốc tế', available: false },
 ];
 
 interface PaymentMethodPanelProps {
   paymentMethod: PaymentMethod;
   onChange: (method: PaymentMethod) => void;
   pendingBooking: PendingBookingResponse | null;
+  onCancel?: () => void;
+  cancelling?: boolean;
 }
 
 export function PaymentMethodPanel({
   paymentMethod,
   onChange,
   pendingBooking,
+  onCancel,
+  cancelling = false,
 }: PaymentMethodPanelProps) {
   const [copied, setCopied] = useState(false);
 
@@ -51,22 +56,24 @@ export function PaymentMethodPanel({
           {PAYMENT_METHODS.map((method) => (
             <label
               key={method.id}
-              className={`flex cursor-pointer items-center gap-3 rounded-md border p-3.5 transition ${
+              className={`flex items-center gap-3 rounded-md border p-3.5 transition ${
                 paymentMethod === method.id
                   ? 'border-[#f58020] bg-orange-50/50'
-                  : 'border-neutral-200 hover:border-neutral-300'
-              }`}
+                  : 'border-neutral-200'
+                } ${method.available ? 'cursor-pointer hover:border-neutral-300' : 'cursor-not-allowed opacity-60'}`}
             >
               <input
                 type="radio"
                 name="paymentMethod"
                 checked={paymentMethod === method.id}
                 onChange={() => onChange(method.id)}
+                disabled={!method.available}
                 className="accent-[#f58020]"
               />
               <div>
                 <p className="text-sm font-bold text-[#333333]">{method.label}</p>
                 <p className="text-xs text-neutral-500">{method.desc}</p>
+                {!method.available && <span className="text-[11px] font-bold text-[#f58020]">Sắp ra mắt</span>}
               </div>
             </label>
           ))}
@@ -111,6 +118,11 @@ export function PaymentMethodPanel({
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               Đang chờ xác nhận chuyển khoản...
             </p>
+            {onCancel && (
+              <button type="button" onClick={onCancel} disabled={cancelling} className="mt-2 rounded border border-red-200 px-3 py-1.5 text-xs font-bold text-red-600 disabled:opacity-50">
+                {cancelling ? 'Đang hủy...' : 'Hủy đơn & Chọn lại'}
+              </button>
+            )}
           </div>
         </div>
       )}

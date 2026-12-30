@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronDown, Menu, Search } from 'lucide-react';
 import { UserMenuDropdown, useAuthStore, useCurrentUser } from '@/features/auth';
 import { GALAXY_ASSETS, ROUTES } from '@/shared/config/constants';
+import { GStarBadge } from '@/shared/ui/GStarBadge';
 import { HeaderMegaMenu } from './HeaderMegaMenu';
 import { MobileDrawer } from './MobileDrawer';
 
@@ -90,7 +91,7 @@ export function Header() {
               className="hidden xl:block shrink-0"
               aria-label="Tham gia G-Star"
             >
-              <img src={GALAXY_ASSETS.gstarBadge} alt="G-Star" className="h-8 w-auto" />
+              <GStarBadge />
             </button>
           )}
 

@@ -23,6 +23,7 @@ export interface Showtime {
   basePrice?: number;
   soldSeats?: number;
   isAvailable: boolean;
+  isBookable: boolean;
 }
 
 export interface ShowtimeQuery {

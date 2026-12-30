@@ -24,17 +24,11 @@ export function computeMemberTier(stars: number): MemberTier {
   return 'G-Star';
 }
 
-export async function getUserStarsBalance(db: D1Database, userId: string): Promise<number> {
-  const row = await queryFirst<{ balance: number }>(
-    db,
-    'SELECT COALESCE(SUM(delta), 0) AS balance FROM stars_ledger WHERE user_id = ?',
-    userId,
-  );
-  return Math.max(0, Number(row?.balance ?? 0));
-}
+import { getUserEarnedStars, getUserStarsBalance } from './userStarsRepository';
+export { getAvailableStarsBalance, getUserStarsBalance } from './userStarsRepository';
 
 async function toAuthUser(db: D1Database, row: UserPublicRow): Promise<AuthUser> {
-  const stars = await getUserStarsBalance(db, row.id);
+  const [stars, earnedStars] = await Promise.all([getUserStarsBalance(db, row.id), getUserEarnedStars(db, row.id)]);
   return {
     id: row.id,
     email: row.email,
@@ -42,7 +36,7 @@ async function toAuthUser(db: D1Database, row: UserPublicRow): Promise<AuthUser>
     phone: row.phone,
     role: row.role,
     stars,
-    tier: computeMemberTier(stars),
+    tier: computeMemberTier(earnedStars),
   };
 }
 

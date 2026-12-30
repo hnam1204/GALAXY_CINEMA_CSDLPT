@@ -1,15 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMoviesByTab } from '@/features/movie-catalog';
-import { QUICK_BOOKING_TIMES, useCinemaGroups } from '@/features/showtime';
+import { useCinemaGroups, useShowtimes } from '@/features/showtime';
+import { getUpcomingVnDates } from '@/shared/lib/dateVn';
 import { ROUTES } from '@/shared/config/constants';
-
-const DATES = [
-  { value: '2026-12-29', label: 'Hôm nay 29/12' },
-  { value: '2026-12-30', label: 'Thứ Tư 30/12' },
-  { value: '2026-12-31', label: 'Thứ Năm 31/12' },
-  { value: '2027-01-01', label: 'Thứ Sáu 01/01' },
-];
 
 export function useQuickBooking() {
   const navigate = useNavigate();
@@ -18,10 +12,39 @@ export function useQuickBooking() {
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
 
-  const { data: movieData = [] } = useMoviesByTab('showing');
+  const { data: movies = [] } = useMoviesByTab('showing');
   const { data: cinemaGroups = [] } = useCinemaGroups();
-  const movies = useMemo(() => movieData, [movieData]);
-  const cinemas = useMemo(() => cinemaGroups.flatMap((group) => group.cinemas), [cinemaGroups]);
+  const { data: movieShowtimes = [], isLoading: isShowtimesLoading } = useShowtimes({
+    movieSlug: movieSlug || undefined,
+  });
+
+  const bookableShowtimes = useMemo(
+    () => (movieSlug ? movieShowtimes.filter((st) => st.isBookable) : []),
+    [movieSlug, movieShowtimes],
+  );
+
+  const cinemas = useMemo(() => {
+    const allCinemas = cinemaGroups.flatMap((group) => group.cinemas);
+    if (!movieSlug) return [];
+    const availableIds = new Set(bookableShowtimes.map((st) => st.cinemaId));
+    return allCinemas.filter((c) => availableIds.has(c.id));
+  }, [cinemaGroups, movieSlug, bookableShowtimes]);
+
+  const dates = useMemo(() => {
+    if (!cinemaId) return [];
+    const availableDates = new Set(
+      bookableShowtimes.filter((st) => st.cinemaId === cinemaId).map((st) => st.date),
+    );
+    return getUpcomingVnDates(7).filter((d) => availableDates.has(d.value));
+  }, [cinemaId, bookableShowtimes]);
+
+  const times = useMemo(
+    () =>
+      bookableShowtimes
+        .filter((st) => st.cinemaId === cinemaId && st.date === date)
+        .map((st) => ({ value: st.time, label: `${st.time} - ${st.format}`, showtimeId: st.id })),
+    [bookableShowtimes, cinemaId, date],
+  );
 
   const handleSelectMovie = (slug: string) => {
     setMovieSlug(slug);
@@ -41,11 +64,13 @@ export function useQuickBooking() {
     setTime('');
   };
 
-  const canSubmit = Boolean(movieSlug && cinemaId && date && time);
+  const selectedShowtime = times.find((item) => item.value === time);
+  const canSubmit = Boolean(movieSlug && cinemaId && date && selectedShowtime);
 
   const submit = () => {
-    if (!canSubmit) return;
+    if (!selectedShowtime) return;
     const search = new URLSearchParams({
+      showtimeId: selectedShowtime.showtimeId,
       movie: movieSlug,
       cinema: cinemaId,
       date,
@@ -58,8 +83,9 @@ export function useQuickBooking() {
   return {
     movies,
     cinemas,
-    dates: DATES,
-    times: QUICK_BOOKING_TIMES,
+    dates,
+    times,
+    isShowtimesLoading,
     movieSlug,
     cinemaId,
     date,

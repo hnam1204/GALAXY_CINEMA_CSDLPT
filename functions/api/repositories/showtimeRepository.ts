@@ -1,5 +1,5 @@
 import { queryAll } from '../lib/db';
-import { cleanupExpiredSeats } from './seatHoldRepository';
+import { isShowtimeBookable } from '../lib/time';
 
 export interface ShowtimeRecord {
   id: string;
@@ -13,6 +13,7 @@ export interface ShowtimeRecord {
   basePrice: number;
   soldSeats: number;
   isAvailable: boolean;
+  isBookable: boolean;
 }
 
 interface ShowtimeRow {
@@ -26,6 +27,7 @@ interface ShowtimeRow {
   base_price: number;
   sold_seats: number;
   status: string;
+  movie_status: 'showing' | 'comingSoon';
 }
 
 export interface ShowtimeFilters {
@@ -36,8 +38,7 @@ export interface ShowtimeFilters {
 }
 
 export async function listShowtimes(db: D1Database, filters: ShowtimeFilters): Promise<ShowtimeRecord[]> {
-  await cleanupExpiredSeats(db);
-  const clauses = ['s.status = \'OPEN\''];
+  const clauses = ["s.status = 'OPEN'"];
   const values: unknown[] = [];
   if (filters.movieSlug) {
     clauses.push('m.slug = ?');
@@ -59,16 +60,28 @@ export async function listShowtimes(db: D1Database, filters: ShowtimeFilters): P
     db,
     `SELECT s.id, m.slug AS movie_slug, s.cinema_id, s.show_date, s.show_time, s.format,
       r.name AS room_name, s.base_price,
-      (SELECT COUNT(*) FROM booking_seats bs WHERE bs.showtime_id = s.id) AS sold_seats,
-      s.status
+      (SELECT COUNT(*) FROM booking_seats bs INNER JOIN bookings b ON b.id = bs.booking_id
+        WHERE bs.showtime_id = s.id
+          AND (b.status = 'PAID' OR (b.status = 'PENDING' AND b.expires_at > datetime('now')))) AS sold_seats,
+      s.status, m.status AS movie_status
       FROM showtimes s JOIN movies m ON m.id = s.movie_id JOIN cinemas c ON c.id = s.cinema_id
       JOIN rooms r ON r.id = s.room_id WHERE ${clauses.join(' AND ')}
       ORDER BY s.show_date, s.show_time, m.name`,
     ...values,
   );
   return rows.map((row) => ({
-    id: row.id, showtimeId: row.id, movieSlug: row.movie_slug, cinemaId: row.cinema_id,
-    date: row.show_date, time: row.show_time, format: row.format, room: row.room_name,
-    basePrice: row.base_price, soldSeats: row.sold_seats, isAvailable: row.status === 'OPEN',
+    id: row.id,
+    showtimeId: row.id,
+    movieSlug: row.movie_slug,
+    cinemaId: row.cinema_id,
+    date: row.show_date,
+    time: row.show_time,
+    format: row.format,
+    room: row.room_name,
+    basePrice: row.base_price,
+    soldSeats: row.sold_seats,
+    isAvailable: row.status === 'OPEN',
+    isBookable: row.status === 'OPEN' && row.movie_status === 'showing'
+      && isShowtimeBookable(row.show_date, row.show_time),
   }));
 }

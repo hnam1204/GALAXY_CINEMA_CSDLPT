@@ -6,6 +6,7 @@ export {
   useBookingQuoteMutation,
   useBookingStatusPolling,
   useCreateBookingMutation,
+  useCancelBookingMutation,
   useHoldSeatsMutation,
   useReleaseSeatsMutation,
   useShowtimeSeats,

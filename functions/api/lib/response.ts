@@ -4,6 +4,7 @@ import type { AppContext } from './db';
 export interface ApiErrorBody {
   code: string;
   message: string;
+  details?: unknown;
 }
 
 export interface ApiEnvelope<T> {
@@ -15,12 +16,22 @@ export interface ApiEnvelope<T> {
 export class ApiError extends Error {
   readonly status: ContentfulStatusCode;
   readonly code: string;
+  readonly details?: unknown;
+  readonly headers?: Record<string, string>;
 
-  constructor(status: ContentfulStatusCode, code: string, message: string) {
+  constructor(
+    status: ContentfulStatusCode,
+    code: string,
+    message: string,
+    details?: unknown,
+    headers?: Record<string, string>,
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.details = details;
+    this.headers = headers;
   }
 }
 
@@ -37,8 +48,8 @@ export function success<T>(
 export function failure(context: AppContext, error: ApiError) {
   const body: ApiEnvelope<null> = {
     data: null,
-    error: { code: error.code, message: error.message },
+    error: { code: error.code, message: error.message, ...(error.details === undefined ? {} : { details: error.details }) },
     meta: null,
   };
-  return context.json(body, error.status);
+  return context.json(body, error.status, error.headers);
 }

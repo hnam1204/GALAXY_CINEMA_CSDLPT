@@ -10,9 +10,15 @@ type CheckinResult =
   | { kind: 'already'; message: string }
   | { kind: 'invalid'; message: string };
 
-export function AdminCheckinTab() {
+interface AdminCheckinTabProps {
+  role: string;
+}
+
+export function AdminCheckinTab({ role }: AdminCheckinTabProps) {
   const checkinMutation = useCheckinMutation();
   const [input, setInput] = useState('');
+  const [reason, setReason] = useState('');
+  const [mode, setMode] = useState<'qr' | 'manual'>(role === 'STAFF' ? 'qr' : 'qr');
   const [result, setResult] = useState<CheckinResult | null>(null);
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -20,11 +26,12 @@ export function AdminCheckinTab() {
     const raw = input.trim();
     if (!raw) return;
     setResult(null);
-    const payload = raw.includes('.') ? { qrToken: raw } : { bookingCode: raw.toUpperCase() };
+    const payload = mode === 'qr' ? { qrToken: raw } : { bookingCode: raw.toUpperCase(), reason: reason.trim() };
     try {
       const data = await checkinMutation.mutateAsync(payload);
       setResult({ kind: 'valid', data });
       setInput('');
+      setReason('');
     } catch (error) {
       if (error instanceof ApiError && error.code === 'ALREADY_CHECKED_IN') {
         setResult({ kind: 'already', message: error.message });
@@ -44,19 +51,35 @@ export function AdminCheckinTab() {
         Soát Vé QR / Mã Đặt Vé
       </div>
 
+      {role === 'ADMIN' && (
+        <div className="flex gap-2 text-xs font-bold">
+          <button type="button" onClick={() => setMode('qr')} className={`rounded px-3 py-1.5 ${mode === 'qr' ? 'bg-[#034ea2] text-white' : 'bg-neutral-100 text-neutral-600'}`}>Quét QR</button>
+          <button type="button" onClick={() => setMode('manual')} className={`rounded px-3 py-1.5 ${mode === 'manual' ? 'bg-[#034ea2] text-white' : 'bg-neutral-100 text-neutral-600'}`}>Nhập mã thủ công</button>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="flex gap-2">
         <input
           type="text"
           autoFocus
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Quét QR token hoặc nhập mã vé (VD: GLX849201)..."
+          placeholder={mode === 'qr' ? 'Quét QR token...' : 'Nhập mã vé (VD: GLX849201)...'}
           className="flex-1 rounded border border-neutral-300 px-3.5 py-2.5 text-sm outline-none focus:border-[#034ea2]"
         />
         <Button type="submit" disabled={checkinMutation.isPending}>
           {checkinMutation.isPending ? 'Đang kiểm tra...' : 'Soát vé'}
         </Button>
       </form>
+      {mode === 'qr' && role === 'STAFF' && <p className="text-xs text-neutral-500">STAFF chỉ được soát bằng QR hợp lệ.</p>}
+      {mode === 'manual' && (
+        <input
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          placeholder="Lý do nhập mã thủ công, tối thiểu 5 ký tự"
+          className="w-full rounded border border-neutral-300 px-3.5 py-2.5 text-sm outline-none focus:border-[#034ea2]"
+        />
+      )}
 
       {result?.kind === 'valid' && (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-5 space-y-2 text-sm text-emerald-900">

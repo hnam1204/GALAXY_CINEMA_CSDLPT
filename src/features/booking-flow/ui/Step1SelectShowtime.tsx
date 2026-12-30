@@ -116,8 +116,9 @@ export function Step1SelectShowtime() {
                           <button
                             key={st.id}
                             type="button"
+                            disabled={!st.isBookable}
                             onClick={() =>
-                              setSelection({
+                              st.isBookable && setSelection({
                                 showtimeId: st.id,
                                 cinemaId: cinema.id,
                                 date: st.date,
@@ -125,9 +126,9 @@ export function Step1SelectShowtime() {
                                 format: st.format,
                               })
                             }
-                            className={`rounded border px-3.5 py-1.5 text-xs font-semibold transition ${active ? 'border-[#f58020] bg-[#f58020] text-white' : 'border-neutral-300 text-[#333333] hover:border-[#f58020]'}`}
+                            className={`rounded border px-3.5 py-1.5 text-xs font-semibold transition ${active ? 'border-[#f58020] bg-[#f58020] text-white' : st.isBookable ? 'border-neutral-300 text-[#333333] hover:border-[#f58020]' : 'cursor-not-allowed border-neutral-200 bg-neutral-100 text-neutral-400'}`}
                           >
-                            {st.time}
+                            {st.time}{!st.isBookable ? ' — Đã đóng bán' : ''}
                           </button>
                         );
                       })}

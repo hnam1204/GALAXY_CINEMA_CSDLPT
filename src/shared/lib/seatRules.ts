@@ -1,6 +1,23 @@
 type SeatLike = string | { id: string };
 type SeatCollection = Set<string> | readonly SeatLike[];
 
+export function getSweetboxPair(seatCode: string): [string, string] | null {
+  const match = /^I(\d{1,2})$/i.exec(seatCode.trim());
+  if (!match) return null;
+  const column = Number(match[1]);
+  if (!Number.isInteger(column) || column < 1 || column > 12) return null;
+  const first = column % 2 === 0 ? column - 1 : column;
+  return [`I${first}`, `I${first + 1}`];
+}
+
+export function hasIncompleteSweetboxPair(seats: readonly string[]): boolean {
+  const selected = new Set(seats.map((seat) => seat.toUpperCase()));
+  return seats.some((seat) => {
+    const pair = getSweetboxPair(seat);
+    return pair !== null && (!selected.has(pair[0]) || !selected.has(pair[1]));
+  });
+}
+
 function toSet(seats: SeatCollection) {
   if (seats instanceof Set) return seats;
   return new Set(seats.map((seat) => (typeof seat === 'string' ? seat : seat.id)));

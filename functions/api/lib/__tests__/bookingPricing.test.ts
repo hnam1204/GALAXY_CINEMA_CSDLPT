@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateBookingQuote, priceSeat, type VoucherRecord } from '../bookingPricing';
+import { calculateBookingQuote, MIN_PAYABLE_AMOUNT, priceSeat, type VoucherRecord } from '../bookingPricing';
 
 const SEAT_PRICES = { basePrice: 75000, vipPrice: 95000, sweetboxPrice: 190000 };
 const COMBOS = [
@@ -23,7 +23,34 @@ describe('bookingPricing', () => {
   it('prices standard, VIP, and sweetbox seats accurately', () => {
     expect(priceSeat('A1', SEAT_PRICES)).toEqual({ seatCode: 'A1', seatType: 'standard', price: 75000 });
     expect(priceSeat('E5', SEAT_PRICES)).toEqual({ seatCode: 'E5', seatType: 'vip', price: 95000 });
-    expect(priceSeat('I2', SEAT_PRICES)).toEqual({ seatCode: 'I2', seatType: 'couple', price: 190000 });
+    expect(priceSeat('I2', SEAT_PRICES)).toEqual({ seatCode: 'I2', seatType: 'couple', price: 95000 });
+  });
+
+  it('prices a Sweetbox pair at one sweetbox price', () => {
+    const quote = calculateBookingQuote({
+      seats: ['I1', 'I2'],
+      seatPrices: SEAT_PRICES,
+      requestedCombos: [],
+      comboCatalog: COMBOS,
+    });
+    expect(quote.seatTotal).toBe(190000);
+    expect(quote.seatItems.every((seat) => seat.price === 95000)).toBe(true);
+  });
+
+  it('keeps the payable amount above the VietQR minimum', () => {
+    const quote = calculateBookingQuote({
+      seats: ['A1'],
+      seatPrices: { basePrice: 15000, vipPrice: 15000, sweetboxPrice: 30000 },
+      requestedCombos: [],
+      comboCatalog: COMBOS,
+      voucher: { ...ACTIVE_VOUCHER, value: 50000, min_order: 0 },
+      voucherRequested: true,
+      useStars: 20,
+      availableStars: 20,
+      isAuthenticated: true,
+    });
+    expect(quote.totalAmount).toBeGreaterThanOrEqual(MIN_PAYABLE_AMOUNT);
+    expect(quote.starsUsed).toBe(0);
   });
 
   it('calculates seats + combos + valid FIXED voucher + Stars redemption', () => {

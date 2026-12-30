@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { MainLayout } from './layouts/MainLayout';
 import { GalaxyLoader } from '@/shared/ui/GalaxyLoader';
-import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
+import { RouteErrorFallback } from '@/shared/ui/RouteErrorFallback';
 import { ROUTES } from '@/shared/config/constants';
 
 const HomePage = lazy(() => import('@/pages/HomePage'));
@@ -27,11 +27,7 @@ const withSuspense = (el: React.ReactNode) => <Suspense fallback={<PageFallback 
 export const router = createBrowserRouter([
   {
     element: <MainLayout />,
-    errorElement: (
-      <ErrorBoundary>
-        <PageFallback />
-      </ErrorBoundary>
-    ),
+    errorElement: <RouteErrorFallback />,
     children: [
       { path: ROUTES.home, element: withSuspense(<HomePage />) },
       { path: ROUTES.showing, element: withSuspense(<MoviesListPage defaultTab="showing" />) },

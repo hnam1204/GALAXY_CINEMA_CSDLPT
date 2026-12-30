@@ -95,13 +95,22 @@ export function ShowtimeSelector({ movieSlug }: ShowtimeSelectorProps) {
                           showtime.cinemaId === cinema.id && showtime.format === format.label,
                       )
                       .map((showtime) => (
-                        <Link
-                          key={`${cinema.id}-${showtime.id}`}
-                          to={`${ROUTES.booking}?showtimeId=${showtime.id}&movie=${movieSlug}&cinema=${cinema.id}&time=${showtime.time}&date=${selectedDate}&step=2`}
-                          className="rounded border border-neutral-300 px-3.5 py-1.5 text-xs font-semibold text-[#333333] transition hover:border-[#f58020] hover:bg-[#f58020] hover:text-white"
-                        >
-                          {showtime.time}
-                        </Link>
+                        showtime.isBookable ? (
+                          <Link
+                            key={`${cinema.id}-${showtime.id}`}
+                            to={`${ROUTES.booking}?showtimeId=${showtime.id}&movie=${movieSlug}&cinema=${cinema.id}&time=${showtime.time}&date=${selectedDate}&step=2`}
+                            className="rounded border border-neutral-300 px-3.5 py-1.5 text-xs font-semibold text-[#333333] transition hover:border-[#f58020] hover:bg-[#f58020] hover:text-white"
+                          >
+                            {showtime.time}
+                          </Link>
+                        ) : (
+                          <span
+                            key={`${cinema.id}-${showtime.id}`}
+                            className="cursor-not-allowed rounded border border-neutral-200 bg-neutral-100 px-3.5 py-1.5 text-xs font-semibold text-neutral-400"
+                          >
+                            {showtime.time} · Đã đóng bán
+                          </span>
+                        )
                       ))}
                   </div>
                 </div>

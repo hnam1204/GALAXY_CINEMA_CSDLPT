@@ -1,9 +1,11 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import { hasOrphanSeat } from '../../../src/shared/lib/seatRules';
+import { hasIncompleteSweetboxPair, hasOrphanSeat } from '../../../src/shared/lib/seatRules';
 import type { AppEnv } from '../lib/db';
 import { ApiError, success } from '../lib/response';
-import { optionalAuth } from '../middleware/auth';
+import { requireAuth } from '../middleware/auth';
+import { findActivePendingBooking, throwActivePendingBooking } from '../repositories/bookingLifecycleRepository';
+import { assertBookableShowtime } from '../repositories/bookingRepository';
 import {
   getShowtimeSeatMap,
   holdSeatsAtomic,
@@ -33,7 +35,7 @@ export function registerSeatRoutes(app: Hono<AppEnv>) {
     return success(context, seatMap);
   });
 
-  app.post('/showtimes/:id/seats/hold', optionalAuth, async (context) => {
+  app.post('/showtimes/:id/seats/hold', requireAuth, async (context) => {
     const showtimeId = context.req.param('id');
     let raw: unknown;
     try {
@@ -51,8 +53,16 @@ export function registerSeatRoutes(app: Hono<AppEnv>) {
     }
 
     const uniqueSeats = [...new Set(parsed.data.seats)];
+    if (hasIncompleteSweetboxPair(uniqueSeats)) {
+      throw new ApiError(400, 'INVALID_SWEETBOX_PAIR', 'Sweetbox phải chọn đủ cặp 2 ghế liền nhau');
+    }
     const holdToken = parsed.data.holdToken || crypto.randomUUID();
-    const seatMap = await getShowtimeSeatMap(context.env.DB, showtimeId, holdToken);
+    const user = context.get('user');
+    if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập để tiếp tục');
+    await assertBookableShowtime(context.env.DB, showtimeId);
+    const activeBooking = await findActivePendingBooking(context.env.DB, user.id);
+    if (activeBooking) throwActivePendingBooking(activeBooking);
+    const seatMap = await getShowtimeSeatMap(context.env.DB, showtimeId, holdToken, user.id);
     if (!seatMap) {
       throw new ApiError(404, 'SHOWTIME_NOT_FOUND', 'Không tìm thấy suất chiếu');
     }
@@ -81,33 +91,30 @@ export function registerSeatRoutes(app: Hono<AppEnv>) {
       );
     }
 
-    const user = context.get('user');
     const result = await holdSeatsAtomic(context.env.DB, {
       showtimeId,
       seats: uniqueSeats,
       holdToken,
-      userId: user?.id ?? null,
+      userId: user.id,
     });
     return success(context, result);
   });
 
-  app.delete('/showtimes/:id/seats/hold', async (context) => {
+  app.delete('/showtimes/:id/seats/hold', requireAuth, async (context) => {
     const showtimeId = context.req.param('id');
-    const queryToken = context.req.query('holdToken');
-    let token = queryToken || '';
-    if (!token) {
-      try {
-        const body = await context.req.json();
-        const parsed = releaseSchema.safeParse(body);
-        if (parsed.success) token = parsed.data.holdToken;
-      } catch {
-        token = '';
-      }
+    let body: unknown;
+    try {
+      body = await context.req.json();
+    } catch {
+      throw new ApiError(400, 'INVALID_JSON', 'Dữ liệu JSON không hợp lệ');
     }
-    if (!token) {
+    const parsed = releaseSchema.safeParse(body);
+    if (!parsed.success) {
       throw new ApiError(400, 'VALIDATION_ERROR', 'Thiếu holdToken');
     }
-    await releaseSeatHold(context.env.DB, showtimeId, token);
-    return success(context, { released: true });
+    const user = context.get('user');
+    if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập để tiếp tục');
+    const released = await releaseSeatHold(context.env.DB, showtimeId, parsed.data.holdToken, user.id);
+    return success(context, { released });
   });
 }

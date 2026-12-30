@@ -1,6 +1,7 @@
 export interface ApiErrorPayload {
   code?: string;
   message?: string;
+  details?: unknown;
 }
 
 interface ApiEnvelope<T> {
@@ -17,12 +18,14 @@ export interface HttpClientInit extends Omit<RequestInit, 'body'> {
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  readonly details?: unknown;
 
-  constructor(status: number, message: string, code = 'API_ERROR') {
+  constructor(status: number, message: string, code = 'API_ERROR', details?: unknown) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -62,6 +65,7 @@ export async function httpClient<T>(
       response.status,
       error?.message || response.statusText || 'Request thất bại',
       error?.code || 'HTTP_ERROR',
+      error?.details,
     );
   }
   if (!isEnvelope<T>(payload) || payload.data === null) {

@@ -1,13 +1,25 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "galaxy-cinema",
-  "pages_build_output_dir": "dist",
+  "main": "functions/worker.ts",
   "compatibility_date": "2026-12-29",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "galaxy-cinema-db",
+      "database_id": "b2266136-8136-48b9-b667-46282cb0d58d",
       "migrations_dir": "migrations"
     }
-  ]
+  ],
+  "vars": {
+    "SEPAY_BANK_CODE": "VCB",
+    "SEPAY_ACCOUNT_NO": "1029384756",
+    "SEPAY_ACCOUNT_NAME": "GALAXY CINEMA"
+  }
 }

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   createBookingRequest,
+  cancelBookingRequest,
   fetchBookingDetail,
   fetchBookingStatus,
   fetchShowtimeSeats,
@@ -38,6 +39,10 @@ export function useBookingQuoteMutation() {
 
 export function useCreateBookingMutation() {
   return useMutation({ mutationFn: createBookingRequest });
+}
+
+export function useCancelBookingMutation() {
+  return useMutation({ mutationFn: cancelBookingRequest });
 }
 
 export function useBookingStatusPolling(bookingCode: string, enabled: boolean) {

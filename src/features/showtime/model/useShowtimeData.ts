@@ -14,5 +14,6 @@ export function useShowtimes(query: ShowtimeQuery) {
   return useQuery({
     queryKey: ['showtimes', query],
     queryFn: ({ signal }) => fetchShowtimes(query, signal),
+    enabled: Boolean(query.movieSlug || query.cinemaId || query.date || query.region),
   });
 }

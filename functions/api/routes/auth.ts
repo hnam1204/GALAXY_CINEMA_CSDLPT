@@ -1,9 +1,9 @@
 import type { Hono } from 'hono';
-import { z } from 'zod';
 import { clearSessionCookie, getSessionCookie, setSessionCookie } from '../lib/cookie';
 import { generateSessionToken, hashPassword, sha256Hex, verifyPassword } from '../lib/crypto';
 import type { AppEnv } from '../lib/db';
 import { ApiError, success } from '../lib/response';
+import { enforceAuthRateLimit, getClientIp } from '../lib/rateLimit';
 import { requireAuth } from '../middleware/auth';
 import { addStarsLedgerEntry } from '../repositories/memberRepository';
 import {
@@ -13,39 +13,12 @@ import {
   findUserByEmail,
   findUserById,
 } from '../repositories/userRepository';
-
-const registerSchema = z.object({
-  name: z.string().trim().min(2, 'Họ và tên phải có ít nhất 2 ký tự').max(80),
-  email: z.string().trim().email('Email không hợp lệ').toLowerCase(),
-  phone: z.string().trim().min(8, 'Số điện thoại không hợp lệ').max(20),
-  password: z.string().min(6, 'Mật khẩu phải có ít nhất 6 ký tự').max(128),
-});
-
-const loginSchema = z.object({
-  email: z.string().trim().email('Email không hợp lệ').toLowerCase(),
-  password: z.string().min(1, 'Vui lòng nhập mật khẩu').max(128),
-});
-
-const forgotSchema = z.object({
-  email: z.string().trim().email('Email không hợp lệ').toLowerCase(),
-});
-
-async function parseBody<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    throw new ApiError(400, 'INVALID_JSON', 'Dữ liệu JSON không hợp lệ');
-  }
-  const parsed = schema.safeParse(raw);
-  if (!parsed.success) {
-    throw new ApiError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message || 'Dữ liệu không hợp lệ');
-  }
-  return parsed.data;
-}
+import { forgotSchema, loginSchema, registerSchema } from './authSchemas';
+import { parseBody } from './authRouteShared';
 
 export function registerAuthRoutes(app: Hono<AppEnv>) {
   app.post('/auth/register', async (context) => {
+    await enforceAuthRateLimit(context.env.DB, `register:${getClientIp(context.req.raw)}`, 5);
     const input = await parseBody(context.req.raw, registerSchema);
     const existing = await findUserByEmail(context.env.DB, input.email);
     if (existing) {
@@ -53,13 +26,20 @@ export function registerAuthRoutes(app: Hono<AppEnv>) {
     }
     const userId = crypto.randomUUID();
     const passwordHash = await hashPassword(input.password);
-    await createUser(context.env.DB, {
-      id: userId,
-      email: input.email,
-      phone: input.phone,
-      name: input.name,
-      passwordHash,
-    });
+    try {
+      await createUser(context.env.DB, {
+        id: userId,
+        email: input.email,
+        phone: input.phone,
+        name: input.name,
+        passwordHash,
+      });
+    } catch (error) {
+      if (error instanceof Error && /UNIQUE.*users\.email|users\.email.*UNIQUE/i.test(error.message)) {
+        throw new ApiError(409, 'EMAIL_EXISTS', 'Email đã được đăng ký');
+      }
+      throw error;
+    }
     await addStarsLedgerEntry(context.env.DB, {
       id: crypto.randomUUID(),
       userId,
@@ -79,6 +59,7 @@ export function registerAuthRoutes(app: Hono<AppEnv>) {
   });
 
   app.post('/auth/login', async (context) => {
+    await enforceAuthRateLimit(context.env.DB, `login:${getClientIp(context.req.raw)}`, 10);
     const input = await parseBody(context.req.raw, loginSchema);
     const record = await findUserByEmail(context.env.DB, input.email);
     const valid = record ? await verifyPassword(input.password, record.password_hash) : false;
@@ -110,6 +91,7 @@ export function registerAuthRoutes(app: Hono<AppEnv>) {
   });
 
   app.post('/auth/forgot-password', async (context) => {
+    await enforceAuthRateLimit(context.env.DB, `forgot:${getClientIp(context.req.raw)}`, 5);
     await parseBody(context.req.raw, forgotSchema);
     return success(context, {
       message: 'Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được gửi.',

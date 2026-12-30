@@ -1,60 +1,26 @@
 import { httpClient } from '@/shared/api/httpClient';
+import type {
+  AdminMovieItem,
+  AdminPaymentAlert,
+  AdminStatsResponse,
+  AdminVoucherItem,
+  CheckinSuccessResponse,
+} from './adminApiTypes';
 
-export interface AdminRecentBooking {
-  id: string;
-  bookingCode: string;
-  movieName: string;
-  cinemaName: string;
-  showDate: string;
-  showTime: string;
-  totalAmount: number;
-  status: string;
-  checkedInAt: string | null;
-  createdAt: string;
-}
-
-export interface AdminStatsResponse {
-  totalRevenue: number;
-  paidBookingsCount: number;
-  todayBookingsCount: number;
-  checkedInCount: number;
-  recentBookings: AdminRecentBooking[];
-}
-
-export interface CheckinSuccessResponse {
-  bookingCode: string;
-  movieName: string;
-  cinemaName: string;
-  roomName: string;
-  showDate: string;
-  showTime: string;
-  format: string;
-  seats: string[];
-  checkedInAt: string;
-}
-
-export interface AdminMovieItem {
-  id: string;
-  slug: string;
-  name: string;
-  status: string;
-}
-
-export interface AdminVoucherItem {
-  code: string;
-  discountType: 'FIXED' | 'PERCENT';
-  value: number;
-  minOrder: number;
-  maxUsage: number;
-  usedCount: number;
-  isActive: boolean;
-}
+export type {
+  AdminMovieItem,
+  AdminPaymentAlert,
+  AdminRecentBooking,
+  AdminStatsResponse,
+  AdminVoucherItem,
+  CheckinSuccessResponse,
+} from './adminApiTypes';
 
 export function fetchAdminStats() {
   return httpClient<AdminStatsResponse>('/api/admin/stats');
 }
 
-export function checkinTicketRequest(payload: { qrToken?: string; bookingCode?: string }) {
+export function checkinTicketRequest(payload: { qrToken?: string; bookingCode?: string; reason?: string }) {
   return httpClient<CheckinSuccessResponse>('/api/admin/checkin', { method: 'POST', json: payload });
 }
 
@@ -85,8 +51,21 @@ export function createAdminVoucherRequest(payload: {
   value: number;
   minOrder: number;
   maxUsage: number;
+  validFrom: string;
+  validTo: string;
 }) {
   return httpClient<AdminVoucherItem>('/api/admin/vouchers', { method: 'POST', json: payload });
+}
+
+export function fetchAdminPaymentAlerts() {
+  return httpClient<AdminPaymentAlert[]>('/api/admin/payment-alerts');
+}
+
+export function resolveAdminPaymentAlertRequest(id: string, payload: { note: string; markRefunded: boolean }) {
+  return httpClient<{ id: string; resolved: true; refunded: boolean }>(
+    `/api/admin/payment-alerts/${encodeURIComponent(id)}/resolve`,
+    { method: 'POST', json: payload },
+  );
 }
 
 export function toggleAdminVoucherRequest(code: string, isActive: boolean) {

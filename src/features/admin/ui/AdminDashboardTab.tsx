@@ -2,6 +2,7 @@ import { CalendarCheck, CheckCircle2, DollarSign, Ticket } from 'lucide-react';
 import { formatCurrency } from '@/shared/lib/format';
 import { QueryErrorState, QueryLoadingState } from '@/shared/ui/QueryState';
 import { useAdminStats } from '../model/useAdminQueries';
+import { AdminPaymentAlertsPanel } from './AdminPaymentAlertsPanel';
 
 const STATUS_STYLE: Record<string, string> = {
   PAID: 'bg-emerald-50 text-emerald-700',
@@ -80,6 +81,7 @@ export function AdminDashboardTab() {
           </tbody>
         </table>
       </div>
+      <AdminPaymentAlertsPanel />
     </div>
   );
 }

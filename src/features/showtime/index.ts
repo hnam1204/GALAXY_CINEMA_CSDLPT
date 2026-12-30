@@ -5,7 +5,6 @@ export { CinemaSelector } from './ui/CinemaSelector';
 export { fetchCinemaGroups } from './api/cinemaApi';
 export {
   fetchShowtimes,
-  QUICK_BOOKING_TIMES,
   SHOWTIME_DATES,
   SHOWTIME_FORMATS,
 } from './api/showtimeApi';

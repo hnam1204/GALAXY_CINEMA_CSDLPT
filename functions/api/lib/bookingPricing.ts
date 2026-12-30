@@ -1,92 +1,31 @@
+import { getSweetboxPair } from '../../../src/shared/lib/seatRules';
 import { ApiError } from './response';
+import { computeVoucherDiscount, type VoucherRecord } from './voucherPricing';
+import type {
+  BookingQuote,
+  ComboCatalogRow,
+  PricedCombo,
+  PricedSeat,
+  SeatPriceConfig,
+} from './bookingPricingTypes';
+export type {
+  BookingQuote,
+  ComboCatalogRow,
+  PricedCombo,
+  PricedSeat,
+  SeatPriceConfig,
+} from './bookingPricingTypes';
+export { computeVoucherDiscount, type VoucherRecord } from './voucherPricing';
 
-export interface SeatPriceConfig {
-  basePrice: number;
-  vipPrice: number;
-  sweetboxPrice: number;
-}
-
-export interface PricedSeat {
-  seatCode: string;
-  seatType: 'standard' | 'vip' | 'couple';
-  price: number;
-}
-
-export interface ComboCatalogRow {
-  id: string;
-  name: string;
-  price: number;
-}
-
-export interface PricedCombo {
-  comboId: string;
-  name: string;
-  quantity: number;
-  unitPrice: number;
-}
-
-export interface VoucherRecord {
-  code: string;
-  discount_type: 'FIXED' | 'PERCENT';
-  value: number;
-  min_order: number;
-  max_usage: number;
-  used_count: number;
-  valid_from: string | null;
-  valid_to: string | null;
-  is_active: number;
-}
-
-export interface BookingQuote {
-  seatItems: PricedSeat[];
-  comboItems: PricedCombo[];
-  seatTotal: number;
-  comboTotal: number;
-  subtotal: number;
-  voucherCode: string | null;
-  voucherDiscount: number;
-  starsUsed: number;
-  starsDiscount: number;
-  totalAmount: number;
-}
+export const MIN_PAYABLE_AMOUNT = 10_000;
 
 export function priceSeat(seatCode: string, prices: SeatPriceConfig): PricedSeat {
   const row = seatCode.charAt(0).toUpperCase();
-  if (row === 'I') return { seatCode, seatType: 'couple', price: prices.sweetboxPrice };
+  if (row === 'I' && getSweetboxPair(seatCode)) {
+    return { seatCode, seatType: 'couple', price: Math.round(prices.sweetboxPrice / 2) };
+  }
   if (row >= 'D' && row <= 'H') return { seatCode, seatType: 'vip', price: prices.vipPrice };
   return { seatCode, seatType: 'standard', price: prices.basePrice };
-}
-
-export function computeVoucherDiscount(
-  voucher: VoucherRecord | null,
-  subtotal: number,
-  nowMs = Date.now(),
-): number {
-  if (!voucher) throw new ApiError(400, 'INVALID_VOUCHER', 'Mã khuyến mãi không tồn tại');
-  if (voucher.is_active !== 1) {
-    throw new ApiError(400, 'VOUCHER_INACTIVE', 'Mã khuyến mãi đã ngừng áp dụng');
-  }
-  if (voucher.valid_from && Date.parse(voucher.valid_from) > nowMs) {
-    throw new ApiError(400, 'VOUCHER_NOT_STARTED', 'Mã khuyến mãi chưa đến thời gian áp dụng');
-  }
-  if (voucher.valid_to && Date.parse(voucher.valid_to) < nowMs) {
-    throw new ApiError(400, 'VOUCHER_EXPIRED', 'Mã khuyến mãi đã hết hạn');
-  }
-  if (voucher.max_usage > 0 && voucher.used_count >= voucher.max_usage) {
-    throw new ApiError(400, 'VOUCHER_EXHAUSTED', 'Mã khuyến mãi đã hết lượt sử dụng');
-  }
-  if (subtotal < voucher.min_order) {
-    throw new ApiError(
-      400,
-      'VOUCHER_MIN_ORDER',
-      `Đơn hàng tối thiểu ${voucher.min_order.toLocaleString('vi-VN')} đ để dùng mã này`,
-    );
-  }
-  const raw =
-    voucher.discount_type === 'PERCENT'
-      ? Math.floor((subtotal * voucher.value) / 100)
-      : voucher.value;
-  return Math.min(subtotal, Math.max(0, raw));
 }
 
 export function calculateBookingQuote(input: {
@@ -120,9 +59,11 @@ export function calculateBookingQuote(input: {
   const comboTotal = comboItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   const subtotal = seatTotal + comboTotal;
 
-  const voucherDiscount = input.voucherRequested
+  const rawVoucherDiscount = input.voucherRequested
     ? computeVoucherDiscount(input.voucher ?? null, subtotal, input.nowMs)
     : 0;
+  const maxDiscount = Math.max(0, subtotal - MIN_PAYABLE_AMOUNT);
+  const voucherDiscount = Math.min(rawVoucherDiscount, maxDiscount);
   const remaining = Math.max(0, subtotal - voucherDiscount);
 
   let starsUsed = 0;
@@ -139,8 +80,11 @@ export function calculateBookingQuote(input: {
     if (requested > balance) {
       throw new ApiError(400, 'INSUFFICIENT_STARS', 'Số dư điểm Stars không đủ');
     }
-    starsUsed = requested;
-    starsDiscount = Math.min(remaining, starsUsed * 1000);
+    const maxStarsUnits = Math.floor(
+      Math.min(remaining, Math.max(0, maxDiscount - voucherDiscount)) / 20_000,
+    );
+    starsUsed = Math.min(requested / 20, maxStarsUnits) * 20;
+    starsDiscount = starsUsed * 1000;
   }
 
   return {
@@ -153,6 +97,6 @@ export function calculateBookingQuote(input: {
     voucherDiscount,
     starsUsed,
     starsDiscount,
-    totalAmount: Math.max(0, remaining - starsDiscount),
+    totalAmount: Math.max(MIN_PAYABLE_AMOUNT, remaining - starsDiscount),
   };
 }

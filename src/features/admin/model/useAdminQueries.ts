@@ -4,15 +4,18 @@ import {
   createAdminShowtimeRequest,
   createAdminVoucherRequest,
   fetchAdminMovies,
+  fetchAdminPaymentAlerts,
   fetchAdminStats,
   fetchAdminVouchers,
   toggleAdminVoucherRequest,
+  resolveAdminPaymentAlertRequest,
 } from '../api/adminApi';
 
 export const adminKeys = {
   stats: ['admin', 'stats'] as const,
   movies: ['admin', 'movies'] as const,
   vouchers: ['admin', 'vouchers'] as const,
+  paymentAlerts: ['admin', 'payment-alerts'] as const,
 };
 
 export function useAdminStats(enabled = true) {
@@ -53,5 +56,18 @@ export function useToggleVoucherMutation() {
     mutationFn: (vars: { code: string; isActive: boolean }) =>
       toggleAdminVoucherRequest(vars.code, vars.isActive),
     onSuccess: () => qc.invalidateQueries({ queryKey: adminKeys.vouchers }),
+  });
+}
+
+export function useAdminPaymentAlerts(enabled = true) {
+  return useQuery({ queryKey: adminKeys.paymentAlerts, queryFn: fetchAdminPaymentAlerts, enabled });
+}
+
+export function useResolveAdminPaymentAlertMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { id: string; note: string; markRefunded: boolean }) =>
+      resolveAdminPaymentAlertRequest(vars.id, { note: vars.note, markRefunded: vars.markRefunded }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: adminKeys.paymentAlerts }),
   });
 }

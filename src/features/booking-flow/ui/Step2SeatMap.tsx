@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { hasOrphanSeat } from '@/shared/lib/seatRules';
+import { getSweetboxPair, hasOrphanSeat } from '@/shared/lib/seatRules';
 import { QueryErrorState, QueryLoadingState } from '@/shared/ui/QueryState';
 import { useBookingStore } from '../model/bookingStore';
 import { useShowtimeSeats } from '../model/useBookingQueries';
@@ -8,7 +8,7 @@ function getSeatMeta(
   row: string,
   prices: { basePrice: number; vipPrice: number; sweetboxPrice: number },
 ) {
-  if (row === 'I') return { type: 'couple' as const, price: prices.sweetboxPrice };
+  if (row === 'I') return { type: 'couple' as const, price: Math.round(prices.sweetboxPrice / 2) };
   if (row >= 'D' && row <= 'H') return { type: 'vip' as const, price: prices.vipPrice };
   return { type: 'standard' as const, price: prices.basePrice };
 }
@@ -31,18 +31,20 @@ export function Step2SeatMap() {
 
   const handleSeatClick = (row: string, col: number) => {
     const id = `${row}${col}`;
-    if (blockedSet.has(id)) return;
+    const targetIds = getSweetboxPair(id) ?? [id];
+    if (targetIds.some((seatId) => blockedSet.has(seatId))) return;
     const selectedIds = selectedSeats.map((seat) => seat.id);
-    if (selectedIds.includes(id)) {
+    const removing = targetIds.every((seatId) => selectedIds.includes(seatId));
+    if (removing) {
       toggleSeat({ id, row, col, ...getSeatMeta(row, seatMap) });
       setSeatError('');
       return;
     }
-    if (selectedSeats.length >= 8) {
+    if (selectedSeats.length + targetIds.filter((seatId) => !selectedIds.includes(seatId)).length > 8) {
       setSeatError('Mỗi lượt đặt tối đa 8 ghế.');
       return;
     }
-    const nextIds = [...selectedIds, id];
+    const nextIds = [...selectedIds, ...targetIds.filter((seatId) => !selectedIds.includes(seatId))];
     if (hasOrphanSeat(seatMap.rows, seatMap.cols, blockedSet, nextIds)) {
       setSeatError('Vui lòng chọn thêm ghế cạnh bên để không để trống ghế lẻ.');
       return;
@@ -70,8 +72,10 @@ export function Step2SeatMap() {
               <div className="flex items-center gap-1.5">
                 {seatMap.cols.map((col) => {
                   const id = `${row}${col}`;
-                  const isSold = soldSet.has(id);
-                  const isHeld = heldSet.has(id);
+                  const sweetboxPair = getSweetboxPair(id);
+                  const pairBlocked = sweetboxPair?.some((seatId) => blockedSet.has(seatId)) ?? false;
+                  const isSold = soldSet.has(id) || pairBlocked;
+                  const isHeld = heldSet.has(id) || pairBlocked;
                   const isSelected = selectedSeats.some((seat) => seat.id === id);
                   const meta = getSeatMeta(row, seatMap);
                   let seatClass =

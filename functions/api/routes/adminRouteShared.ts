@@ -1,0 +1,78 @@
+import { z } from 'zod';
+import { getVnNowDate } from '../lib/time';
+import { ApiError } from '../lib/response';
+
+const dateSchema = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày phải có dạng YYYY-MM-DD');
+
+export const checkinSchema = z.object({
+  qrToken: z.string().trim().optional(),
+  bookingCode: z.string().trim().optional(),
+  reason: z.string().trim().optional(),
+});
+
+export const createMovieSchema = z.object({
+  slug: z.string().trim().min(2).regex(/^[a-z0-9-]+$/),
+  name: z.string().trim().min(2),
+  age: z.string().trim().default('T13'),
+  duration: z.number().int().min(30).max(300).default(120),
+  startDate: dateSchema.default(() => getVnNowDate()),
+  status: z.enum(['showing', 'comingSoon']).default('showing'),
+  imagePortrait: z.string().url(),
+  imageLandscape: z.string().url(),
+  description: z.string().default(''),
+});
+
+export const createShowtimeSchema = z.object({
+  movieId: z.string().min(1),
+  cinemaId: z.string().min(1),
+  roomId: z.string().optional(),
+  showDate: dateSchema,
+  showTime: z.string().regex(/^\d{2}:\d{2}$/, 'Giờ phải có dạng HH:MM'),
+  format: z.string().min(2).default('2D Phụ Đề'),
+  basePrice: z.number().int().positive(),
+  vipPrice: z.number().int().positive(),
+  sweetboxPrice: z.number().int().positive(),
+});
+
+export const createVoucherSchema = z.object({
+  code: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9_-]+$/),
+  discountType: z.enum(['FIXED', 'PERCENT']),
+  value: z.number().int().positive(),
+  minOrder: z.number().int().min(0),
+  maxUsage: z.number().int().min(0),
+  validFrom: dateSchema,
+  validTo: dateSchema,
+});
+
+export const toggleVoucherSchema = z.object({ isActive: z.boolean() });
+export const resolvePaymentAlertSchema = z.object({ note: z.string().trim().min(1), markRefunded: z.boolean().optional() });
+
+export async function parseJson<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
+  let raw: unknown;
+  try {
+    raw = await request.json();
+  } catch {
+    throw new ApiError(400, 'INVALID_JSON', 'Dữ liệu JSON không hợp lệ');
+  }
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) throw new ApiError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message || 'Dữ liệu không hợp lệ');
+  return parsed.data;
+}
+
+export function assertShowtimeDateIsValid(showDate: string): void {
+  const [year, month, day] = showDate.split('-').map(Number);
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (check.toISOString().slice(0, 10) !== showDate || showDate < getVnNowDate()) {
+    throw new ApiError(400, 'INVALID_SHOWTIME_DATE', 'Ngày suất chiếu phải từ hôm nay trở đi');
+  }
+}
+
+export function assertVoucherDates(validFrom: string, validTo: string): void {
+  const [fromYear, fromMonth, fromDay] = validFrom.split('-').map(Number);
+  const [toYear, toMonth, toDay] = validTo.split('-').map(Number);
+  const from = new Date(Date.UTC(fromYear, fromMonth - 1, fromDay));
+  const to = new Date(Date.UTC(toYear, toMonth - 1, toDay));
+  if (from.toISOString().slice(0, 10) !== validFrom || to.toISOString().slice(0, 10) !== validTo || validFrom > validTo) {
+    throw new ApiError(400, 'INVALID_VOUCHER_DATES', 'Khoảng thời gian voucher không hợp lệ');
+  }
+}

@@ -8,4 +8,6 @@ dist/
 tsconfig.tsbuildinfo
 *.tsbuildinfo
 *.log
+playwright-report/
+test-results/
 .DS_Store
