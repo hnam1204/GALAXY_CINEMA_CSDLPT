@@ -66,8 +66,8 @@ export function MobileDrawer({ open, onClose }: MobileDrawerProps) {
         }`}
       >
         <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3.5">
-          <Link to={ROUTES.booking} onClick={onClose}>
-            <img src={GALAXY_ASSETS.btnTicket} alt="Mua vé" className="h-8 w-auto" />
+          <Link to={ROUTES.home} onClick={onClose}>
+            <img src={GALAXY_ASSETS.logo} alt="CINEMAVERSE" className="h-9 w-auto object-contain" />
           </Link>
           <button
             type="button"

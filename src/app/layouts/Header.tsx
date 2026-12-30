@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, Menu } from 'lucide-react';
 import { UserMenuDropdown, useAuthStore, useCurrentUser } from '@/features/auth';
@@ -9,6 +9,7 @@ import { HeaderMegaMenu } from './HeaderMegaMenu';
 import { HeaderSearch } from './HeaderSearch';
 import { HeaderSimpleDropdown, type SimpleDropdownItem } from './HeaderSimpleDropdown';
 import { MobileDrawer } from './MobileDrawer';
+import { useHeaderMenuState } from './useHeaderMenuState';
 
 const CORNER_ITEMS: SimpleDropdownItem[] = [
   { label: 'Thể Loại Phim', to: ROUTES.showing },
@@ -22,10 +23,12 @@ const EVENT_ITEMS: SimpleDropdownItem[] = [
 ];
 
 export function Header() {
+  const headerRef = useRef<HTMLElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { pathname } = useLocation();
   const openAuthModal = useAuthStore((state) => state.openAuthModal);
   const { data: user } = useCurrentUser();
+  const { openMenu, openMenuNow, scheduleClose, closeMenuAndBlur } = useHeaderMenuState(headerRef);
 
   const isPhim = pathname === ROUTES.showing || pathname === ROUTES.comingSoon || pathname.startsWith(`${ROUTES.movieDetail}/`);
   const isCorner = pathname.startsWith(ROUTES.reviews);
@@ -39,15 +42,15 @@ export function Header() {
       active ? 'font-semibold text-[#F58020]' : 'text-[#4A4A4A]'
     }`;
 
-  const chevronClass =
-    'h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:rotate-180 group-focus-within:rotate-180';
+  const chevronClass = (open: boolean) =>
+    `h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${open ? 'rotate-180 text-[#F58020]' : ''}`;
 
   return (
-    <header className="relative z-40 w-full border-b border-neutral-100 bg-white">
+    <header ref={headerRef} className="relative z-40 w-full border-b border-neutral-100 bg-white">
       <div className="mx-auto flex h-[80px] max-w-screen-xl items-center justify-between gap-2 px-4 lg:h-[114px]">
         <div className="flex shrink-0 items-center gap-3 lg:gap-5">
           <Link to={ROUTES.home} className="shrink-0">
-            <img src={GALAXY_ASSETS.logo} alt="Galaxy Cinema" className="h-9 w-auto object-contain lg:h-12" />
+            <img src={GALAXY_ASSETS.logo} alt="CINEMAVERSE" className="h-10 w-auto object-contain lg:h-12" />
           </Link>
           <Link to={ROUTES.booking} className="shrink-0">
             <img src={GALAXY_ASSETS.btnTicket} alt="Mua vé" className="h-8 w-auto object-contain transition-transform hover:scale-105 lg:h-9" />
@@ -55,43 +58,39 @@ export function Header() {
         </div>
 
         <nav aria-label="Điều hướng chính" className="hidden items-center gap-4 text-[14px] font-medium xl:gap-5 lg:flex">
-          <div className="group relative py-6">
-            <Link to={ROUTES.showing} aria-haspopup="menu" className={navClass(isPhim)}>
-              Phim <ChevronDown className={chevronClass} />
+          <div className="relative py-6" onMouseEnter={() => openMenuNow('movies')} onMouseLeave={scheduleClose}>
+            <Link to={ROUTES.showing} aria-haspopup="menu" aria-expanded={openMenu === 'movies'} onFocus={() => openMenuNow('movies')} onClick={closeMenuAndBlur} className={navClass(isPhim)}>
+              Phim <ChevronDown className={chevronClass(openMenu === 'movies')} />
             </Link>
-            <HeaderMegaMenu />
+            <HeaderMegaMenu isOpen={openMenu === 'movies'} onSelect={closeMenuAndBlur} onMouseEnter={() => openMenuNow('movies')} onMouseLeave={scheduleClose} />
           </div>
 
-          <div className="group relative py-6">
-            <Link to={ROUTES.reviews} aria-haspopup="menu" className={navClass(isCorner)}>
-              Góc Điện Ảnh <ChevronDown className={chevronClass} />
+          <div className="relative py-6" onMouseEnter={() => openMenuNow('cinemaCorner')} onMouseLeave={scheduleClose}>
+            <Link to={ROUTES.reviews} aria-haspopup="menu" aria-expanded={openMenu === 'cinemaCorner'} onFocus={() => openMenuNow('cinemaCorner')} onClick={closeMenuAndBlur} className={navClass(isCorner)}>
+              Góc Điện Ảnh <ChevronDown className={chevronClass(openMenu === 'cinemaCorner')} />
             </Link>
-            <HeaderSimpleDropdown items={CORNER_ITEMS} />
+            <HeaderSimpleDropdown items={CORNER_ITEMS} isOpen={openMenu === 'cinemaCorner'} onSelect={closeMenuAndBlur} onMouseEnter={() => openMenuNow('cinemaCorner')} onMouseLeave={scheduleClose} />
           </div>
 
-          <div className="group relative py-6">
-            <Link to={ROUTES.promotions} aria-haspopup="menu" className={navClass(isEvent)}>
-              Sự Kiện <ChevronDown className={chevronClass} />
+          <div className="relative py-6" onMouseEnter={() => openMenuNow('events')} onMouseLeave={scheduleClose}>
+            <Link to={ROUTES.promotions} aria-haspopup="menu" aria-expanded={openMenu === 'events'} onFocus={() => openMenuNow('events')} onClick={closeMenuAndBlur} className={navClass(isEvent)}>
+              Sự Kiện <ChevronDown className={chevronClass(openMenu === 'events')} />
             </Link>
-            <HeaderSimpleDropdown items={EVENT_ITEMS} />
+            <HeaderSimpleDropdown items={EVENT_ITEMS} isOpen={openMenu === 'events'} onSelect={closeMenuAndBlur} onMouseEnter={() => openMenuNow('events')} onMouseLeave={scheduleClose} />
           </div>
 
-          <div className="group relative py-6">
-            <Link to={ROUTES.cinemas} aria-haspopup="menu" className={navClass(isCinema)}>
-              Rạp/Giá Vé <ChevronDown className={chevronClass} />
+          <div className="relative py-6" onMouseEnter={() => openMenuNow('cinemas')} onMouseLeave={scheduleClose}>
+            <Link to={ROUTES.cinemas} aria-haspopup="menu" aria-expanded={openMenu === 'cinemas'} onFocus={() => openMenuNow('cinemas')} onClick={closeMenuAndBlur} className={navClass(isCinema)}>
+              Rạp/Giá Vé <ChevronDown className={chevronClass(openMenu === 'cinemas')} />
             </Link>
-            <HeaderCinemaMegaMenu />
+            <HeaderCinemaMegaMenu isOpen={openMenu === 'cinemas'} onSelect={closeMenuAndBlur} onMouseEnter={() => openMenuNow('cinemas')} onMouseLeave={scheduleClose} />
           </div>
 
-          <Link to={ROUTES.premiumHall} className={navClass(isPremium)}>
+          <Link to={ROUTES.premiumHall} onClick={closeMenuAndBlur} className={navClass(isPremium)}>
             Rạp Đặc Biệt
           </Link>
 
-          <Link
-            to={ROUTES.u22}
-            aria-label="Ưu đãi U22 CineG"
-            className={`shrink-0 rounded p-0.5 transition ${isU22 ? 'ring-2 ring-[#F58020]' : 'hover:scale-105'}`}
-          >
+          <Link to={ROUTES.u22} aria-label="Ưu đãi U22 CineG" onClick={closeMenuAndBlur} className={`shrink-0 rounded p-0.5 transition ${isU22 ? 'ring-2 ring-[#F58020]' : 'hover:scale-105'}`}>
             <img src={GALAXY_ASSETS.u22Badge} alt="U22 CineG" className="h-7 w-auto" />
           </Link>
         </nav>
@@ -100,21 +99,11 @@ export function Header() {
           <HeaderSearch />
           <UserMenuDropdown />
           {!user && (
-            <button
-              type="button"
-              onClick={() => openAuthModal('register')}
-              className="hidden shrink-0 xl:block"
-              aria-label="Tham gia G-Star"
-            >
+            <button type="button" onClick={() => openAuthModal('register')} className="hidden shrink-0 xl:block" aria-label="Tham gia G-Star">
               <GStarBadge />
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            className="rounded p-1.5 text-[#333333] hover:bg-neutral-100 lg:hidden"
-            aria-label="Mở menu"
-          >
+          <button type="button" onClick={() => setMobileOpen(true)} className="rounded p-1.5 text-[#333333] hover:bg-neutral-100 lg:hidden" aria-label="Mở menu">
             <Menu className="h-6 w-6" />
           </button>
         </div>

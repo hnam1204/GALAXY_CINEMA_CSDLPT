@@ -7,8 +7,8 @@ import { useDocumentMeta } from '@/shared/lib/useDocumentMeta';
 
 export default function PremiumHallPage() {
   useDocumentMeta(
-    'Rạp Đặc Biệt — IMAX, Dolby Atmos & Phòng Chiếu Cao Cấp | Galaxy Cinema',
-    'Khám phá hệ thống phòng chiếu đặc biệt IMAX Laser, Dolby Vision + Atmos, VIP Lagom và CineX tại Galaxy Cinema.',
+    'Rạp Đặc Biệt — IMAX, Dolby Atmos & Phòng Chiếu Cao Cấp | CINEMAVERSE',
+    'Khám phá hệ thống phòng chiếu đặc biệt IMAX Laser, Dolby Vision + Atmos, VIP Lagom và CineX tại CINEMAVERSE.',
   );
   const { data: banners = [] } = useBanners();
   const fallbackImages = banners

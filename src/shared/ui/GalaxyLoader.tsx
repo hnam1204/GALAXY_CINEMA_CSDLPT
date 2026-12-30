@@ -15,7 +15,7 @@ export function GalaxyLoader() {
           style={{ animation: 'glx-bounce 1.1s infinite ease-in-out 0.32s' }}
         />
       </div>
-      <span className="text-xs font-semibold text-neutral-400">Đang tải dữ liệu...</span>
+      <span className="text-xs font-semibold text-neutral-400">CINEMAVERSE · Đang tải dữ liệu...</span>
     </div>
   );
 }

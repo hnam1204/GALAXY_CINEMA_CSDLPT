@@ -11,8 +11,8 @@ import { useDocumentMeta } from '@/shared/lib/useDocumentMeta';
 
 export default function FaqPage() {
   useDocumentMeta(
-    'Hỏi Đáp & Chính Sách | Galaxy Cinema',
-    'Giải đáp câu hỏi thường gặp về đặt vé VietQR, thành viên G-Star, tích đổi điểm Stars, vé U22 và quy chế hoạt động Galaxy Cinema.',
+    'Hỏi Đáp & Chính Sách | CINEMAVERSE',
+    'Giải đáp câu hỏi thường gặp về đặt vé Chuyển Khoản Ngân Hàng, thành viên G-Star, tích đổi điểm Stars, vé U22 và quy chế hoạt động CINEMAVERSE.',
   );
   const [category, setCategory] = useState<FaqCategoryId>('all');
   const [openId, setOpenId] = useState<string>(FAQ_ITEMS[0].id);

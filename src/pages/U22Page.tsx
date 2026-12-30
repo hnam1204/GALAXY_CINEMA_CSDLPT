@@ -7,8 +7,8 @@ import { useDocumentMeta } from '@/shared/lib/useDocumentMeta';
 
 export default function U22Page() {
   useDocumentMeta(
-    'Ưu Đãi Thành Viên U22 / CineG | Galaxy Cinema',
-    'Thể lệ và bảng giá vé ưu đãi U22 / CineG từ 45.000đ dành cho học sinh, sinh viên từ 22 tuổi trở xuống tại Galaxy Cinema.',
+    'Ưu Đãi Thành Viên U22 / CineG | CINEMAVERSE',
+    'Thể lệ và bảng giá vé ưu đãi U22 / CineG từ 45.000đ dành cho học sinh, sinh viên từ 22 tuổi trở xuống tại CINEMAVERSE.',
   );
 
   return (

@@ -1,5 +1,5 @@
 export const GALAXY_ASSETS = {
-  logo: 'https://www.galaxycine.vn/_next/static/media/galaxy-logo-mobile.074abeac.png',
+  logo: '/logo-cinemaverse.png',
   btnTicket: 'https://www.galaxycine.vn/_next/static/media/btn-ticket.42d72c96.webp',
   u22Badge: 'https://www.galaxycine.vn/_next/static/media/u22-cineg-icon.885bf267.webp',
   qrCode: 'https://www.galaxycine.vn/_next/static/media/glx-qr-code-1.218ae7da.svg',

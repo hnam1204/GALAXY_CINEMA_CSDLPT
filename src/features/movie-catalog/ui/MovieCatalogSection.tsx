@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, LocateFixed } from 'lucide-react';
 import { SectionHeading } from '@/shared/ui/SectionHeading';
@@ -29,6 +29,10 @@ export function MovieCatalogSection({
   const [tab, setTab] = useState<MovieTab>(initialTab);
   const [region, setRegion] = useState('Toàn quốc');
   const [trailerMovie, setTrailerMovie] = useState<MovieSummary | null>(null);
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
 
   const { data = [], isLoading, isError, refetch } = useMoviesByTab(tab);
 

@@ -56,11 +56,13 @@ export function Footer() {
           ))}
 
           <div className="col-span-2 space-y-4 md:col-span-1">
-            <img
-              src={GALAXY_ASSETS.logo}
-              alt="Galaxy Cinema"
-              className="h-10 w-auto brightness-0 invert"
-            />
+            <div className="inline-block rounded-lg bg-white/95 px-3 py-1.5 shadow-xs">
+              <img
+                src={GALAXY_ASSETS.logo}
+                alt="CINEMAVERSE"
+                className="h-9 w-auto object-contain"
+              />
+            </div>
             <div className="flex items-center gap-3 font-semibold text-white">
               <a href="https://facebook.com" target="_blank" rel="noreferrer" className="hover:text-[#F58020]">
                 Facebook
@@ -96,16 +98,18 @@ export function Footer() {
         <FooterCinemaDirectory />
 
         <div className="flex flex-col items-start gap-4 pt-6 text-[11px] text-neutral-400 sm:flex-row sm:items-center">
-          <img
-            src={GALAXY_ASSETS.logo}
-            alt="Galaxy Studio"
-            className="h-8 w-auto shrink-0 brightness-0 invert"
-          />
+          <div className="inline-block shrink-0 rounded-md bg-white/95 px-2.5 py-1">
+            <img
+              src={GALAXY_ASSETS.logo}
+              alt="CINEMAVERSE"
+              className="h-7 w-auto object-contain"
+            />
+          </div>
           <div className="space-y-1">
-            <p className="font-semibold text-neutral-200">CÔNG TY CỔ PHẦN PHIM THIÊN NGÂN</p>
+            <p className="font-semibold text-neutral-200">CINEMAVERSE — VŨ TRỤ ĐIỆN ẢNH</p>
             <p>3/9 Võ Văn Tần, Phường Xuân Hòa, Thành phố Hồ Chí Minh, Việt Nam</p>
             <p>
-              Hotline: 1900 2224 (9:00 - 22:00) · Email: hotro@galaxystudio.vn · © {new Date().getFullYear()} Galaxy Cinema
+              Hotline: 1900 2224 (9:00 - 22:00) · Email: hotro@cinemaverse.vn · © {new Date().getFullYear()} CINEMAVERSE
             </p>
           </div>
         </div>
