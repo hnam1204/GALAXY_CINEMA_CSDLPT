@@ -4,17 +4,12 @@ import { formatCurrency } from '@/shared/lib/format';
 import type { PendingBookingResponse } from '../api/bookingApi';
 import type { PaymentMethod } from '../model/booking.types';
 
-const PAYMENT_METHODS: { id: PaymentMethod; label: string; desc: string; available: boolean }[] = [
+const PAYMENT_METHODS: { id: PaymentMethod; label: string; desc: string }[] = [
   {
     id: 'sepay',
-    label: 'Chuyển khoản VietQR (SePay)',
+    label: 'Chuyển Khoản Ngân Hàng',
     desc: 'Quét mã QR ngân hàng, xác nhận tự động sau vài giây.',
-    available: true,
   },
-  { id: 'momo', label: 'Ví MoMo', desc: 'Quét mã QR hoặc mở ứng dụng MoMo', available: false },
-  { id: 'shopeepay', label: 'Ví ShopeePay', desc: 'Thanh toán qua ví ShopeePay', available: false },
-  { id: 'zalopay', label: 'Ví ZaloPay', desc: 'Thanh toán nhanh qua ZaloPay', available: false },
-  { id: 'vnpay', label: 'VNPAY-QR / ATM / Visa', desc: 'Thẻ nội địa và quốc tế', available: false },
 ];
 
 interface PaymentMethodPanelProps {
@@ -56,24 +51,22 @@ export function PaymentMethodPanel({
           {PAYMENT_METHODS.map((method) => (
             <label
               key={method.id}
-              className={`flex items-center gap-3 rounded-md border p-3.5 transition ${
+              className={`flex cursor-pointer items-center gap-3 rounded-md border p-3.5 transition ${
                 paymentMethod === method.id
                   ? 'border-[#f58020] bg-orange-50/50'
-                  : 'border-neutral-200'
-                } ${method.available ? 'cursor-pointer hover:border-neutral-300' : 'cursor-not-allowed opacity-60'}`}
+                  : 'border-neutral-200 hover:border-neutral-300'
+              }`}
             >
               <input
                 type="radio"
                 name="paymentMethod"
                 checked={paymentMethod === method.id}
                 onChange={() => onChange(method.id)}
-                disabled={!method.available}
                 className="accent-[#f58020]"
               />
               <div>
                 <p className="text-sm font-bold text-[#333333]">{method.label}</p>
                 <p className="text-xs text-neutral-500">{method.desc}</p>
-                {!method.available && <span className="text-[11px] font-bold text-[#f58020]">Sắp ra mắt</span>}
               </div>
             </label>
           ))}

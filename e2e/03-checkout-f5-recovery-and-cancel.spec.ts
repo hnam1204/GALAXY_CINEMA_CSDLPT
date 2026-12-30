@@ -38,14 +38,12 @@ test('03 - Combo, disabled wallets, VietQR F5 recovery & cancel release', async 
   await page.locator('button[aria-label="Tăng"]').first().click();
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
 
-  // Step 4: Verify non-SePay wallets disabled & SePay selected
+  // Step 4: Verify only bank transfer payment method is shown and selected
   const radios = page.locator('input[name="paymentMethod"]');
+  await expect(radios).toHaveCount(1);
   await expect(radios.nth(0)).toBeChecked();
   await expect(radios.nth(0)).toBeEnabled();
-  for (let i = 1; i <= 4; i += 1) {
-    await expect(radios.nth(i)).toBeDisabled();
-  }
-  await expect(page.getByText('Sắp ra mắt').first()).toBeVisible();
+  await expect(page.getByText('Chuyển Khoản Ngân Hàng')).toBeVisible();
 
   // Apply GALAXY20 + 20 Stars
   await page.getByPlaceholder('Nhập mã giảm giá').fill('GALAXY20');
