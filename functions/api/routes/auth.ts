@@ -12,18 +12,34 @@ import {
   deleteSessionByTokenHash,
   findUserByEmail,
   findUserById,
+  findUserByPhone,
 } from '../repositories/userRepository';
 import { forgotSchema, loginSchema, registerSchema } from './authSchemas';
 import { parseBody } from './authRouteShared';
+
+function mapUniqueConstraintError(error: unknown): never {
+  if (error instanceof Error) {
+    if (/UNIQUE.*users\.phone|users\.phone.*UNIQUE|idx_users_phone_unique/i.test(error.message)) {
+      throw new ApiError(409, 'PHONE_EXISTS', 'Số điện thoại đã được đăng ký');
+    }
+    if (/UNIQUE.*users\.email|users\.email.*UNIQUE/i.test(error.message)) {
+      throw new ApiError(409, 'EMAIL_EXISTS', 'Email đã được đăng ký');
+    }
+  }
+  throw error;
+}
 
 export function registerAuthRoutes(app: Hono<AppEnv>) {
   app.post('/auth/register', async (context) => {
     await enforceAuthRateLimit(context.env.DB, `register:${getClientIp(context.req.raw)}`, 5);
     const input = await parseBody(context.req.raw, registerSchema);
-    const existing = await findUserByEmail(context.env.DB, input.email);
-    if (existing) {
-      throw new ApiError(409, 'EMAIL_EXISTS', 'Email đã được đăng ký');
-    }
+    const [existingEmail, existingPhone] = await Promise.all([
+      findUserByEmail(context.env.DB, input.email),
+      findUserByPhone(context.env.DB, input.phone),
+    ]);
+    if (existingEmail) throw new ApiError(409, 'EMAIL_EXISTS', 'Email đã được đăng ký');
+    if (existingPhone) throw new ApiError(409, 'PHONE_EXISTS', 'Số điện thoại đã được đăng ký');
+
     const userId = crypto.randomUUID();
     const passwordHash = await hashPassword(input.password);
     try {
@@ -32,13 +48,12 @@ export function registerAuthRoutes(app: Hono<AppEnv>) {
         email: input.email,
         phone: input.phone,
         name: input.name,
+        gender: input.gender,
+        birthDate: input.birthDate,
         passwordHash,
       });
     } catch (error) {
-      if (error instanceof Error && /UNIQUE.*users\.email|users\.email.*UNIQUE/i.test(error.message)) {
-        throw new ApiError(409, 'EMAIL_EXISTS', 'Email đã được đăng ký');
-      }
-      throw error;
+      mapUniqueConstraintError(error);
     }
     await addStarsLedgerEntry(context.env.DB, {
       id: crypto.randomUUID(),
@@ -79,16 +94,12 @@ export function registerAuthRoutes(app: Hono<AppEnv>) {
 
   app.post('/auth/logout', async (context) => {
     const token = getSessionCookie(context);
-    if (token) {
-      await deleteSessionByTokenHash(context.env.DB, await sha256Hex(token));
-    }
+    if (token) await deleteSessionByTokenHash(context.env.DB, await sha256Hex(token));
     clearSessionCookie(context);
     return success(context, { ok: true });
   });
 
-  app.get('/auth/me', requireAuth, (context) => {
-    return success(context, context.get('user'));
-  });
+  app.get('/auth/me', requireAuth, (context) => success(context, context.get('user')));
 
   app.post('/auth/forgot-password', async (context) => {
     await enforceAuthRateLimit(context.env.DB, `forgot:${getClientIp(context.req.raw)}`, 5);

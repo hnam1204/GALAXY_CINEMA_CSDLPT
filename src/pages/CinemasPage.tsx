@@ -1,64 +1,86 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMoviesByTab } from '@/features/movie-catalog';
 import { useBanners } from '@/features/hero-banner';
 import {
+  CinemaGalleryBanner,
+  CinemaMapSection,
   CinemaMovieSchedule,
   CinemaPriceTable,
   CinemaSelector,
   SHOWTIME_DATES,
   useCinemaGroups,
 } from '@/features/showtime';
+import { ROUTES } from '@/shared/config/constants';
 import { QueryEmptyState, QueryErrorState, QueryLoadingState } from '@/shared/ui/QueryState';
 import { useDocumentMeta } from '@/shared/lib/useDocumentMeta';
 
 export default function CinemasPage() {
-  useDocumentMeta(
-    'Rạp & Giá Vé | Galaxy Cinema',
-    'Tra cứu lịch chiếu, địa chỉ và bảng giá vé hệ thống rạp Galaxy Cinema trên toàn quốc.',
-  );
-  const [region, setRegion] = useState('TP. Hồ Chí Minh');
-  const [cinemaId, setCinemaId] = useState('');
+  const { slug } = useParams();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const queryCinema = searchParams.get('cinema') || '';
   const [selectedDate, setSelectedDate] = useState(SHOWTIME_DATES[0].id);
+
   const { data: groups = [], isLoading, isError, refetch } = useCinemaGroups();
   const { data: movies = [] } = useMoviesByTab('showing');
   const { data: banners = [] } = useBanners();
-  const regionCinemas = useMemo(
-    () => groups.find((group) => group.region === region)?.cinemas || [],
-    [groups, region],
+
+  const allEntries = useMemo(
+    () => groups.flatMap((group) => group.cinemas.map((cinema) => ({ region: group.region, cinema }))),
+    [groups],
   );
-  const activeCinema = regionCinemas.find((cinema) => cinema.id === cinemaId) || regionCinemas[0];
+
+  const matched = useMemo(() => {
+    const key = slug || queryCinema;
+    if (key) {
+      const found = allEntries.find((e) => e.cinema.slug === key || e.cinema.id === key);
+      if (found) return found;
+    }
+    return allEntries[0] ?? null;
+  }, [allEntries, queryCinema, slug]);
+
+  useEffect(() => {
+    if (!matched) return;
+    if (slug !== matched.cinema.slug) {
+      navigate(`${ROUTES.cinemas}/${matched.cinema.slug}`, { replace: true });
+    }
+  }, [matched, navigate, slug]);
+
+  useDocumentMeta(
+    matched ? `${matched.cinema.name} | Lịch Chiếu & Giá Vé | Galaxy Cinema` : 'Rạp & Giá Vé | Galaxy Cinema',
+    matched
+      ? `Xem lịch chiếu, bảng giá vé 2D/IMAX và bản đồ đường đi tới ${matched.cinema.name} (${matched.cinema.address}).`
+      : 'Tra cứu lịch chiếu, địa chỉ và bảng giá vé hệ thống rạp Galaxy Cinema trên toàn quốc.',
+  );
 
   if (isLoading) return <QueryLoadingState />;
-  if (isError)
-    return (
-      <QueryErrorState onRetry={() => void refetch()} message="Không thể tải danh sách rạp." />
-    );
-  if (!activeCinema) return <QueryEmptyState message="Chưa có dữ liệu rạp chiếu." />;
+  if (isError) return <QueryErrorState onRetry={() => void refetch()} message="Không thể tải danh sách rạp." />;
+  if (!matched) return <QueryEmptyState message="Chưa có dữ liệu rạp chiếu." />;
+
+  const { region, cinema: activeCinema } = matched;
+  const gallerySlides = banners.slice(0, 4).map((b) => ({
+    id: b.id,
+    image: b.image || b.imageLandscape,
+    title: b.name,
+  }));
 
   const handleRegionChange = (nextRegion: string) => {
-    setRegion(nextRegion);
-    setCinemaId(groups.find((group) => group.region === nextRegion)?.cinemas[0]?.id || '');
+    const first = groups.find((g) => g.region === nextRegion)?.cinemas[0];
+    if (first) navigate(`${ROUTES.cinemas}/${first.slug}`);
   };
 
   return (
     <div className="pb-12">
-      <div className="relative h-56 w-full overflow-hidden bg-neutral-900 sm:h-72">
-        <img
-          src={banners[0]?.image || banners[0]?.imageLandscape}
-          alt={activeCinema.name}
-          fetchPriority="high"
-          decoding="async"
-          className="h-full w-full object-cover opacity-80"
-        />
-      </div>
-      <div className="mx-auto max-w-7xl space-y-10 px-4 py-8">
+      <CinemaGalleryBanner cinemaName={activeCinema.name} slides={gallerySlides} />
+      <div className="mx-auto max-w-screen-xl space-y-10 px-4 py-8">
         <CinemaSelector
           region={region}
-          cinemaId={activeCinema.id}
+          cinemaSlug={activeCinema.slug}
           groups={groups}
           activeCinema={activeCinema}
           onRegionChange={handleRegionChange}
-          onCinemaChange={setCinemaId}
+          onCinemaChange={(nextSlug) => navigate(`${ROUTES.cinemas}/${nextSlug}`)}
         />
         <CinemaMovieSchedule
           cinema={activeCinema}
@@ -67,6 +89,7 @@ export default function CinemasPage() {
           onDateChange={setSelectedDate}
         />
         <CinemaPriceTable cinemaName={activeCinema.name} />
+        <CinemaMapSection cinema={activeCinema} />
       </div>
     </div>
   );

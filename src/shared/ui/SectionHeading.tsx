@@ -5,11 +5,9 @@ interface SectionHeadingProps {
 
 export function SectionHeading({ title, className = '' }: SectionHeadingProps) {
   return (
-    <div className={`flex items-center gap-2.5 ${className}`}>
-      <span className="inline-block h-6 w-1 bg-[#034ea2] rounded-xs shrink-0" aria-hidden="true" />
-      <h2 className="text-lg md:text-xl font-bold uppercase tracking-wide text-[#333333]">
-        {title}
-      </h2>
+    <div className={`flex items-center ${className}`}>
+      <span className="mr-2 inline-block h-6 border-l-4 border-[#034EA2] shrink-0" aria-hidden="true" />
+      <h2 className="text-[20px] font-bold uppercase tracking-wide text-[#4A4A4A]">{title}</h2>
     </div>
   );
 }

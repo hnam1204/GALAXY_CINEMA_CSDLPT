@@ -1,5 +1,6 @@
 import { ApiError } from '@/shared/api/httpClient';
 import { ROUTES } from '@/shared/config/constants';
+import type { PendingAuthAction } from '@/features/auth/model/auth.types';
 import type { PendingBookingResponse } from '../api/bookingApi';
 import type { ActivePendingBooking } from './bookingFlowTypes';
 import type { BookingStep } from './bookingStore';
@@ -19,24 +20,39 @@ interface ActionOptions {
   setFlowError: (value: string) => void;
   setHoldMessage: (value: string) => void;
   setActivePending: (value: ActivePendingBooking | null) => void;
-  openAuthModal: (tab?: 'login' | 'register' | 'forgot') => void;
+  openAuthModal: (tab?: 'login' | 'register' | 'forgot', options?: { pendingAction?: PendingAuthAction; notice?: string }) => void;
   navigate: (url: string, options?: { replace?: boolean }) => void;
 }
 
 export function useBookingFlowActions(options: ActionOptions) {
+  const holdSelectedSeats = async () => {
+    try {
+      const held = await options.hold.mutateAsync({
+        showtimeId: options.showtimeId,
+        seats: options.selectedSeats.map((seat) => seat.id),
+        holdToken: options.holdToken || undefined,
+      });
+      options.setHold(held.holdToken, held.expiresAt);
+      options.setStep(3);
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'ACTIVE_PENDING_BOOKING' && typeof error.details === 'object' && error.details !== null && 'bookingCode' in error.details && 'expiresAt' in error.details) {
+        options.setActivePending(error.details as ActivePendingBooking);
+      }
+      options.setFlowError(error instanceof Error ? error.message : 'Không thể giữ ghế.');
+    }
+  };
+
   const handleNext = async () => {
     options.setFlowError(''); options.setHoldMessage('');
     if (options.step === 2) {
-      if (!options.currentUser) { options.setHoldMessage('Vui lòng đăng nhập để giữ ghế và đặt vé'); options.openAuthModal('login'); return; }
-      try {
-        const held = await options.hold.mutateAsync({ showtimeId: options.showtimeId, seats: options.selectedSeats.map((seat) => seat.id), holdToken: options.holdToken || undefined });
-        options.setHold(held.holdToken, held.expiresAt); options.setStep(3);
-      } catch (error) {
-        if (error instanceof ApiError && error.code === 'ACTIVE_PENDING_BOOKING' && typeof error.details === 'object' && error.details !== null && 'bookingCode' in error.details && 'expiresAt' in error.details) {
-          options.setActivePending(error.details as ActivePendingBooking);
-        }
-        options.setFlowError(error instanceof Error ? error.message : 'Không thể giữ ghế.');
+      if (!options.currentUser) {
+        options.openAuthModal('login', {
+          pendingAction: 'HOLD_AND_CONTINUE',
+          notice: 'Đăng nhập hoặc đăng ký thành viên G-Star để giữ ghế, tích điểm Stars và lưu vé QR',
+        });
+        return;
       }
+      await holdSelectedSeats();
       return;
     }
     if (options.step === 4) {
@@ -67,5 +83,5 @@ export function useBookingFlowActions(options: ActionOptions) {
     } catch (error) { options.setFlowError(error instanceof Error ? error.message : 'Không thể hủy đơn cũ.'); }
   };
 
-  return { handleNext, handleBack, cancelActiveBooking };
+  return { handleNext, handleBack, holdSelectedSeats, cancelActiveBooking };
 }

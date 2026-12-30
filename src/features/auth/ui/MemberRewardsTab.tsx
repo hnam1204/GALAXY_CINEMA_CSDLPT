@@ -1,6 +1,6 @@
 import { QueryEmptyState, QueryErrorState, QueryLoadingState } from '@/shared/ui/QueryState';
 import { SectionHeading } from '@/shared/ui/SectionHeading';
-import { formatDateShort } from '@/shared/lib/format';
+import { formatCurrency, formatDateShort } from '@/shared/lib/format';
 import type { MemberUser } from '../model/auth.types';
 import { useStarsHistory } from '../model/useAuthQueries';
 
@@ -10,37 +10,55 @@ const TYPE_LABELS: Record<'EARN' | 'REDEEM' | 'REFUND', string> = {
   REFUND: 'Hoàn điểm',
 };
 
+function formatVnExpiry(isoUtc: string | null | undefined): string {
+  if (!isoUtc) return '—';
+  const year = isoUtc.slice(0, 4);
+  return `31/12/${year}`;
+}
+
 export function MemberRewardsTab({ user }: { user: MemberUser }) {
   const { data: history = [], isLoading, isError, refetch } = useStarsHistory(true);
+  const progressTarget = user.nextTierSpend ?? 4_000_000;
+  const progressPct = Math.min(100, Math.round((user.annualSpend / progressTarget) * 100));
+  const nextTierLabel = user.tier === 'Star' ? 'G-Star (2.000.000 đ)' : user.tier === 'G-Star' ? 'X-Star (4.000.000 đ)' : 'Hạng cao nhất X-Star';
 
   return (
     <div className="space-y-5 rounded-lg border border-neutral-200 bg-white p-6">
       <SectionHeading title="ĐỔI QUÀ & LỊCH SỬ STARS" />
-      <p className="text-sm text-neutral-600">
-        Số dư hiện tại: <strong className="text-[#f58020]">{user.stars} Stars</strong> (Hạng{' '}
-        <strong className="text-[#034ea2]">{user.tier}</strong>).
-      </p>
-
-      <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
-        <div className="space-y-1 rounded border border-neutral-200 p-4">
-          <p className="font-bold text-[#333333]">Giảm 20.000đ tiền vé</p>
-          <p className="text-neutral-500">Yêu cầu 20 Stars, chọn tại bước Thanh toán</p>
+      <div className="grid grid-cols-1 gap-4 rounded-md border border-blue-100 bg-blue-50/50 p-4 text-xs sm:grid-cols-3">
+        <div>
+          <p className="text-neutral-500">Hạng thành viên</p>
+          <p className="mt-1 text-base font-extrabold text-[#034ea2]">{user.tier}</p>
+          <p className="text-neutral-600">Tỷ lệ tích điểm: <strong>{Math.round(user.earnRate * 100)}%</strong></p>
         </div>
-        <div className="space-y-1 rounded border border-neutral-200 p-4">
-          <p className="font-bold text-[#333333]">Mã ưu đãi GALAXY20</p>
-          <p className="text-neutral-500">Áp dụng giảm 20.000đ cho hóa đơn hợp lệ</p>
+        <div>
+          <p className="text-neutral-500">Số dư Stars khả dụng</p>
+          <p className="mt-1 text-base font-extrabold text-[#f58020]">{user.stars} Stars</p>
+          <p className="text-neutral-600">Hạn dùng: <strong>{formatVnExpiry(user.starsExpiresAt)}</strong></p>
+        </div>
+        <div>
+          <p className="text-neutral-500">Chi tiêu năm hiện tại</p>
+          <p className="mt-1 text-base font-extrabold text-[#333333]">{formatCurrency(user.annualSpend)}</p>
+          <p className="text-neutral-600">Mốc kế tiếp: <strong>{nextTierLabel}</strong></p>
+        </div>
+        <div className="sm:col-span-3 space-y-1">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-200">
+            <div className="h-full rounded-full bg-[#f58020] transition-all" style={{ width: `${progressPct}%` }} />
+          </div>
+          <div className="flex justify-between text-[11px] text-neutral-500">
+            <span>Star (0 đ · 3%)</span>
+            <span>G-Star (2.000.000 đ · 5%)</span>
+            <span>X-Star (4.000.000 đ · 7%)</span>
+          </div>
         </div>
       </div>
 
-      <div className="space-y-3 pt-2">
+      <div className="space-y-3 pt-1">
         <h3 className="text-sm font-bold text-[#333333]">Lịch sử điểm Stars</h3>
         {isLoading ? (
           <QueryLoadingState />
         ) : isError ? (
-          <QueryErrorState
-            message="Không thể tải lịch sử điểm Stars."
-            onRetry={() => refetch()}
-          />
+          <QueryErrorState message="Không thể tải lịch sử điểm Stars." onRetry={() => refetch()} />
         ) : history.length === 0 ? (
           <QueryEmptyState message="Chưa có giao dịch điểm Stars nào." />
         ) : (
@@ -51,28 +69,20 @@ export function MemberRewardsTab({ user }: { user: MemberUser }) {
                   <th className="px-3 py-2.5">Ngày</th>
                   <th className="px-3 py-2.5">Loại</th>
                   <th className="px-3 py-2.5">Mã tham chiếu</th>
+                  <th className="px-3 py-2.5">Hạn dùng</th>
                   <th className="px-3 py-2.5 text-right">Điểm</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {history.map((entry) => (
                   <tr key={entry.id}>
-                    <td className="px-3 py-2.5 text-neutral-600">
-                      {formatDateShort(entry.createdAt)}
-                    </td>
-                    <td className="px-3 py-2.5 font-semibold text-[#333333]">
-                      {TYPE_LABELS[entry.type]}
-                    </td>
+                    <td className="px-3 py-2.5 text-neutral-600">{formatDateShort(entry.createdAt)}</td>
+                    <td className="px-3 py-2.5 font-semibold text-[#333333]">{TYPE_LABELS[entry.type]}</td>
                     <td className="px-3 py-2.5 text-neutral-500">
-                      {entry.idempotencyKey.startsWith('welcome:')
-                        ? 'Quà chào mừng G-Star'
-                        : entry.bookingId || entry.idempotencyKey}
+                      {entry.idempotencyKey.startsWith('welcome:') ? 'Quà chào mừng thành viên' : entry.bookingId || entry.idempotencyKey}
                     </td>
-                    <td
-                      className={`px-3 py-2.5 text-right font-bold ${
-                        entry.delta >= 0 ? 'text-emerald-600' : 'text-red-600'
-                      }`}
-                    >
+                    <td className="px-3 py-2.5 text-neutral-500">{formatVnExpiry(entry.expiresAt)}</td>
+                    <td className={`px-3 py-2.5 text-right font-bold ${entry.delta >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
                       {entry.delta >= 0 ? `+${entry.delta}` : entry.delta} ★
                     </td>
                   </tr>

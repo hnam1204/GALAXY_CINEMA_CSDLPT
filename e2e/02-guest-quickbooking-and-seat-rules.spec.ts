@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { attachErrorGuards, findBookableShowtime, parseVndAmount, setApiTestIp } from './helpers/testUtils';
+import {
+  attachErrorGuards,
+  fillRegisterForm,
+  findBookableShowtime,
+  parseVndAmount,
+  setApiTestIp,
+} from './helpers/testUtils';
 
 test('02 - Guest QuickBooking, orphan seat, sweetbox pair & auth gate preservation', async ({ page }) => {
   await setApiTestIp(page, '10.0.0.2');
@@ -47,23 +53,14 @@ test('02 - Guest QuickBooking, orphan seat, sweetbox pair & auth gate preservati
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
   await expect(page.getByText('Đăng Nhập Tài Khoản')).toBeVisible();
 
-  // 4. Switch to Register tab and create test account
+  // 4. Switch to Register tab, complete 8-field registration -> auto-holds seats & enters Step 3
   await page.getByRole('button', { name: 'Đăng ký ngay' }).click();
-  await page.getByPlaceholder('Nguyễn Văn A').fill('E2E Guest User');
-  await page.getByPlaceholder('0901234567').fill('0901234567');
-  await page.getByPlaceholder('Nhập Email').fill(email);
-  await page.getByPlaceholder('Tối thiểu 6 ký tự').fill('Password123');
-  await page.getByPlaceholder('Nhập lại mật khẩu').fill('Password123');
-  await page.getByRole('button', { name: 'Hoàn Tất Đăng Ký' }).click();
+  await fillRegisterForm(page, { name: 'E2E Guest User', phone: '0901234567', email });
 
   await expect(page.getByText('20 ★')).toBeVisible();
-  await expect(page.getByText('Đã chọn: 2/8')).toBeVisible();
-  await expect(page.locator('aside').getByText('I1, I2')).toBeVisible();
-
-  // 5. Click Tiếp tục again -> holds seats & enters Step 3 with 8-min countdown
-  await page.getByRole('button', { name: 'Tiếp tục' }).click();
   await expect(page.getByText('Chọn Combo Bắp Nước')).toBeVisible();
   await expect(page.getByText('Thời gian giữ ghế')).toBeVisible();
+  await expect(page.locator('aside').getByText('I1, I2')).toBeVisible();
 
   errors.assertClean();
 });

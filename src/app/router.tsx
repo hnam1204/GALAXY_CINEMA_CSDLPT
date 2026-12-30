@@ -9,6 +9,7 @@ const HomePage = lazy(() => import('@/pages/HomePage'));
 const MoviesListPage = lazy(() => import('@/pages/MoviesListPage'));
 const MovieDetailPage = lazy(() => import('@/pages/MovieDetailPage'));
 const CinemasPage = lazy(() => import('@/pages/CinemasPage'));
+const PremiumHallPage = lazy(() => import('@/pages/PremiumHallPage'));
 const PromotionsPage = lazy(() => import('@/pages/PromotionsPage'));
 const PromoDetailPage = lazy(() => import('@/pages/PromoDetailPage'));
 const ReviewsPage = lazy(() => import('@/pages/ReviewsPage'));
@@ -16,6 +17,8 @@ const ArticleDetailPage = lazy(() => import('@/pages/ArticleDetailPage'));
 const BookingPage = lazy(() => import('@/pages/BookingPage'));
 const MemberPage = lazy(() => import('@/pages/MemberPage'));
 const AdminPage = lazy(() => import('@/pages/AdminPage'));
+const U22Page = lazy(() => import('@/pages/U22Page'));
+const FaqPage = lazy(() => import('@/pages/FaqPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 
 function PageFallback() {
@@ -37,6 +40,10 @@ export const router = createBrowserRouter([
       },
       { path: `${ROUTES.movieDetail}/:slug`, element: withSuspense(<MovieDetailPage />) },
       { path: ROUTES.cinemas, element: withSuspense(<CinemasPage />) },
+      { path: ROUTES.premiumHall, element: withSuspense(<PremiumHallPage />) },
+      { path: `${ROUTES.cinemas}/:slug`, element: withSuspense(<CinemasPage />) },
+      { path: ROUTES.u22, element: withSuspense(<U22Page />) },
+      { path: ROUTES.faq, element: withSuspense(<FaqPage />) },
       { path: ROUTES.promotions, element: withSuspense(<PromotionsPage />) },
       { path: `${ROUTES.promotions}/:slug`, element: withSuspense(<PromoDetailPage />) },
       { path: ROUTES.reviews, element: withSuspense(<ReviewsPage />) },

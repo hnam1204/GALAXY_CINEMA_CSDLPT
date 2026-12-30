@@ -39,6 +39,7 @@ export interface StarsLedgerEntry {
   delta: number;
   type: 'EARN' | 'REDEEM' | 'REFUND';
   idempotencyKey: string;
+  expiresAt: string | null;
   createdAt: string;
 }
 
@@ -98,10 +99,11 @@ export async function getUserStarsHistory(db: D1Database, userId: string): Promi
     delta: number;
     type: 'EARN' | 'REDEEM' | 'REFUND';
     idempotency_key: string;
+    expires_at: string | null;
     created_at: string;
   }>(
     db,
-    `SELECT id, booking_id, delta, type, idempotency_key, created_at
+    `SELECT id, booking_id, delta, type, idempotency_key, expires_at, created_at
      FROM stars_ledger WHERE user_id = ? ORDER BY created_at DESC, rowid DESC`,
     userId,
   );
@@ -111,6 +113,7 @@ export async function getUserStarsHistory(db: D1Database, userId: string): Promi
     delta: r.delta,
     type: r.type,
     idempotencyKey: r.idempotency_key,
+    expiresAt: r.expires_at,
     createdAt: r.created_at,
   }));
 }

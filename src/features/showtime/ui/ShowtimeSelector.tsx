@@ -52,7 +52,7 @@ export function ShowtimeSelector({ movieSlug }: ShowtimeSelectorProps) {
               key={date.id}
               type="button"
               onClick={() => setSelectedDate(date.id)}
-              className={`flex flex-col items-center rounded px-4 py-2 text-xs font-semibold transition ${selectedDate === date.id ? 'bg-[#034ea2] text-white' : 'text-[#4a4a4a] hover:bg-neutral-100'}`}
+              className={`flex h-[65px] w-[80px] shrink-0 flex-col items-center justify-center rounded text-xs font-semibold transition ${selectedDate === date.id ? 'bg-[#034EA2] text-white' : 'text-[#4A4A4A] hover:bg-neutral-100'}`}
             >
               <span>{date.label}</span>
               <span className="mt-0.5 text-[11px] opacity-90">{date.sub}</span>
@@ -115,7 +115,7 @@ export function ShowtimeSelector({ movieSlug }: ShowtimeSelectorProps) {
                         <Link
                           key={showtime.id}
                           to={`${ROUTES.booking}?showtimeId=${showtime.id}&movie=${movieSlug}&cinema=${cinema.id}&time=${showtime.time}&date=${selectedDate}&step=2`}
-                          className="rounded border border-neutral-300 px-3.5 py-1.5 text-xs font-semibold text-[#333333] transition hover:border-[#f58020] hover:bg-[#f58020] hover:text-white"
+                          className="inline-flex h-[38px] min-w-[102px] items-center justify-center rounded border border-[#E5E7EB] text-xs font-semibold text-[#333333] transition hover:border-[#034EA2] hover:bg-[#034EA2] hover:text-white"
                         >
                           {showtime.time}
                         </Link>

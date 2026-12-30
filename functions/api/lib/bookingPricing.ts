@@ -1,4 +1,5 @@
 import { getSweetboxPair } from '../../../src/shared/lib/seatRules';
+import { MAX_REDEEM_STARS, MIN_REDEEM_STARS } from './loyaltyPolicy';
 import { ApiError } from './response';
 import { computeVoucherDiscount, type VoucherRecord } from './voucherPricing';
 import type {
@@ -74,16 +75,25 @@ export function calculateBookingQuote(input: {
     }
     const requested = input.useStars ?? 0;
     const balance = input.availableStars ?? 0;
-    if (requested < 20 || requested % 20 !== 0) {
-      throw new ApiError(400, 'INVALID_STARS', 'Điểm Stars quy đổi phải là bội số của 20');
+    if (!Number.isInteger(requested) || requested < MIN_REDEEM_STARS || requested > MAX_REDEEM_STARS) {
+      throw new ApiError(
+        400,
+        'INVALID_STARS_AMOUNT',
+        `Điểm Stars quy đổi phải là số nguyên từ ${MIN_REDEEM_STARS} đến ${MAX_REDEEM_STARS} Stars`,
+      );
     }
     if (requested > balance) {
       throw new ApiError(400, 'INSUFFICIENT_STARS', 'Số dư điểm Stars không đủ');
     }
-    const maxStarsUnits = Math.floor(
-      Math.min(remaining, Math.max(0, maxDiscount - voucherDiscount)) / 20_000,
-    );
-    starsUsed = Math.min(requested / 20, maxStarsUnits) * 20;
+    const maxRedeemable = Math.floor(Math.max(0, remaining - MIN_PAYABLE_AMOUNT) / 1000);
+    if (maxRedeemable < MIN_REDEEM_STARS) {
+      throw new ApiError(
+        400,
+        'INVALID_STARS_AMOUNT',
+        'Đơn hàng sau ưu đãi không đủ điều kiện đổi tối thiểu 20 Stars (tổng thanh toán tối thiểu 10.000 đ)',
+      );
+    }
+    starsUsed = Math.min(requested, maxRedeemable);
     starsDiscount = starsUsed * 1000;
   }
 

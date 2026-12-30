@@ -15,19 +15,19 @@ interface BookingStepperProps {
 export function BookingStepper({ currentStep }: BookingStepperProps) {
   return (
     <div className="border-b border-neutral-200 bg-white">
-      <div className="mx-auto flex max-w-6xl items-center justify-center overflow-x-auto no-scrollbar px-4">
+      <div className="mx-auto flex h-[74px] max-w-6xl items-center justify-center overflow-x-auto no-scrollbar px-4">
         {STEPS.map((s) => {
           const isActive = s.id === currentStep;
           const isDone = s.id < currentStep;
           return (
             <div
               key={s.id}
-              className={`shrink-0 border-b-2 px-4 py-3.5 text-xs sm:text-sm font-bold transition-colors ${
+              className={`flex h-full shrink-0 items-center border-b-2 px-4 text-[14px] font-semibold transition-colors sm:text-[16px] ${
                 isActive
-                  ? 'border-[#034ea2] text-[#034ea2]'
+                  ? 'border-[#034EA2] text-[#034EA2]'
                   : isDone
                     ? 'border-transparent text-[#333333]'
-                    : 'border-transparent text-neutral-400'
+                    : 'border-transparent text-[#D0D0D0]'
               }`}
             >
               <span className="mr-1.5 hidden sm:inline">0{s.id}.</span>

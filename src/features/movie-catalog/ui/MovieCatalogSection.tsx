@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, LocateFixed } from 'lucide-react';
 import { SectionHeading } from '@/shared/ui/SectionHeading';
-import { Button } from '@/shared/ui/Button';
 import { ROUTES } from '@/shared/config/constants';
 import type { MovieSummary, MovieTab } from '../model/movie.types';
 import { MovieCard } from './MovieCard';
@@ -69,9 +68,9 @@ export function MovieCatalogSection({
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-6">
+        <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="aspect-[2/3] rounded-lg glx-skeleton" />
+            <div key={i} className="aspect-[2/3] rounded-[10px] glx-skeleton" />
           ))}
         </div>
       ) : isError ? (
@@ -79,7 +78,7 @@ export function MovieCatalogSection({
       ) : visibleMovies.length === 0 ? (
         <QueryEmptyState message="Không có phim phù hợp với bộ lọc hiện tại." />
       ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-6">
+        <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
           {visibleMovies.map((movie) => (
             <MovieCard key={movie.id} movie={movie} onPlayTrailer={setTrailerMovie} />
           ))}
@@ -88,10 +87,11 @@ export function MovieCatalogSection({
 
       {showMoreButton && (
         <div className="mt-8 flex justify-center">
-          <Link to={tab === 'comingSoon' ? ROUTES.comingSoon : ROUTES.showing}>
-            <Button variant="outline" size="md" className="px-7">
-              Xem thêm <ChevronRight className="h-4 w-4" />
-            </Button>
+          <Link
+            to={tab === 'comingSoon' ? ROUTES.comingSoon : ROUTES.showing}
+            className="inline-flex h-[43px] w-[160px] items-center justify-center gap-1 rounded-[4px] border border-[#FB9440] text-[14px] font-semibold text-[#F26B38] transition hover:bg-[#FB9440] hover:text-white"
+          >
+            Xem thêm <ChevronRight className="h-4 w-4" />
           </Link>
         </div>
       )}

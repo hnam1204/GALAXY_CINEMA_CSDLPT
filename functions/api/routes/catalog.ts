@@ -3,7 +3,7 @@ import type { Hono } from 'hono';
 import type { AppEnv } from '../lib/db';
 import { failure, success, ApiError } from '../lib/response';
 import { listCinemaGroups } from '../repositories/cinemaRepository';
-import { findMovieBySlug, listMovies } from '../repositories/movieRepository';
+import { findMovieBySlug, listMovies, searchMovies } from '../repositories/movieRepository';
 import { listShowtimes } from '../repositories/showtimeRepository';
 
 const movieTab = z.enum(['showing', 'comingSoon', 'imax']).optional();
@@ -11,6 +11,10 @@ const showtimeQuery = z.object({ movieSlug: z.string().optional(), cinemaId: z.s
 
 export function registerCatalogRoutes(app: Hono<AppEnv>) {
   app.get('/movies', async (context) => {
+    const q = context.req.query('q')?.trim();
+    if (q && q.length >= 1) {
+      return success(context, await searchMovies(context.env.DB, q));
+    }
     const parsed = movieTab.safeParse(context.req.query('tab'));
     if (!parsed.success && context.req.query('tab')) return failure(context, new ApiError(400, 'INVALID_TAB', 'tab phải là showing, comingSoon hoặc imax'));
     return success(context, await listMovies(context.env.DB, parsed.success ? parsed.data : undefined));

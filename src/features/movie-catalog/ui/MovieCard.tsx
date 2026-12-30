@@ -13,7 +13,7 @@ interface MovieCardProps {
 export function MovieCard({ movie, onPlayTrailer }: MovieCardProps) {
   return (
     <article className="group flex flex-col">
-      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg bg-neutral-100 shadow-sm">
+      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[10px] border-[1.6px] border-white bg-neutral-100 shadow-sm">
         <img
           src={movie.imagePortrait}
           alt={movie.name}
@@ -30,7 +30,7 @@ export function MovieCard({ movie, onPlayTrailer }: MovieCardProps) {
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/50 opacity-0 transition-opacity duration-300 ease-in-out group-hover:opacity-100">
           <Link
             to={`${ROUTES.movieDetail}/${movie.slug}`}
-            className="inline-flex w-[120px] h-[40px] items-center justify-center gap-1.5 rounded bg-[#f26b38] text-sm font-bold text-white shadow transition-colors duration-200 hover:bg-[#fb9440]"
+            className="inline-flex h-[40px] w-[120px] items-center justify-center gap-1.5 rounded-[4px] bg-[#F26B38] text-[14px] font-bold text-white shadow transition-colors duration-200 hover:bg-[#FB9440]"
           >
             <Ticket className="h-4 w-4" />
             Mua vé
@@ -39,7 +39,7 @@ export function MovieCard({ movie, onPlayTrailer }: MovieCardProps) {
             <button
               type="button"
               onClick={() => onPlayTrailer(movie)}
-              className="inline-flex w-[120px] h-[40px] items-center justify-center gap-1.5 rounded border border-white bg-transparent text-sm font-semibold text-white transition-all duration-200 hover:bg-[#fb9440]/85 hover:border-transparent"
+              className="inline-flex h-[40px] w-[120px] items-center justify-center gap-1.5 rounded-[4px] border border-white bg-transparent text-[14px] font-semibold text-white transition-all duration-200 hover:border-transparent hover:bg-[#FB9440]/80"
             >
               <Play className="h-4 w-4 fill-white" />
               Trailer
@@ -48,7 +48,7 @@ export function MovieCard({ movie, onPlayTrailer }: MovieCardProps) {
         </div>
       </div>
 
-      <h3 className="mt-2.5 line-clamp-2 text-[15px] font-bold text-[#333333] group-hover:text-[#034ea2] transition-colors">
+      <h3 className="mt-2.5 line-clamp-2 text-[16px] font-bold leading-[25.6px] text-[#333333] transition-colors group-hover:text-[#034EA2]">
         <Link to={`${ROUTES.movieDetail}/${movie.slug}`}>{movie.name}</Link>
       </h3>
     </article>

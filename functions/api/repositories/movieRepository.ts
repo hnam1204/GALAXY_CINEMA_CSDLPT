@@ -74,6 +74,35 @@ export async function listMovies(db: D1Database, tab: string | undefined): Promi
   return rows.map(mapSummary);
 }
 
+function normalizeSearch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .trim();
+}
+
+export async function searchMovies(db: D1Database, query: string): Promise<MovieSummaryRecord[]> {
+  const needle = normalizeSearch(query);
+  if (!needle) return [];
+  const rows = await queryAll<MovieRow>(
+    db,
+    `SELECT ${movieColumns} FROM movies
+     ORDER BY CASE WHEN status = 'showing' THEN 0 ELSE 1 END, start_date DESC, name`,
+  );
+  return rows
+    .filter((row) => {
+      const directors = parseJsonArray<{ name: string }>(row.directors_json).map((d) => d.name).join(' ');
+      const actors = parseJsonArray<{ name: string }>(row.actors_json).map((a) => a.name).join(' ');
+      const categories = parseJsonArray<string>(row.categories_json).join(' ');
+      const haystack = normalizeSearch(`${row.name} ${row.slug} ${directors} ${actors} ${categories}`);
+      return haystack.includes(needle);
+    })
+    .slice(0, 20)
+    .map(mapSummary);
+}
+
 export async function findMovieBySlug(db: D1Database, slug: string): Promise<MovieDetailRecord | null> {
   const row = await queryFirst<MovieRow>(db, `SELECT ${movieColumns} FROM movies WHERE slug = ?1`, slug);
   return row ? mapDetail(row) : null;

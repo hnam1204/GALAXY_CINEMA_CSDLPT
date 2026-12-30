@@ -43,9 +43,12 @@ export function Step4Checkout() {
   };
 
   return <div className="space-y-5">
-    <Step4MemberPanel user={user} pending={Boolean(pendingBooking)} usedStars={usedStars} openLogin={() => openAuthModal('login')} disabled={quoteMutation.isPending} toggleStars={() => void requestQuote(voucherCode, usedStars > 0 ? 0 : 20)} />
+    <Step4MemberPanel user={user} pending={Boolean(pendingBooking)} usedStars={usedStars} openLogin={() => openAuthModal('login')} disabled={quoteMutation.isPending} onApplyStars={(stars) => void requestQuote(voucherCode, stars)} />
     {!pendingBooking && <Step4VoucherPanel value={promoInput} message={promoMsg} discount={voucherDiscount} pending={quoteMutation.isPending} onChange={setPromoInput} onApply={() => void requestQuote(promoInput.trim().toUpperCase(), usedStars)} />}
     <PaymentMethodPanel paymentMethod={paymentMethod} onChange={setPaymentMethod} pendingBooking={pendingBooking} onCancel={cancelPending} cancelling={cancelMutation.isPending} />
+    <div className="rounded-md border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-relaxed text-amber-900">
+      Vé đã thanh toán thành công không thể hủy, đổi hoặc hoàn tiền. Quý khách vui lòng có mặt trước giờ chiếu 30 phút để quét mã QR vào rạp.
+    </div>
     {statusMessage && <p className="text-xs font-semibold text-red-600">{statusMessage}</p>}
     <p className="text-xs text-neutral-500">Voucher giảm {voucherDiscount.toLocaleString('vi-VN')} đ, Stars giảm {starsDiscount.toLocaleString('vi-VN')} đ.</p>
   </div>;

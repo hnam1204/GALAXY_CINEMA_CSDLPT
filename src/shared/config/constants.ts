@@ -13,9 +13,12 @@ export const ROUTES = {
   comingSoon: '/phim-sap-chieu',
   movieDetail: '/dat-ve',
   cinemas: '/rap-gia-ve',
+  premiumHall: '/rap-gia-ve/premium-hall',
   promotions: '/khuyen-mai',
   reviews: '/binh-luan-phim',
   booking: '/booking',
   member: '/tai-khoan',
   admin: '/admin',
+  u22: '/u22',
+  faq: '/hoi-dap',
 };

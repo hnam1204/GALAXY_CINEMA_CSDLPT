@@ -5,10 +5,13 @@ export function QuickBookingBar() {
   const qb = useQuickBooking();
 
   return (
-    <section className="relative z-30 mx-auto max-w-6xl px-4 mt-4 lg:-mt-7">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 items-stretch rounded bg-white shadow-[0_15px_35px_-10px_rgba(0,0,0,0.22)] border border-neutral-100 overflow-hidden">
-        <div className="lg:col-span-3 relative flex items-center gap-2 border-b sm:border-r border-neutral-200 px-3 py-3">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#f58020] text-[11px] font-bold text-white">
+    <section
+      data-testid="quick-booking-bar"
+      className="relative z-30 mx-auto hidden max-w-[1152px] -mt-7 px-4 min-[1200px]:block"
+    >
+      <div className="grid h-[56px] grid-cols-11 items-stretch overflow-hidden rounded-[4px] border border-neutral-100 bg-white shadow-[0_25px_50px_-12px_rgba(0,0,0,0.25)]">
+        <div className="relative col-span-3 flex items-center gap-2 border-r border-neutral-200 px-3">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F58020] text-[11px] font-bold text-white">
             1
           </span>
           <select
@@ -27,8 +30,8 @@ export function QuickBookingBar() {
           <ChevronDown className="pointer-events-none absolute right-3 h-4 w-4 text-neutral-400" />
         </div>
 
-        <div className="lg:col-span-3 relative flex items-center gap-2 border-b lg:border-r border-neutral-200 px-3 py-3">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#f58020] text-[11px] font-bold text-white">
+        <div className="relative col-span-2 flex items-center gap-2 border-r border-neutral-200 px-3">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F58020] text-[11px] font-bold text-white">
             2
           </span>
           <select
@@ -48,8 +51,8 @@ export function QuickBookingBar() {
           <ChevronDown className="pointer-events-none absolute right-3 h-4 w-4 text-neutral-400" />
         </div>
 
-        <div className="lg:col-span-2 relative flex items-center gap-2 border-b sm:border-r lg:border-b-0 border-neutral-200 px-3 py-3">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#f58020] text-[11px] font-bold text-white">
+        <div className="relative col-span-2 flex items-center gap-2 border-r border-neutral-200 px-3">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F58020] text-[11px] font-bold text-white">
             3
           </span>
           <select
@@ -69,8 +72,8 @@ export function QuickBookingBar() {
           <ChevronDown className="pointer-events-none absolute right-3 h-4 w-4 text-neutral-400" />
         </div>
 
-        <div className="lg:col-span-2 relative flex items-center gap-2 border-b sm:border-b-0 lg:border-r border-neutral-200 px-3 py-3">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#f58020] text-[11px] font-bold text-white">
+        <div className="relative col-span-2 flex items-center gap-2 border-r border-neutral-200 px-3">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F58020] text-[11px] font-bold text-white">
             4
           </span>
           <select
@@ -94,7 +97,7 @@ export function QuickBookingBar() {
           type="button"
           disabled={!qb.canSubmit}
           onClick={qb.submit}
-          className="sm:col-span-2 lg:col-span-2 bg-[#f58020] px-4 py-3.5 text-sm font-bold text-white transition hover:bg-[#df6d12] disabled:bg-[#f7a86b] disabled:cursor-not-allowed"
+          className="col-span-2 h-full bg-[#F58020] px-4 text-sm font-bold text-white transition hover:bg-[#df6d12] disabled:cursor-not-allowed disabled:bg-[#f7a86b]"
         >
           Mua vé nhanh
         </button>

@@ -51,7 +51,7 @@ export function useLoginMutation() {
       queryClient.setQueryData(authKeys.me, user);
       queryClient.invalidateQueries({ queryKey: authKeys.tickets });
       queryClient.invalidateQueries({ queryKey: authKeys.starsHistory });
-      closeAuthModal();
+      closeAuthModal(true);
     },
   });
 }
@@ -65,7 +65,7 @@ export function useRegisterMutation() {
       queryClient.setQueryData(authKeys.me, user);
       queryClient.invalidateQueries({ queryKey: authKeys.tickets });
       queryClient.invalidateQueries({ queryKey: authKeys.starsHistory });
-      closeAuthModal();
+      closeAuthModal(true);
     },
   });
 }

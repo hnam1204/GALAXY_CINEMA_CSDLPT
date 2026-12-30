@@ -37,20 +37,69 @@ describe('bookingPricing', () => {
     expect(quote.seatItems.every((seat) => seat.price === 95000)).toBe(true);
   });
 
-  it('keeps the payable amount above the VietQR minimum', () => {
-    const quote = calculateBookingQuote({
+  it('keeps the payable amount above the VietQR minimum and rejects Stars when remaining is too low', () => {
+    const voucherOnly = calculateBookingQuote({
       seats: ['A1'],
       seatPrices: { basePrice: 15000, vipPrice: 15000, sweetboxPrice: 30000 },
       requestedCombos: [],
       comboCatalog: COMBOS,
       voucher: { ...ACTIVE_VOUCHER, value: 50000, min_order: 0 },
       voucherRequested: true,
-      useStars: 20,
-      availableStars: 20,
+    });
+    expect(voucherOnly.totalAmount).toBe(MIN_PAYABLE_AMOUNT);
+
+    expect(() =>
+      calculateBookingQuote({
+        seats: ['A1'],
+        seatPrices: { basePrice: 15000, vipPrice: 15000, sweetboxPrice: 30000 },
+        requestedCombos: [],
+        comboCatalog: COMBOS,
+        voucher: { ...ACTIVE_VOUCHER, value: 50000, min_order: 0 },
+        voucherRequested: true,
+        useStars: 20,
+        availableStars: 20,
+        isAuthenticated: true,
+      }),
+    ).toThrow(/không đủ điều kiện đổi tối thiểu 20 Stars/);
+  });
+
+  it('enforces flexible 20-100 Stars redemption range', () => {
+    expect(() =>
+      calculateBookingQuote({
+        seats: ['E5', 'E6'],
+        seatPrices: SEAT_PRICES,
+        requestedCombos: [],
+        comboCatalog: COMBOS,
+        useStars: 10,
+        availableStars: 50,
+        isAuthenticated: true,
+      }),
+    ).toThrow(/từ 20 đến 100/);
+
+    expect(() =>
+      calculateBookingQuote({
+        seats: ['E5', 'E6'],
+        seatPrices: SEAT_PRICES,
+        requestedCombos: [],
+        comboCatalog: COMBOS,
+        useStars: 120,
+        availableStars: 150,
+        isAuthenticated: true,
+      }),
+    ).toThrow(/từ 20 đến 100/);
+
+    const quote = calculateBookingQuote({
+      seats: ['E5', 'E6'],
+      seatPrices: SEAT_PRICES,
+      requestedCombos: [],
+      comboCatalog: COMBOS,
+      useStars: 50,
+      availableStars: 80,
       isAuthenticated: true,
     });
-    expect(quote.totalAmount).toBeGreaterThanOrEqual(MIN_PAYABLE_AMOUNT);
-    expect(quote.starsUsed).toBe(0);
+    expect(quote.starsUsed).toBe(50);
+    expect(quote.starsDiscount).toBe(50000);
+    expect(quote.totalAmount).toBe(140000);
   });
 
   it('calculates seats + combos + valid FIXED voucher + Stars redemption', () => {

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   attachErrorGuards,
+  fillRegisterForm,
   findBookableShowtime,
   parseVndAmount,
   readSepaySecret,
@@ -19,12 +20,7 @@ test('04 - Real SePay webhook -> auto Step 5 QR -> Member profile, tickets & sta
   await page.goto('/');
   await page.getByRole('button', { name: 'Đăng Nhập' }).click();
   await page.getByRole('button', { name: 'Đăng ký ngay' }).click();
-  await page.getByPlaceholder('Nguyễn Văn A').fill('E2E Pay User');
-  await page.getByPlaceholder('0901234567').fill('0903334445');
-  await page.getByPlaceholder('Nhập Email').fill(email);
-  await page.getByPlaceholder('Tối thiểu 6 ký tự').fill('Password123');
-  await page.getByPlaceholder('Nhập lại mật khẩu').fill('Password123');
-  await page.getByRole('button', { name: 'Hoàn Tất Đăng Ký' }).click();
+  await fillRegisterForm(page, { name: 'E2E Pay User', phone: '0903334445', email });
   await expect(page.getByText('20 ★')).toBeVisible();
 
   // 2. QuickBooking -> select 2 seats C1, C2 -> Step 3 -> Step 4
@@ -46,7 +42,7 @@ test('04 - Real SePay webhook -> auto Step 5 QR -> Member profile, tickets & sta
   await page.getByPlaceholder('Nhập mã giảm giá').fill('GALAXY20');
   await page.getByRole('button', { name: 'Áp dụng' }).click();
   await expect(page.getByText(/Áp dụng thành công mã GALAXY20/)).toBeVisible();
-  await page.getByLabel(/Dùng 20 Stars/).click();
+  await page.getByRole('button', { name: '20 Stars', exact: true }).click();
   await expect(page.getByText(/Stars giảm 20\.000 đ/)).toBeVisible();
 
   await page.getByRole('button', { name: 'Thanh toán VietQR' }).click();
@@ -85,11 +81,12 @@ test('04 - Real SePay webhook -> auto Step 5 QR -> Member profile, tickets & sta
   await expect(page.getByText(bookingCode)).toBeVisible();
   await expect(page.getByText('PAID')).toBeVisible();
 
+  const expectedEarned = Math.floor((totalAmount * 0.03) / 1000 + 0.5);
   await page.getByRole('button', { name: 'Đổi điểm Stars' }).click();
-  await expect(page.getByText('10 Stars').first()).toBeVisible();
+  await expect(page.getByText(`${expectedEarned} Stars`).first()).toBeVisible();
   await expect(page.getByText('+20 ★')).toBeVisible();
   await expect(page.getByText('-20 ★')).toBeVisible();
-  await expect(page.getByText('+10 ★')).toBeVisible();
+  await expect(page.getByText(`+${expectedEarned} ★`)).toBeVisible();
 
   errors.assertClean();
 });

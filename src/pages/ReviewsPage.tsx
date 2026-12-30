@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Eye, ThumbsUp } from 'lucide-react';
 import { QuickBookingSidebarWidget, useArticles } from '@/features/editorial-home';
 import { SectionHeading } from '@/shared/ui/SectionHeading';
@@ -12,7 +12,19 @@ export default function ReviewsPage() {
     'Bình Luận Phim & Góc Điện Ảnh | Galaxy Cinema',
     'Review phim chiếu rạp, phân tích điện ảnh và tin tức mới nhất tại Galaxy Cinema.',
   );
-  const [category, setCategory] = useState<'all' | 'reviews' | 'blogs'>('all');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const initialTab: 'all' | 'reviews' | 'blogs' =
+    tabParam === 'reviews' || tabParam === 'blogs' ? tabParam : 'all';
+  const [category, setCategory] = useState<'all' | 'reviews' | 'blogs'>(initialTab);
+
+  useEffect(() => {
+    if (tabParam === 'reviews' || tabParam === 'blogs') {
+      setCategory(tabParam);
+    } else if (!tabParam) {
+      setCategory('all');
+    }
+  }, [tabParam]);
   const {
     data: items = [],
     isLoading,
@@ -26,7 +38,12 @@ export default function ReviewsPage() {
           <SectionHeading title="BÌNH LUẬN PHIM" />
           <select
             value={category}
-            onChange={(e) => setCategory(e.target.value as typeof category)}
+            onChange={(e) => {
+              const next = e.target.value as 'all' | 'reviews' | 'blogs';
+              setCategory(next);
+              if (next === 'all') setSearchParams({});
+              else setSearchParams({ tab: next });
+            }}
             className="rounded border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium outline-none"
           >
             <option value="all">Tất Cả</option>

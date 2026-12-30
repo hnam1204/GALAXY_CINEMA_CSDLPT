@@ -1,13 +1,20 @@
-export type MemberTier = 'G-Star' | 'VIP' | 'X-Star';
+export type MemberTier = 'Star' | 'G-Star' | 'X-Star';
+export type UserGender = 'MALE' | 'FEMALE';
 
 export interface MemberUser {
   id: string;
   name: string;
   email: string;
   phone: string;
+  gender: UserGender | null;
+  birthDate: string | null;
   role: string;
   stars: number;
   tier: MemberTier;
+  annualSpend: number;
+  earnRate: number;
+  nextTierSpend: number | null;
+  starsExpiresAt: string;
 }
 
 export interface BookedTicket {
@@ -33,10 +40,12 @@ export interface StarsLedgerEntry {
   delta: number;
   type: 'EARN' | 'REDEEM' | 'REFUND';
   idempotencyKey: string;
+  expiresAt: string | null;
   createdAt: string;
 }
 
 export type AuthModalTab = 'login' | 'register' | 'forgot';
+export type PendingAuthAction = 'HOLD_AND_CONTINUE' | null;
 
 export interface LoginPayload {
   email: string;
@@ -47,10 +56,16 @@ export interface RegisterPayload {
   name: string;
   email: string;
   phone: string;
+  gender: UserGender;
+  birthDate: string;
   password: string;
+  confirmPassword: string;
+  acceptTerms: true;
 }
 
 export interface UpdateProfilePayload {
   name: string;
   phone: string;
+  gender?: UserGender | null;
+  birthDate?: string | null;
 }

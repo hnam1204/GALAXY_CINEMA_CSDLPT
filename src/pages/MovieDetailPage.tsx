@@ -50,7 +50,7 @@ export default function MovieDetailPage() {
 
   return (
     <div>
-      <div className="relative h-64 sm:h-80 md:h-[420px] w-full overflow-hidden bg-black">
+      <div className="relative h-64 w-full overflow-hidden bg-black sm:h-80 md:h-[460px] lg:h-[500px]">
         <img
           src={movie.imageLandscape || movie.imagePortrait}
           alt={movie.name}
@@ -62,9 +62,9 @@ export default function MovieDetailPage() {
             type="button"
             onClick={() => setTrailerMovie(movie)}
             aria-label="Xem trailer"
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/90 p-4 text-[#f58020] shadow-xl hover:scale-110 transition"
+            className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#F58020] shadow-xl transition hover:scale-110"
           >
-            <Play className="h-8 w-8 fill-[#f58020]" />
+            <Play className="h-7 w-7 translate-x-0.5 fill-[#F58020]" />
           </button>
         )}
       </div>
@@ -72,7 +72,7 @@ export default function MovieDetailPage() {
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-8 lg:grid-cols-12">
         <div className="lg:col-span-8">
           <div className="flex flex-col sm:flex-row gap-6">
-            <div className="w-44 sm:w-56 shrink-0 -mt-16 sm:-mt-24 relative z-10 overflow-hidden rounded-lg border-2 border-white shadow-xl aspect-[2/3] bg-neutral-100">
+            <div className="relative z-10 -mt-16 aspect-[2/3] w-[220px] shrink-0 overflow-hidden rounded-[4px] border-[1.6px] border-white bg-neutral-100 drop-shadow-2xl md:mt-0 md:w-[281px] md:-translate-y-16">
               <img
                 src={movie.imagePortrait}
                 alt={movie.name}
@@ -84,7 +84,7 @@ export default function MovieDetailPage() {
 
             <div className="flex-1 space-y-3">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl font-extrabold text-[#333333]">{movie.name}</h1>
+                <h1 className="text-[24px] font-bold text-[#333333] md:text-[28px]">{movie.name}</h1>
                 <AgeBadge age={movie.age} />
               </div>
 

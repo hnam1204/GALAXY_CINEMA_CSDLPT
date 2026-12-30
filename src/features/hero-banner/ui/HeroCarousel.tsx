@@ -12,11 +12,8 @@ export function HeroCarousel() {
   const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
-    if (paused) return;
-    if (slides.length === 0) return undefined;
-    const timer = setInterval(() => {
-      setIndex((prev) => (prev + 1) % slides.length);
-    }, 5000);
+    if (paused || slides.length === 0) return undefined;
+    const timer = setInterval(() => setIndex((prev) => (prev + 1) % slides.length), 5000);
     return () => clearInterval(timer);
   }, [slides.length, paused]);
 
@@ -31,14 +28,15 @@ export function HeroCarousel() {
     return ROUTES.showing;
   };
 
+  const prevSlide = slides.length > 1 ? slides[(index - 1 + slides.length) % slides.length] : null;
+  const nextSlide = slides.length > 1 ? slides[(index + 1) % slides.length] : null;
+
   return (
     <section
       className="relative w-full overflow-hidden bg-neutral-900"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      onTouchStart={(e) => {
-        touchStartX.current = e.touches[0].clientX;
-      }}
+      onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
       onTouchEnd={(e) => {
         if (touchStartX.current === null) return;
         const delta = e.changedTouches[0].clientX - touchStartX.current;
@@ -47,56 +45,73 @@ export function HeroCarousel() {
         touchStartX.current = null;
       }}
     >
-      <div className="relative mx-auto max-w-[1440px] aspect-[16/9] sm:aspect-[21/8] lg:aspect-[3/1] overflow-hidden">
-        <div
-          className="flex h-full transition-transform duration-500 ease-[cubic-bezier(0.25,0.8,0.25,1)] will-change-transform"
-          style={{ transform: `translate3d(-${index * 100}%, 0, 0)` }}
-        >
-          {slides.map((slide, idx) => (
-            <Link key={slide.id} to={getHref(slide.link)} className="h-full w-full shrink-0">
-              <img
-                src={slide.image || slide.imageLandscape}
-                alt={slide.name}
-                loading={idx === 0 ? 'eager' : 'lazy'}
-                decoding="async"
-                fetchPriority={idx === 0 ? 'high' : 'auto'}
-                className="h-full w-full object-cover"
-              />
-            </Link>
-          ))}
-        </div>
-
-        {slides.length > 0 && (
-          <>
-            <button
-              onClick={prev}
-              aria-label="Slide trước"
-              className="absolute left-3 top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/45 p-2 text-white transition-all duration-300 hover:bg-black/75 hover:scale-105"
-            >
-              <ChevronLeft className="h-5 w-5 md:h-6 md:w-6" />
-            </button>
-            <button
-              onClick={next}
-              aria-label="Slide sau"
-              className="absolute right-3 top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/45 p-2 text-white transition-all duration-300 hover:bg-black/75 hover:scale-105"
-            >
-              <ChevronRight className="h-5 w-5 md:h-6 md:w-6" />
-            </button>
-          </>
+      <div className="relative mx-auto flex w-full items-stretch justify-center overflow-hidden">
+        {prevSlide && (
+          <div className="pointer-events-none hidden flex-1 overflow-hidden opacity-45 min-[1200px]:block">
+            <img src={prevSlide.image || prevSlide.imageLandscape} alt="" aria-hidden="true" loading="lazy" className="h-full w-full object-cover object-right" />
+          </div>
         )}
 
-        <div className="absolute bottom-3 md:bottom-9 left-1/2 z-20 flex -translate-x-1/2 gap-2">
-          {slides.map((s, idx) => (
-            <button
-              key={s.id}
-              onClick={() => setIndex(idx)}
-              aria-label={`Chọn banner ${idx + 1}`}
-              className={`h-2 rounded-full transition-all duration-300 ${
-                idx === index ? 'w-6 bg-[#f58020]' : 'w-2 bg-white/60 hover:bg-white'
-              }`}
-            />
-          ))}
+        <div className="relative w-full shrink-0 aspect-[3/2] sm:aspect-[21/8] min-[1200px]:w-[1152px] min-[1200px]:aspect-[1360/450] overflow-hidden">
+          <div
+            className="flex h-full transition-transform duration-500 ease-[cubic-bezier(0.25,0.8,0.25,1)] will-change-transform"
+            style={{ transform: `translate3d(-${index * 100}%, 0, 0)` }}
+          >
+            {slides.map((slide, idx) => (
+              <Link key={slide.id} to={getHref(slide.link)} className="h-full w-full shrink-0">
+                <img
+                  src={slide.image || slide.imageLandscape}
+                  alt={slide.name}
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  decoding="async"
+                  fetchPriority={idx === 0 ? 'high' : 'auto'}
+                  className="h-full w-full object-cover"
+                />
+              </Link>
+            ))}
+          </div>
+
+          {slides.length > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={prev}
+                aria-label="Slide trước"
+                className="absolute left-3 top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/45 p-2 text-white transition-all duration-300 hover:scale-105 hover:bg-black/75"
+              >
+                <ChevronLeft className="h-5 w-5 md:h-6 md:w-6" />
+              </button>
+              <button
+                type="button"
+                onClick={next}
+                aria-label="Slide sau"
+                className="absolute right-3 top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/45 p-2 text-white transition-all duration-300 hover:scale-105 hover:bg-black/75"
+              >
+                <ChevronRight className="h-5 w-5 md:h-6 md:w-6" />
+              </button>
+            </>
+          )}
+
+          <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 gap-2 min-[1200px]:bottom-10">
+            {slides.map((s, idx) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setIndex(idx)}
+                aria-label={`Chọn banner ${idx + 1}`}
+                className={`h-2 rounded-full transition-all duration-300 ${
+                  idx === index ? 'w-6 bg-[#F58020]' : 'w-2 bg-white/60 hover:bg-white'
+                }`}
+              />
+            ))}
+          </div>
         </div>
+
+        {nextSlide && (
+          <div className="pointer-events-none hidden flex-1 overflow-hidden opacity-45 min-[1200px]:block">
+            <img src={nextSlide.image || nextSlide.imageLandscape} alt="" aria-hidden="true" loading="lazy" className="h-full w-full object-cover object-left" />
+          </div>
+        )}
       </div>
     </section>
   );

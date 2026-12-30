@@ -9,4 +9,6 @@ export {
   usePromotionBySlug,
   usePromotions,
 } from './model/useEditorialData';
+export { U22_OFFERS, U22_RULES } from './model/u22Data';
+export { FAQ_CATEGORIES, FAQ_ITEMS, POLICY_SECTIONS, type FaqCategoryId } from './model/faqData';
 export type { Article, ArticleCategory, Promotion } from './model/editorial.types';

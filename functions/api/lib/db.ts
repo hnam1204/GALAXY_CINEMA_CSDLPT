@@ -1,15 +1,23 @@
 import type { Context } from 'hono';
+import type { MemberTier } from './loyaltyPolicy';
 
-export type MemberTier = 'G-Star' | 'VIP' | 'X-Star';
+export type { MemberTier } from './loyaltyPolicy';
+export type UserGender = 'MALE' | 'FEMALE';
 
 export interface AuthUser {
   id: string;
   email: string;
   name: string;
   phone: string;
+  gender: UserGender | null;
+  birthDate: string | null;
   role: string;
   tier: MemberTier;
   stars: number;
+  annualSpend: number;
+  earnRate: number;
+  nextTierSpend: number | null;
+  starsExpiresAt: string;
 }
 
 export interface AppEnv {

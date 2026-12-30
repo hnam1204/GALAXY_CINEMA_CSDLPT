@@ -138,3 +138,21 @@ export function parseVndAmount(text: string): number {
   const digits = text.replace(/[^\d]/g, '');
   return Number.parseInt(digits, 10) || 0;
 }
+
+export async function fillRegisterForm(
+  page: Page,
+  input: { name: string; phone: string; email: string; password?: string },
+): Promise<void> {
+  const password = input.password ?? 'Password123';
+  await page.getByPlaceholder('Nguyễn Văn A').fill(input.name);
+  await page.getByPlaceholder('Nhập Email').fill(input.email);
+  await page.getByPlaceholder('0901234567').fill(input.phone);
+  await page.locator('input[name="registerGender"][value="MALE"]').check();
+  await page.locator('select[aria-label="Ngày sinh"]').selectOption('15');
+  await page.locator('select[aria-label="Tháng sinh"]').selectOption('06');
+  await page.locator('select[aria-label="Năm sinh"]').selectOption('1998');
+  await page.getByPlaceholder('Tối thiểu 6 ký tự').fill(password);
+  await page.getByPlaceholder('Nhập lại mật khẩu').fill(password);
+  await page.getByLabel(/Tôi đồng ý với Điều khoản dịch vụ/).check();
+  await page.getByRole('button', { name: 'Hoàn Tất Đăng Ký' }).click();
+}

@@ -1,18 +1,40 @@
 import { create } from 'zustand';
-import type { AuthModalTab } from './auth.types';
+import type { AuthModalTab, PendingAuthAction } from './auth.types';
+
+interface OpenAuthOptions {
+  pendingAction?: PendingAuthAction;
+  notice?: string;
+}
 
 interface AuthUiState {
   isAuthModalOpen: boolean;
   authModalTab: AuthModalTab;
-  openAuthModal: (tab?: AuthModalTab) => void;
-  closeAuthModal: () => void;
+  pendingAction: PendingAuthAction;
+  authModalNotice: string;
+  openAuthModal: (tab?: AuthModalTab, options?: OpenAuthOptions) => void;
+  closeAuthModal: (preservePending?: boolean) => void;
   setAuthModalTab: (tab: AuthModalTab) => void;
+  clearPendingAction: () => void;
 }
 
 export const useAuthStore = create<AuthUiState>((set) => ({
   isAuthModalOpen: false,
   authModalTab: 'login',
-  openAuthModal: (tab = 'login') => set({ isAuthModalOpen: true, authModalTab: tab }),
-  closeAuthModal: () => set({ isAuthModalOpen: false }),
+  pendingAction: null,
+  authModalNotice: '',
+  openAuthModal: (tab = 'login', options) =>
+    set({
+      isAuthModalOpen: true,
+      authModalTab: tab,
+      pendingAction: options?.pendingAction ?? null,
+      authModalNotice: options?.notice ?? '',
+    }),
+  closeAuthModal: (preservePending = false) =>
+    set((state) => ({
+      isAuthModalOpen: false,
+      authModalNotice: '',
+      pendingAction: preservePending ? state.pendingAction : null,
+    })),
   setAuthModalTab: (authModalTab) => set({ authModalTab }),
+  clearPendingAction: () => set({ pendingAction: null }),
 }));

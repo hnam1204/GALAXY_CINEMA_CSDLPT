@@ -28,12 +28,12 @@ export default function BookingPage() {
           </button>
         </div>
       )}
-      <div className="mx-auto mt-6 grid max-w-6xl grid-cols-1 gap-6 px-4 lg:grid-cols-12">
-        <div className="lg:col-span-8">
+      <div className="mx-auto mt-6 flex max-w-6xl flex-col gap-6 px-4 lg:flex-row lg:items-start">
+        <div className="min-w-0 flex-1">
           {flow.step === 1 && <Step1SelectShowtime />}{flow.step === 2 && <Step2SeatMap />}
           {flow.step === 3 && <Step3Combos />}{flow.step === 4 && <Step4Checkout />}{flow.step === 5 && <Step5Confirm />}
         </div>
-        <div className="lg:col-span-4">
+        <div className="w-full shrink-0 lg:w-[400px]">
           <TicketSummarySidebar onNext={flow.actions.handleNext} onBack={flow.actions.handleBack} canProceed={flow.canProceed} nextLabel={nextLabel} />
         </div>
       </div>

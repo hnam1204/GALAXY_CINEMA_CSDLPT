@@ -46,7 +46,9 @@ export function TicketSummarySidebar({
   const grandTotal = serverTotalAmount ?? Math.max(0, seatTotal + comboTotal - voucherDiscount - starsDiscount);
 
   return (
-    <aside className="space-y-4 rounded-md border-t-4 border-[#f58020] bg-white p-5 shadow-md">
+    <aside className="overflow-hidden rounded-lg bg-white shadow-md">
+      <div className="h-[6px] w-full bg-[#F58020]" aria-hidden="true" />
+      <div className="space-y-4 p-4">
       {movie ? (
         <div className="flex gap-3.5">
           <img
@@ -67,7 +69,7 @@ export function TicketSummarySidebar({
       ) : (
         <p className="text-sm text-neutral-500">Chưa chọn phim.</p>
       )}
-      <div className="space-y-1.5 border-t border-dashed border-neutral-300 pt-3 text-xs">
+      <div className="space-y-1.5 border-t border-dashed border-[#999999] pt-3 text-xs">
         <p className="font-bold text-[#333333]">{cinema?.name || 'Chưa chọn rạp'}</p>
         <p className="text-neutral-600">
           Suất: <strong className="text-[#333333]">{time || '--:--'}</strong> -{' '}
@@ -75,7 +77,7 @@ export function TicketSummarySidebar({
         </p>
       </div>
       {selectedSeats.length > 0 && (
-        <div className="flex justify-between gap-2 border-t border-dashed border-neutral-300 pt-3 text-xs">
+        <div className="flex justify-between gap-2 border-t border-dashed border-[#999999] pt-3 text-xs">
           <div>
             <p className="font-semibold text-[#333333]">{selectedSeats.length}x Ghế</p>
             <p className="text-neutral-500">{selectedSeats.map((seat) => seat.id).join(', ')}</p>
@@ -84,7 +86,7 @@ export function TicketSummarySidebar({
         </div>
       )}
       {comboList.length > 0 && (
-        <div className="space-y-1.5 border-t border-dashed border-neutral-300 pt-3 text-xs">
+        <div className="space-y-1.5 border-t border-dashed border-[#999999] pt-3 text-xs">
           {comboList.map((combo) => (
             <div key={combo.id} className="flex justify-between gap-2">
               <span>
@@ -96,7 +98,7 @@ export function TicketSummarySidebar({
         </div>
       )}
       {(voucherDiscount > 0 || starsDiscount > 0) && (
-        <div className="space-y-1 border-t border-dashed border-neutral-300 pt-3 text-xs font-semibold text-emerald-600">
+        <div className="space-y-1 border-t border-dashed border-[#999999] pt-3 text-xs font-semibold text-emerald-600">
           {voucherDiscount > 0 && (
             <div className="flex justify-between">
               <span>Voucher {formatCurrency(voucherDiscount)}</span>
@@ -111,16 +113,16 @@ export function TicketSummarySidebar({
           )}
         </div>
       )}
-      <div className="flex items-center justify-between border-t border-dashed border-neutral-300 pt-3">
+      <div className="flex items-center justify-between border-t border-dashed border-[#999999] pt-3">
         <span className="text-sm font-bold text-[#333333]">Tổng cộng</span>
-        <span className="text-lg font-extrabold text-[#f58020]">{formatCurrency(grandTotal)}</span>
+        <span className="text-lg font-extrabold text-[#F58020]">{formatCurrency(grandTotal)}</span>
       </div>
       {step < 5 && (
         <div className="flex items-center gap-3 pt-2">
           <button
             type="button"
             onClick={onBack}
-            className="w-1/2 rounded py-2.5 text-sm font-semibold text-[#f58020] hover:bg-orange-50"
+            className="w-1/2 rounded py-2.5 text-sm font-semibold text-[#F58020] hover:bg-orange-50"
           >
             Quay lại
           </button>
@@ -128,12 +130,13 @@ export function TicketSummarySidebar({
             type="button"
             disabled={!canProceed}
             onClick={onNext}
-            className="w-1/2 rounded bg-[#f58020] py-2.5 text-sm font-bold text-white hover:bg-[#df6d12] disabled:cursor-not-allowed disabled:bg-neutral-300"
+            className="w-1/2 rounded bg-[#F58020] py-2.5 text-sm font-bold text-white hover:bg-[#df6d12] disabled:cursor-not-allowed disabled:bg-neutral-300"
           >
             {nextLabel}
           </button>
         </div>
       )}
+      </div>
     </aside>
   );
 }

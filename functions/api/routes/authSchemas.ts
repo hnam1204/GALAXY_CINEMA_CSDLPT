@@ -1,10 +1,66 @@
 import { z } from 'zod';
+import { getVnNowDate } from '../lib/time';
 
-export const registerSchema = z.object({
+function normalizePhone(value: string): string {
+  return value.replace(/\s+/g, '').trim();
+}
+
+function isValidBirthDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const todayVn = getVnNowDate();
+  const currentYear = Number(todayVn.slice(0, 4));
+  if (year < 1920 || year > currentYear || month < 1 || month > 12 || day < 1 || day > 31) {
+    return false;
+  }
+  const check = new Date(Date.UTC(year, month - 1, day));
+  const realDate =
+    check.getUTCFullYear() === year &&
+    check.getUTCMonth() + 1 === month &&
+    check.getUTCDate() === day;
+  return realDate && value <= todayVn;
+}
+
+export const phoneSchema = z
+  .string()
+  .transform(normalizePhone)
+  .refine((val) => /^0\d{9}$/.test(val), 'Số điện thoại phải gồm 10 chữ số bắt đầu bằng 0');
+
+export const genderSchema = z.enum(['MALE', 'FEMALE'], {
+  message: 'Vui lòng chọn giới tính',
+});
+
+export const birthDateSchema = z
+  .string()
+  .trim()
+  .refine(isValidBirthDate, 'Ngày sinh không hợp lệ hoặc vượt quá ngày hiện tại');
+
+export const registerSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Họ và tên phải có ít nhất 2 ký tự').max(80),
+    email: z.string().trim().email('Email không hợp lệ').toLowerCase(),
+    phone: phoneSchema,
+    gender: genderSchema,
+    birthDate: birthDateSchema,
+    password: z.string().min(6, 'Mật khẩu phải có ít nhất 6 ký tự').max(128),
+    confirmPassword: z.string().min(1, 'Vui lòng nhập lại mật khẩu').max(128),
+    acceptTerms: z.literal(true, {
+      message: 'Vui lòng đồng ý Điều khoản dịch vụ và Chính sách bảo mật',
+    }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Mật khẩu xác nhận không khớp',
+    path: ['confirmPassword'],
+  });
+
+export const updateProfileSchema = z.object({
   name: z.string().trim().min(2, 'Họ và tên phải có ít nhất 2 ký tự').max(80),
-  email: z.string().trim().email('Email không hợp lệ').toLowerCase(),
-  phone: z.string().trim().min(8, 'Số điện thoại không hợp lệ').max(20),
-  password: z.string().min(6, 'Mật khẩu phải có ít nhất 6 ký tự').max(128),
+  phone: phoneSchema,
+  gender: genderSchema.nullable().optional(),
+  birthDate: birthDateSchema.nullable().optional(),
 });
 
 export const loginSchema = z.object({

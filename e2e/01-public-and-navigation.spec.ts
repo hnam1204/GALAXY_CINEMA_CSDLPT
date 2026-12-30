@@ -1,9 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { attachErrorGuards } from './helpers/testUtils';
 
-test('01 - Public pages, media integrity, lite YouTube trailer & 404', async ({ page }) => {
+test('01 - Public pages, Header dropdowns, Premium Hall, Search 0-shift, Active state & 404', async ({
+  page,
+}) => {
   const errors = attachErrorGuards(page);
 
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   const main = page.locator('main');
   await expect(main.getByRole('heading', { name: 'PHIM', exact: true })).toBeVisible();
@@ -17,22 +20,57 @@ test('01 - Public pages, media integrity, lite YouTube trailer & 404', async ({ 
       .filter((img) => {
         const rect = img.getBoundingClientRect();
         const inViewport =
-          rect.width > 0 &&
-          rect.height > 0 &&
-          rect.top < window.innerHeight &&
-          rect.bottom > 0 &&
-          rect.left < window.innerWidth &&
-          rect.right > 0;
+          rect.width > 0 && rect.height > 0 &&
+          rect.top < window.innerHeight && rect.bottom > 0 &&
+          rect.left < window.innerWidth && rect.right > 0;
         return inViewport && (!img.complete || img.naturalWidth === 0);
       })
       .map((img) => img.src);
   });
   expect(brokenImages, `Broken visible images: ${brokenImages.join(', ')}`).toEqual([]);
 
-  const firstMovieLink = page.locator('article h3 a').first();
-  await expect(firstMovieLink).toBeVisible();
-  await firstMovieLink.click();
-  await expect(page).toHaveURL(/\/dat-ve\/.+/);
+  // Test all 4 Header dropdowns across 1440x900, 1280x800, 1024x768
+  const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
+  for (const vp of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 1024, height: 768 }]) {
+    await page.setViewportSize(vp);
+    await nav.getByRole('link', { name: 'Phim', exact: true }).hover();
+    await expect(nav.getByRole('link', { name: 'Phim đang chiếu' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Phim sắp chiếu' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Phim IMAX' })).toBeVisible();
+
+    await nav.getByRole('link', { name: 'Góc Điện Ảnh', exact: true }).hover();
+    await expect(nav.getByRole('menuitem', { name: 'Blog Điện Ảnh' })).toBeVisible();
+
+    await nav.getByRole('link', { name: 'Sự Kiện', exact: true }).hover();
+    await expect(nav.getByRole('menuitem', { name: 'Ưu đãi' })).toBeVisible();
+
+    await nav.getByRole('link', { name: 'Rạp/Giá Vé', exact: true }).hover();
+    await expect(nav.getByRole('button', { name: /TP\. Hồ Chí Minh/ })).toBeVisible();
+  }
+
+  // At 1024x768: HeaderSearch opens with 0px shift on <nav> & closes on Escape
+  const navBoxBefore = await nav.boundingBox();
+  await page.locator('button[aria-label="Tìm kiếm"]').click();
+  const searchInput = page.getByPlaceholder('Tìm kiếm phim...');
+  await expect(searchInput).toBeVisible();
+  const navBoxAfter = await nav.boundingBox();
+  expect(Math.round(navBoxAfter!.x - navBoxBefore!.x)).toBe(0);
+
+  await page.keyboard.press('Escape');
+  await expect(searchInput).toHaveCount(0);
+
+  // Keyboard focus opens Góc Điện Ảnh dropdown
+  await nav.getByRole('link', { name: 'Góc Điện Ảnh', exact: true }).focus();
+  await expect(nav.getByRole('menuitem', { name: 'Bình Luận Phim' })).toBeVisible();
+
+  // Header Search -> unaccented query -> /dat-ve/david + Lite YouTube trailer
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator('button[aria-label="Tìm kiếm"]').click();
+  await page.getByPlaceholder('Tìm kiếm phim...').fill('cau be');
+  const resultLink = page.getByTestId('header-search-results').locator('a[href="/dat-ve/david"]');
+  await expect(resultLink).toBeVisible();
+  await resultLink.click();
+  await expect(page).toHaveURL(/\/dat-ve\/david/);
 
   await expect(page.locator('iframe[src*="youtube"]')).toHaveCount(0);
   const playBtn = page.locator('button[aria-label="Xem trailer"]');
@@ -43,10 +81,47 @@ test('01 - Public pages, media integrity, lite YouTube trailer & 404', async ({ 
     await expect(page.locator('iframe[src*="youtube"]')).toHaveCount(0);
   }
 
-  for (const route of ['/rap-gia-ve', '/khuyen-mai', '/binh-luan-phim']) {
-    await page.goto(route);
-    await expect(page.locator('main')).toBeVisible();
+  // Rạp Đặc Biệt -> /rap-gia-ve/premium-hall + Active state #F58020
+  await nav.getByRole('link', { name: 'Rạp Đặc Biệt', exact: true }).click();
+  await expect(page).toHaveURL(/\/rap-gia-ve\/premium-hall$/);
+  await expect(page.getByRole('heading', { name: 'RẠP ĐẶC BIỆT' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Rạp Đặc Biệt', exact: true })).toHaveCSS('color', 'rgb(245, 128, 32)');
+
+  // Active states on Sự Kiện (/khuyen-mai) & Góc Điện Ảnh (/binh-luan-phim)
+  await page.goto('/khuyen-mai');
+  await expect(nav.getByRole('link', { name: 'Sự Kiện', exact: true })).toHaveCSS('color', 'rgb(245, 128, 32)');
+
+  await page.goto('/binh-luan-phim?tab=blogs');
+  await expect(nav.getByRole('link', { name: 'Góc Điện Ảnh', exact: true })).toHaveCSS('color', 'rgb(245, 128, 32)');
+  await expect(page.locator('main select').first()).toHaveValue('blogs');
+
+  // Footer Tier 2 cinema -> /rap-gia-ve/:slug + Price tabs + Google Maps + Dropdown switch
+  const footerCinemaLink = page.locator('footer a[href^="/rap-gia-ve/"]').first();
+  const initialHref = (await footerCinemaLink.getAttribute('href')) || '';
+  await footerCinemaLink.click();
+  await expect(page).toHaveURL(new RegExp(`${initialHref.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+  await expect(page.locator('main h1')).toBeVisible();
+  await expect(page.locator('iframe[src*="maps.google.com"]')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Giá vé IMAX / Phòng đặc biệt' }).click();
+  await expect(page.getByText('IMAX 2D — Thứ 2, 4, 5')).toBeVisible();
+
+  const cinemaSelect = page.locator('select[aria-label="Chọn cụm rạp"]');
+  const secondOptionValue = await cinemaSelect.locator('option').nth(1).getAttribute('value');
+  if (secondOptionValue) {
+    await cinemaSelect.selectOption(secondOptionValue);
+    await expect(page).toHaveURL(new RegExp(`/rap-gia-ve/${secondOptionValue}$`));
   }
+
+  // /u22 & /hoi-dap & 404
+  await page.goto('/u22');
+  await expect(page.getByText('Từ 45.000 đ')).toBeVisible();
+
+  await page.goto('/hoi-dap');
+  await page.getByRole('button', { name: 'Thành viên & Stars' }).click();
+  const loyaltyQuestion = page.getByRole('button', { name: /Các hạng thành viên Star/ });
+  await loyaltyQuestion.click();
+  await expect(page.getByText(/tích 3%/)).toBeVisible();
 
   await page.goto('/khong-ton-tai');
   await expect(page.getByText('404')).toBeVisible();

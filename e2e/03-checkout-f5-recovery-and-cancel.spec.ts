@@ -1,7 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { attachErrorGuards, findBookableShowtime, parseVndAmount, setApiTestIp } from './helpers/testUtils';
+import {
+  attachErrorGuards,
+  fillRegisterForm,
+  findBookableShowtime,
+  parseVndAmount,
+  setApiTestIp,
+} from './helpers/testUtils';
 
-test('03 - Combo, disabled wallets, VietQR F5 recovery & cancel release', async ({ page }) => {
+test('03 - Combo, single bank transfer, VietQR F5 recovery & cancel release', async ({ page }) => {
   await setApiTestIp(page, '10.0.0.3');
   const errors = attachErrorGuards(page);
   const email = `e2e_user_${Date.now()}@galaxy.vn`;
@@ -11,12 +17,7 @@ test('03 - Combo, disabled wallets, VietQR F5 recovery & cancel release', async 
   await page.goto('/');
   await page.getByRole('button', { name: 'Đăng Nhập' }).click();
   await page.getByRole('button', { name: 'Đăng ký ngay' }).click();
-  await page.getByPlaceholder('Nguyễn Văn A').fill('E2E Checkout User');
-  await page.getByPlaceholder('0901234567').fill('0902223334');
-  await page.getByPlaceholder('Nhập Email').fill(email);
-  await page.getByPlaceholder('Tối thiểu 6 ký tự').fill('Password123');
-  await page.getByPlaceholder('Nhập lại mật khẩu').fill('Password123');
-  await page.getByRole('button', { name: 'Hoàn Tất Đăng Ký' }).click();
+  await fillRegisterForm(page, { name: 'E2E Checkout User', phone: '0902223334', email });
   await expect(page.getByText('20 ★')).toBeVisible();
 
   // QuickBooking to Step 2
@@ -49,7 +50,7 @@ test('03 - Combo, disabled wallets, VietQR F5 recovery & cancel release', async 
   await page.getByPlaceholder('Nhập mã giảm giá').fill('GALAXY20');
   await page.getByRole('button', { name: 'Áp dụng' }).click();
   await expect(page.getByText(/Áp dụng thành công mã GALAXY20/)).toBeVisible();
-  await page.getByLabel(/Dùng 20 Stars/).click();
+  await page.getByRole('button', { name: '20 Stars', exact: true }).click();
   await expect(page.getByText(/Stars giảm 20\.000 đ/)).toBeVisible();
 
   const totalBeforePay = parseVndAmount((await page.locator('aside .text-lg').textContent()) || '');

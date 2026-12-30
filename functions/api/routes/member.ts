@@ -1,15 +1,11 @@
 import type { Hono } from 'hono';
-import { z } from 'zod';
 import type { AppEnv } from '../lib/db';
 import { ApiError, success } from '../lib/response';
 import { requireAuth } from '../middleware/auth';
 import { getUserStarsHistory, getUserTickets } from '../repositories/memberRepository';
-import { updateUserProfile } from '../repositories/userRepository';
-
-const updateProfileSchema = z.object({
-  name: z.string().trim().min(2, 'Họ và tên phải có ít nhất 2 ký tự').max(80),
-  phone: z.string().trim().min(8, 'Số điện thoại không hợp lệ').max(20),
-});
+import { findUserByPhone, updateUserProfile } from '../repositories/userRepository';
+import { parseBody } from './authRouteShared';
+import { updateProfileSchema } from './authSchemas';
 
 export function registerMemberRoutes(app: Hono<AppEnv>) {
   app.get('/member/tickets', requireAuth, async (context) => {
@@ -29,17 +25,19 @@ export function registerMemberRoutes(app: Hono<AppEnv>) {
   app.patch('/member/profile', requireAuth, async (context) => {
     const user = context.get('user');
     if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập');
-    let raw: unknown;
+    const input = await parseBody(context.req.raw, updateProfileSchema);
+    const existingPhone = await findUserByPhone(context.env.DB, input.phone);
+    if (existingPhone && existingPhone.id !== user.id) {
+      throw new ApiError(409, 'PHONE_EXISTS', 'Số điện thoại đã được sử dụng bởi tài khoản khác');
+    }
     try {
-      raw = await context.req.json();
-    } catch {
-      throw new ApiError(400, 'INVALID_JSON', 'Dữ liệu JSON không hợp lệ');
+      const updated = await updateUserProfile(context.env.DB, user.id, input);
+      return success(context, updated);
+    } catch (error) {
+      if (error instanceof Error && /UNIQUE.*users\.phone|idx_users_phone_unique/i.test(error.message)) {
+        throw new ApiError(409, 'PHONE_EXISTS', 'Số điện thoại đã được sử dụng bởi tài khoản khác');
+      }
+      throw error;
     }
-    const parsed = updateProfileSchema.safeParse(raw);
-    if (!parsed.success) {
-      throw new ApiError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message || 'Dữ liệu không hợp lệ');
-    }
-    const updated = await updateUserProfile(context.env.DB, user.id, parsed.data);
-    return success(context, updated);
   });
 }
