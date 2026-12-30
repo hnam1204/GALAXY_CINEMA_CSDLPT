@@ -69,26 +69,17 @@ for (const cinema of cinemas) {
   }
 }
 
-const showtimeSlots = [
-  ['10:15', '2d', '2D Phụ Đề'],
-  ['13:30', '2d', '2D Phụ Đề'],
-  ['16:45', 'imax', 'IMAX'],
-  ['19:30', 'dolby', 'DOLBY VISION + ATMOS 2D Phụ Đề'],
-  ['22:00', '2d', '2D Phụ Đề'],
-];
+const blockStarts = [10 * 60 + 5, 13 * 60 + 35, 17 * 60 + 5, 20 * 60 + 35];
 for (let day = 0; day < 7; day += 1) {
   const showDate = isoDate(addDays(seedDate, day));
   for (const cinema of cinemas) {
     const roomIds = cinema.id.endsWith('sala') || cinema.id.endsWith('ha-long')
       ? [`${cinema.id}-2d`, `${cinema.id}-imax`, `${cinema.id}-dolby`]
       : [`${cinema.id}-2d`, `${cinema.id}-imax`];
-    let sequenceOffset = 0;
-    for (const movie of showingMovies) {
-      const slots = showtimeSlots.slice(0, movie.isImax ? 5 : 4);
-      for (const [slotIndex] of slots.entries()) {
-        const sequence = sequenceOffset + slotIndex;
-        const roomId = roomIds[sequence % roomIds.length];
-        const minutes = 8 * 60 + Math.floor(sequence / roomIds.length) * 30;
+    for (const [blockIndex, blockStart] of blockStarts.entries()) {
+      for (const [movieIndex, movie] of showingMovies.entries()) {
+        const roomId = roomIds[(movieIndex + blockIndex) % roomIds.length];
+        const minutes = blockStart + Math.floor(movieIndex / roomIds.length) * 15;
         const hour = Math.floor(minutes / 60).toString().padStart(2, '0');
         const minute = (minutes % 60).toString().padStart(2, '0');
         const time = `${hour}:${minute}`;
@@ -101,7 +92,6 @@ for (let day = 0; day < 7; day += 1) {
         const basePrice = format === 'IMAX' ? 145000 : format.includes('DOLBY') ? 125000 : 95000;
         lines.push(`INSERT OR IGNORE INTO showtimes (id, movie_id, cinema_id, room_id, show_date, show_time, format, base_price, vip_price, sweetbox_price, status) VALUES (${sql(showtimeId)}, ${sql(movie.id)}, ${sql(cinema.id)}, ${sql(roomId)}, ${sql(showDate)}, ${sql(time)}, ${sql(format)}, ${basePrice}, ${basePrice + 20000}, ${basePrice + 35000}, 'OPEN');`);
       }
-      sequenceOffset += slots.length;
     }
   }
 }

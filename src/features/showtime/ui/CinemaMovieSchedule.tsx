@@ -20,7 +20,12 @@ export function CinemaMovieSchedule({
   onDateChange,
 }: CinemaMovieScheduleProps) {
   const { data: showtimes = [] } = useShowtimes({ cinemaId: cinema.id, date: selectedDate });
-  const times = [...new Set(showtimes.map((showtime) => showtime.time))];
+  const movieSchedules = movies
+    .map((movie) => ({
+      movie,
+      slots: showtimes.filter((item) => item.movieSlug === movie.slug && item.isBookable),
+    }))
+    .filter((entry) => entry.slots.length > 0);
   return (
     <section>
       <h2 className="mb-4 text-base font-extrabold text-[#333333]">PHIM TẠI {cinema.name}</h2>
@@ -36,42 +41,48 @@ export function CinemaMovieSchedule({
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        {movies.map((movie) => (
-          <div key={movie.id} className="flex gap-4 rounded-lg border border-neutral-200 p-3.5">
-            <img
-              src={movie.imagePortrait}
-              alt={movie.name}
-              loading="lazy"
-              decoding="async"
-              className="h-36 w-24 shrink-0 rounded object-cover"
-            />
-            <div className="flex-1 space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <Link
-                  to={`${ROUTES.movieDetail}/${movie.slug}`}
-                  className="text-sm font-bold text-[#333333] hover:text-[#034ea2]"
-                >
-                  {movie.name}
-                </Link>
-                <AgeBadge age={movie.age} />
-              </div>
-              <p className="text-xs text-neutral-500">2D Phụ Đề</p>
-              <div className="flex flex-wrap gap-2 pt-1">
-                {times.map((time) => (
+      {movieSchedules.length === 0 ? (
+        <p className="py-8 text-center text-sm text-neutral-500">
+          Chưa có suất chiếu mở bán tại rạp này trong ngày đã chọn.
+        </p>
+      ) : (
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          {movieSchedules.map(({ movie, slots }) => (
+            <div key={movie.id} className="flex gap-4 rounded-lg border border-neutral-200 p-3.5">
+              <img
+                src={movie.imagePortrait}
+                alt={movie.name}
+                loading="lazy"
+                decoding="async"
+                className="h-36 w-24 shrink-0 rounded object-cover"
+              />
+              <div className="flex-1 space-y-2">
+                <div className="flex items-start justify-between gap-2">
                   <Link
-                    key={time}
-                    to={`${ROUTES.booking}?movie=${movie.slug}&cinema=${cinema.id}&time=${time}&date=${selectedDate}&step=2`}
-                    className="rounded border border-neutral-300 px-2.5 py-1 text-xs font-semibold transition hover:border-[#f58020] hover:bg-[#f58020] hover:text-white"
+                    to={`${ROUTES.movieDetail}/${movie.slug}`}
+                    className="text-sm font-bold text-[#333333] hover:text-[#034ea2]"
                   >
-                    {time}
+                    {movie.name}
                   </Link>
-                ))}
+                  <AgeBadge age={movie.age} />
+                </div>
+                <p className="text-xs text-neutral-500">{slots[0]?.format || '2D Phụ Đề'}</p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {slots.map((showtime) => (
+                    <Link
+                      key={showtime.id}
+                      to={`${ROUTES.booking}?showtimeId=${showtime.id}&movie=${movie.slug}&cinema=${cinema.id}&time=${showtime.time}&date=${selectedDate}&step=2`}
+                      className="rounded border border-neutral-300 px-2.5 py-1 text-xs font-semibold transition hover:border-[#f58020] hover:bg-[#f58020] hover:text-white"
+                    >
+                      {showtime.time}
+                    </Link>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
