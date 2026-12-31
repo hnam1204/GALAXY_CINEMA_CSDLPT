@@ -38,6 +38,7 @@ export function Step5Confirm() {
     <div className="space-y-5 rounded-md border border-neutral-100 bg-white p-8 text-center shadow-xs">
       <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-500" />
       <div className="space-y-1">
+        <p className="text-xs font-bold uppercase tracking-wider text-[#034EA2]">Nhận vé của bạn</p>
         <h2 className="text-xl font-extrabold text-[#333333]">Thanh Toán &amp; Đặt Vé Thành Công!</h2>
         <p className="text-sm text-neutral-500">
           Mã vé điện tử của bạn là <strong className="text-[#034ea2]">{bookingCode}</strong>

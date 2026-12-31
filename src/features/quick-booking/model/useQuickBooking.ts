@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMoviesByTab } from '@/features/movie-catalog';
 import { useCinemaGroups, useShowtimes } from '@/features/showtime';
 import { getUpcomingVnDates } from '@/shared/lib/dateVn';
+import { formatDistanceKm, getCinemaDistanceKm, sortCinemasByDistance } from '@/shared/lib/geo';
+import { useLocationStore } from '@/shared/model/useLocationStore';
 import { ROUTES } from '@/shared/config/constants';
 
 export function useQuickBooking() {
@@ -14,6 +16,13 @@ export function useQuickBooking() {
 
   const { data: movies = [] } = useMoviesByTab('showing');
   const { data: cinemaGroups = [] } = useCinemaGroups();
+  const coords = useLocationStore((s) => s.coords);
+  const initEdgeLocation = useLocationStore((s) => s.initEdgeLocation);
+
+  useEffect(() => {
+    void initEdgeLocation();
+  }, [initEdgeLocation]);
+
   const { data: movieShowtimes = [], isLoading: isShowtimesLoading } = useShowtimes({
     movieSlug: movieSlug || undefined,
   });
@@ -27,8 +36,15 @@ export function useQuickBooking() {
     const allCinemas = cinemaGroups.flatMap((group) => group.cinemas);
     if (!movieSlug) return [];
     const availableIds = new Set(bookableShowtimes.map((st) => st.cinemaId));
-    return allCinemas.filter((c) => availableIds.has(c.id));
-  }, [cinemaGroups, movieSlug, bookableShowtimes]);
+    const sorted = sortCinemasByDistance(
+      allCinemas.filter((c) => availableIds.has(c.id)),
+      coords,
+    );
+    return sorted.map((c) => {
+      const dist = getCinemaDistanceKm(c, coords);
+      return { ...c, label: dist !== null ? `${c.name} (~${formatDistanceKm(dist)})` : c.name };
+    });
+  }, [cinemaGroups, movieSlug, bookableShowtimes, coords]);
 
   const dates = useMemo(() => {
     if (!cinemaId) return [];
@@ -65,6 +81,7 @@ export function useQuickBooking() {
   };
 
   const selectedShowtime = times.find((item) => item.value === time);
+  const selectedCinema = cinemas.find((c) => c.id === cinemaId);
   const canSubmit = Boolean(movieSlug && cinemaId && date && selectedShowtime);
 
   const submit = () => {
@@ -72,7 +89,7 @@ export function useQuickBooking() {
     const search = new URLSearchParams({
       showtimeId: selectedShowtime.showtimeId,
       movie: movieSlug,
-      cinema: cinemaId,
+      cinema: selectedCinema?.slug || cinemaId,
       date,
       time,
       step: '2',

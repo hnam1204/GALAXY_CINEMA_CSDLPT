@@ -16,7 +16,7 @@ export function Step4Checkout() {
   const {
     showtimeId, selectedSeats, combos, paymentMethod, setPaymentMethod, voucherCode, voucherDiscount,
     starsDiscount, usedStars, setVoucher, setStarsRedemption, pendingBooking, setPaidQrToken,
-    setStep, setPendingBooking, setServerTotalAmount,
+    setStep, setPendingBooking, setServerTotalAmount, clearCartForReselect,
   } = useBookingStore();
   const quoteMutation = useBookingQuoteMutation();
   const cancelMutation = useCancelBookingMutation();
@@ -76,7 +76,7 @@ export function Step4Checkout() {
     cancelInFlightRef.current = true;
     try {
       await cancelMutation.mutateAsync(pendingBooking.bookingCode);
-      setPendingBooking(null);
+      clearCartForReselect();
       setStep(2);
       navigate('/booking', { replace: true });
       useFeedbackStore.getState().pushToast({ tone: 'info', message: 'Đã hủy đơn chờ thanh toán, bạn có thể chọn lại ghế.' });

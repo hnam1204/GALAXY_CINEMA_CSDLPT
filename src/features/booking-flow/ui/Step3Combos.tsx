@@ -9,7 +9,7 @@ export function Step3Combos() {
 
   return (
     <div className="rounded-md bg-white p-5 shadow-xs border border-neutral-100 space-y-4">
-      <h3 className="text-base font-bold text-[#333333]">Chọn Combo Bắp Nước</h3>
+      <h3 className="text-base font-bold text-[#333333]">Chọn bắp nước &amp; Combo</h3>
       <div className="divide-y divide-neutral-100">
         {comboCatalog.map((item) => {
           const qty = combos[item.id] || 0;

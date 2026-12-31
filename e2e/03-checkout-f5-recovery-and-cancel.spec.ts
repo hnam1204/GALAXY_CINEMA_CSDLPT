@@ -36,7 +36,7 @@ test('03 - Combo, single bank transfer, VietQR F5 recovery & cancel release', as
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
 
   // Step 3: Add 1 combo
-  await expect(page.getByText('Chọn Combo Bắp Nước')).toBeVisible();
+  await expect(page.getByText('Chọn bắp nước & Combo')).toBeVisible();
   await page.locator('button[aria-label="Tăng"]').first().click();
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
 
@@ -68,11 +68,16 @@ test('03 - Combo, single bank transfer, VietQR F5 recovery & cancel release', as
   await expect(qrImg).toHaveAttribute('src', /qr\.sepay\.vn/);
   await expect(page.getByText(bookingCode).first()).toBeVisible();
 
-  // F5 Reload recovery check
+  // F5 Reload recovery check: full OrderSummary (seats, combo, voucher, stars, total) must survive F5
   await page.reload();
   await expect(page).toHaveURL(new RegExp(`code=${bookingCode}`));
   await expect(page.locator('img[alt="VietQR SePay"]')).toBeVisible();
   await expect(page.getByText('Thời gian giữ ghế')).toBeVisible();
+  await expect(page.locator('aside')).toContainText('B1, B2');
+  await expect(page.locator('aside')).toContainText('1x ');
+  await expect(page.locator('aside')).toContainText('Voucher 20.000 đ');
+  await expect(page.locator('aside')).toContainText('Stars 20.000 đ');
+  expect(parseVndAmount((await page.locator('aside .text-lg').textContent()) || '')).toBe(totalBeforePay);
 
   // Cancel booking & verify B1, B2 are immediately free again
   let cancelRequests = 0;
@@ -100,9 +105,17 @@ test('03 - Combo, single bank transfer, VietQR F5 recovery & cancel release', as
   await expect(page.getByText('Màn hình')).toBeVisible();
   await expect(page.getByTestId('feedback-toast').first()).toContainText(/Đã hủy đơn chờ thanh toán/);
   expect(cancelRequests).toBe(1);
+  // Cart & total must reset cleanly to 0 đ after cancel
+  await expect(page.getByText('Đã chọn: 0/8')).toBeVisible();
+  expect(parseVndAmount((await page.locator('aside .text-lg').textContent()) || '')).toBe(0);
   const seatRowsAfter = page.locator('div[class*="min-w-[480px]"] > div');
   await expect(seatRowsAfter.nth(1).locator('button').nth(0)).toBeEnabled();
   await expect(seatRowsAfter.nth(1).locator('button').nth(1)).toBeEnabled();
+
+  // Cancelled ticket in /tai-khoan shows "Đã nhả ghế" instead of blank "Ghế:"
+  await page.goto('/tai-khoan?tab=tickets');
+  await expect(page.getByText(bookingCode)).toBeVisible();
+  await expect(page.getByText('Đã nhả ghế').first()).toBeVisible();
 
   errors.assertClean();
 });

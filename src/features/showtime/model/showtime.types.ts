@@ -4,6 +4,8 @@ export interface Cinema {
   slug: string;
   address: string;
   region?: string;
+  lat?: number | null;
+  lng?: number | null;
 }
 
 export interface CinemaGroup {

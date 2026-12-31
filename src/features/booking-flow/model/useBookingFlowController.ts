@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore, useCurrentUser } from '@/features/auth';
-import { useShowtimes } from '@/features/showtime';
+import { useCinemaGroups, useShowtimes } from '@/features/showtime';
 import {
   useBookingDetail,
   useCancelBookingMutation,
@@ -15,13 +15,14 @@ import type { ActivePendingBooking } from './bookingFlowTypes';
 import { useBookingFlowSync } from './useBookingFlowSync';
 
 export function useBookingFlowController() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [flowError, setFlowError] = useState('');
   const [holdMessage, setHoldMessage] = useState('');
   const [activePending, setActivePending] = useState<ActivePendingBooking | null>(null);
 
   const store = useBookingStore();
+  const { data: cinemaGroups = [] } = useCinemaGroups();
   const holdMutation = useHoldSeatsMutation();
   const releaseMutation = useReleaseSeatsMutation();
   const createMutation = useCreateBookingMutation();
@@ -33,11 +34,16 @@ export function useBookingFlowController() {
 
   const showtimeIdParam = params.get('showtimeId') || '';
   const movieParam = params.get('movie') || '';
-  const cinemaParam = params.get('cinema') || '';
+  const rawCinemaParam = params.get('cinema') || '';
+  const matchedCinema = cinemaGroups
+    .flatMap((g) => g.cinemas)
+    .find((c) => c.slug === rawCinemaParam || c.id === rawCinemaParam);
+  const cinemaParam = matchedCinema?.id || rawCinemaParam;
   const dateParam = params.get('date') || '';
   const timeParam = params.get('time') || '';
   const codeParam = params.get('code') || '';
-  const requestedStep: 1 | 2 = params.get('step') === '2' ? 2 : 1;
+  const stepQuery = params.get('step') || '';
+  const requestedStep: 1 | 2 = stepQuery === '2' ? 2 : 1;
 
   const fallback = useShowtimes({
     movieSlug: !showtimeIdParam && movieParam ? movieParam : undefined,
@@ -61,6 +67,17 @@ export function useBookingFlowController() {
     setHold: store.setHold, setStep: store.setStep, setPendingBooking: store.setPendingBooking,
     setServerTotalAmount: store.setServerTotalAmount, setFlowError, setHoldMessage, setActivePending, openAuthModal, navigate,
   });
+
+  useEffect(() => {
+    if (codeParam || store.step >= 5) return;
+    const expected = String(store.step);
+    if (stepQuery === expected || (!stepQuery && store.step === 1)) return;
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('step', expected);
+      return next;
+    }, { replace: true });
+  }, [codeParam, stepQuery, store.step, setParams]);
 
   useEffect(() => {
     if (!user.data || pendingAction !== 'HOLD_AND_CONTINUE') return;

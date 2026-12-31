@@ -92,7 +92,16 @@ export function MemberTicketsTab() {
                 <p className="text-sm font-bold text-[#333333]">{ticket.movieName}</p>
                 <p className="text-neutral-600">{ticket.cinemaName} · {ticket.format}</p>
                 <p className="text-neutral-600">Suất: <strong>{ticket.time}</strong> ({formatDateShort(ticket.date)})</p>
-                <p className="text-neutral-600">Ghế: <strong>{ticket.seats.join(', ')}</strong></p>
+                <p className="text-neutral-600">
+                  Ghế:{' '}
+                  <strong>
+                    {ticket.seats.length > 0
+                      ? ticket.seats.join(', ')
+                      : ['CANCELLED', 'EXPIRED', 'REFUNDED'].includes(ticket.status)
+                        ? 'Đã nhả ghế'
+                        : '—'}
+                  </strong>
+                </p>
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
                   <span className="font-bold text-[#f58020]">{formatCurrency(ticket.totalAmount)}</span>
                   <span className={`rounded border px-2 py-0.5 text-[11px] font-bold ${STATUS_BADGE[ticket.status] || 'bg-neutral-100 text-neutral-600'}`}>

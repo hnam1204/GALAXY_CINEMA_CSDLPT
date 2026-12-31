@@ -13,6 +13,7 @@ export {
   useShowtimeSeats,
 } from './model/useBookingQueries';
 export { BookingStepper } from './ui/BookingStepper';
+export { FarCinemaNotice } from './ui/FarCinemaNotice';
 export { TicketSummarySidebar } from './ui/TicketSummarySidebar';
 export { Step1SelectShowtime } from './ui/Step1SelectShowtime';
 export { Step2SeatMap } from './ui/Step2SeatMap';

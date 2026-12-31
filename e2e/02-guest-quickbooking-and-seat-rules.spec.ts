@@ -66,18 +66,80 @@ test('02 - Guest QuickBooking, orphan seat, sweetbox pair & auth gate preservati
   const totalText = await page.locator('aside .text-lg').textContent();
   expect(parseVndAmount(totalText || '')).toBe(expectedSweetboxK * 1000);
 
-  // 3. Guest clicking Tiếp tục opens AuthModal instead of going to Step 3
+  // 3. Guest clicking Tiếp tục opens AuthModal -> wrong password must NOT open SESSION_EXPIRED dialog
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
   await expect(page.getByText('Đăng Nhập Tài Khoản')).toBeVisible();
+  await page.locator('[role="dialog"] input[type="email"]').fill('nonexistent_guest@galaxy.vn');
+  await page.locator('[role="dialog"] input[type="password"]').fill('WrongPassword123');
+  await page.locator('[role="dialog"] button[type="submit"]').click();
+  await expect(page.locator('[role="dialog"] .text-red-600')).toContainText(/Email hoặc mật khẩu không chính xác/);
+  await expect(page.locator('[role="alertdialog"]')).toHaveCount(0);
 
   // 4. Switch to Register tab, complete 8-field registration -> auto-holds seats & enters Step 3
   await page.getByRole('button', { name: 'Đăng ký ngay' }).click();
   await fillRegisterForm(page, { name: 'E2E Guest User', phone: '0901234567', email });
 
   await expect(page.getByText('20 ★')).toBeVisible();
-  await expect(page.getByText('Chọn Combo Bắp Nước')).toBeVisible();
+  await expect(page.getByText('Chọn bắp nước & Combo')).toBeVisible();
+  await expect(page).toHaveURL(/step=3/);
   await expect(page.getByText('Thời gian giữ ghế')).toBeVisible();
   await expect(page.locator('aside').getByText(/I\d+, I\d+/)).toBeVisible();
+
+  // 5. BookingStepper typography (Nunito Sans), 5 new labels & done ticks
+  const stepper = page.getByRole('navigation', { name: 'Tiến trình đặt vé' });
+  const fontFamily = await stepper.evaluate((el) => getComputedStyle(el).fontFamily);
+  expect(fontFamily).toMatch(/Nunito Sans|sans-serif/i);
+  expect(fontFamily).not.toMatch(/Times New Roman|Georgia|(?<!sans-)serif/i);
+  for (const label of ['Chọn suất chiếu', 'Chọn ghế', 'Chọn bắp nước', 'Thanh toán', 'Nhận vé']) {
+    await expect(stepper).toContainText(label);
+  }
+  await expect(stepper.getByTestId('step-done-1')).toBeVisible();
+  await expect(stepper.getByTestId('step-done-2')).toBeVisible();
+
+  // 6. Zero auto-geolocation on load + On-Demand GPS ("Gần tôi nhất") + Far Cinema notice
+  const geoCtx = await page.context().browser()!.newContext({
+    baseURL: new URL(page.url()).origin,
+    geolocation: { latitude: 10.7769, longitude: 106.7009 },
+    permissions: ['geolocation'],
+  });
+  const geoPage = await geoCtx.newPage();
+  await geoPage.addInitScript(() => {
+    (window as unknown as { __geoCalls: number }).__geoCalls = 0;
+    const orig = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
+    navigator.geolocation.getCurrentPosition = (success, error, opts) => {
+      (window as unknown as { __geoCalls: number }).__geoCalls += 1;
+      return orig(success, error, opts);
+    };
+  });
+  await geoPage.goto('/rap-gia-ve/galaxy-aeon-ha-dong');
+  await expect(geoPage.getByRole('heading', { name: 'Galaxy Aeon Mall Hà Đông', exact: true })).toBeVisible();
+  expect(await geoPage.evaluate(() => (window as unknown as { __geoCalls: number }).__geoCalls)).toBe(0);
+
+  await geoPage.getByRole('button', { name: 'Gần tôi nhất' }).click();
+  await expect(geoPage).toHaveURL(/\/rap-gia-ve\/galaxy-nguyen-du$/);
+  await expect(geoPage.getByTestId('active-cinema-distance')).toContainText(/(m|km)$/);
+
+  // Far cinema warning (> 30 km) when selecting Hanoi cinema while in HCMC (SPA navigation keeps GPS coords)
+  await geoPage.locator('header a[href="/booking"]').first().click();
+  await expect(geoPage).toHaveURL(/\/booking$/);
+  await geoPage.getByRole('button', { name: 'Hà Nội', exact: true }).click();
+  await geoPage.locator('main button:has(img)').first().click();
+  await geoPage.locator('main button:not([disabled])').filter({ hasText: /^\d{2}:\d{2}$/ }).first().click();
+  await expect(geoPage.getByTestId('far-cinema-notice')).toContainText(/km/);
+  await geoCtx.close();
+
+  // 7. Denied geolocation shows gentle info toast without crashing
+  const denyCtx = await page.context().browser()!.newContext({ baseURL: new URL(page.url()).origin });
+  const denyPage = await denyCtx.newPage();
+  await denyPage.addInitScript(() => {
+    navigator.geolocation.getCurrentPosition = (_ok, err) => {
+      err?.({ code: 1, message: 'User denied', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError);
+    };
+  });
+  await denyPage.goto('/rap-gia-ve/galaxy-nguyen-du');
+  await denyPage.getByRole('button', { name: 'Gần tôi nhất' }).click();
+  await expect(denyPage.getByTestId('feedback-toast').first()).toContainText(/chưa cấp quyền vị trí/);
+  await denyCtx.close();
 
   errors.assertClean();
 });

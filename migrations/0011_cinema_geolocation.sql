@@ -1,0 +1,20 @@
+ALTER TABLE cinemas ADD COLUMN lat REAL;
+ALTER TABLE cinemas ADD COLUMN lng REAL;
+
+UPDATE cinemas SET lat = 10.7755, lng = 106.6976 WHERE id = 'glx-nguyen-du';
+UPDATE cinemas SET lat = 10.7745, lng = 106.7235 WHERE id = 'glx-sala';
+UPDATE cinemas SET lat = 10.7495, lng = 106.6256 WHERE id = 'glx-kinh-duong-vuong';
+UPDATE cinemas SET lat = 10.7999, lng = 106.6524 WHERE id = 'glx-tan-binh';
+UPDATE cinemas SET lat = 10.8318, lng = 106.6665 WHERE id = 'glx-quang-trung';
+UPDATE cinemas SET lat = 10.7351, lng = 106.7318 WHERE id = 'glx-huynh-tan-phat';
+UPDATE cinemas SET lat = 20.9896, lng = 105.7519 WHERE id = 'glx-aeon-ha-dong';
+UPDATE cinemas SET lat = 21.0457, lng = 105.8673 WHERE id = 'glx-mipec';
+UPDATE cinemas SET lat = 21.0258, lng = 105.8473 WHERE id = 'glx-trung-hoa';
+UPDATE cinemas SET lat = 20.9599, lng = 107.0425 WHERE id = 'glx-ha-long';
+UPDATE cinemas SET lat = 20.8449, lng = 106.6881 WHERE id = 'glx-hai-phong';
+UPDATE cinemas SET lat = 16.0544, lng = 108.2022 WHERE id = 'glx-da-nang';
+UPDATE cinemas SET lat = 18.6796, lng = 105.6813 WHERE id = 'glx-vinh';
+UPDATE cinemas SET lat = 12.6667, lng = 108.0378 WHERE id = 'glx-buon-ma-thuot';
+UPDATE cinemas SET lat = 10.2434, lng = 106.3756 WHERE id = 'glx-ben-tre';
+UPDATE cinemas SET lat = 9.1768, lng = 105.1524 WHERE id = 'glx-ca-mau';
+UPDATE cinemas SET lat = 10.3864, lng = 105.4352 WHERE id = 'glx-long-xuyen';

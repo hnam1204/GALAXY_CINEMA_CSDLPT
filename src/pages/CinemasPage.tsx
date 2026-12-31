@@ -12,6 +12,8 @@ import {
   useCinemaGroups,
 } from '@/features/showtime';
 import { ROUTES } from '@/shared/config/constants';
+import { sortCinemasByDistance, type GeoCoords } from '@/shared/lib/geo';
+import { useLocationStore } from '@/shared/model/useLocationStore';
 import { QueryEmptyState, QueryErrorState } from '@/shared/ui/QueryState';
 import { useDocumentMeta } from '@/shared/lib/useDocumentMeta';
 
@@ -38,6 +40,13 @@ export default function CinemasPage() {
   const { data: groups = [], isLoading, isError, refetch } = useCinemaGroups();
   const { data: movies = [] } = useMoviesByTab('showing');
   const { data: banners = [] } = useBanners();
+  const initEdgeLocation = useLocationStore((s) => s.initEdgeLocation);
+  const setPreferredCity = useLocationStore((s) => s.setPreferredCity);
+  const setPreferredCinemaId = useLocationStore((s) => s.setPreferredCinemaId);
+
+  useEffect(() => {
+    void initEdgeLocation();
+  }, [initEdgeLocation]);
 
   const allEntries = useMemo(
     () => groups.flatMap((group) => group.cinemas.map((cinema) => ({ region: group.region, cinema }))),
@@ -79,8 +88,21 @@ export default function CinemasPage() {
   }));
 
   const handleRegionChange = (nextRegion: string) => {
+    setPreferredCity(nextRegion);
     const first = groups.find((g) => g.region === nextRegion)?.cinemas[0];
-    if (first) navigate(`${ROUTES.cinemas}/${first.slug}`);
+    if (first) {
+      setPreferredCinemaId(first.id);
+      navigate(`${ROUTES.cinemas}/${first.slug}`);
+    }
+  };
+
+  const handleLocated = (nextCoords: GeoCoords) => {
+    const nearest = sortCinemasByDistance(allEntries.map((e) => e.cinema), nextCoords)[0];
+    if (nearest) {
+      setPreferredCinemaId(nearest.id);
+      if (nearest.region) setPreferredCity(nearest.region);
+      navigate(`${ROUTES.cinemas}/${nearest.slug}`);
+    }
   };
 
   return (
@@ -93,7 +115,12 @@ export default function CinemasPage() {
           groups={groups}
           activeCinema={activeCinema}
           onRegionChange={handleRegionChange}
-          onCinemaChange={(nextSlug) => navigate(`${ROUTES.cinemas}/${nextSlug}`)}
+          onCinemaChange={(nextSlug) => {
+            const picked = allEntries.find((e) => e.cinema.slug === nextSlug)?.cinema;
+            if (picked) setPreferredCinemaId(picked.id);
+            navigate(`${ROUTES.cinemas}/${nextSlug}`);
+          }}
+          onLocated={handleLocated}
         />
         <CinemaMovieSchedule
           cinema={activeCinema}

@@ -108,5 +108,10 @@ test('06 - Tablet (768x1024) & Mobile (390x844) touch layout, drawer scroll-lock
   await userBtn.tap();
   await expect(userBtn).toHaveAttribute('aria-expanded', 'false');
 
+  await page.goto('/booking');
+  await expect(page.getByText('Bước 1/5')).toBeVisible();
+  const bookingOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  expect(bookingOverflow).toBe(true);
+
   errors.assertClean();
 });

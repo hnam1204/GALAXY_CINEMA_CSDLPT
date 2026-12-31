@@ -58,6 +58,11 @@ export function Step4MemberPanel({
           <p className="text-[11px] text-neutral-500">
             Số dư khả dụng: <strong className="text-[#f58020]">{user.stars} Stars</strong> (1 Star = 1.000đ · Hạn dùng 31/12/{expiryYear})
           </p>
+          {maxStars < 20 && !pending && (
+            <p className="rounded border border-neutral-200 bg-neutral-50 px-3 py-2 text-[11px] text-neutral-600">
+              Cần tối thiểu 20 Stars để đổi giảm giá trực tiếp (1 Star = 1.000đ).
+            </p>
+          )}
           {maxStars >= 20 && !pending && (
             <div className="space-y-2 rounded border border-blue-100 bg-blue-50/40 p-3">
               <p className="font-semibold text-[#034ea2]">Đổi điểm Stars (20 – {maxStars} Stars / giao dịch)</p>

@@ -39,6 +39,9 @@ function handleGlobalApiError(error: unknown, queryClient: QueryClient) {
   }
 
   if (error.status === 401 || error.code === 'UNAUTHORIZED') {
+    if (error.code === 'INVALID_CREDENTIALS') return;
+    const hadSession = Boolean(queryClient.getQueryData(authKeys.me));
+    if (!hadSession) return;
     const path = window.location.pathname;
     const isProtected = path.startsWith('/booking') || path.startsWith('/tai-khoan') || path.startsWith('/admin');
     if (!isProtected) return;

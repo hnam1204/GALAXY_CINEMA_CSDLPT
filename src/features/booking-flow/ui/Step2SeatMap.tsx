@@ -122,7 +122,9 @@ export function Step2SeatMap() {
         <span className="text-[#f58020]">◼ Đang chọn</span>
         <span>□ Thường ({Math.round(seatMap.basePrice / 1000)}k)</span>
         <span className="text-[#034ea2]">□ VIP ({Math.round(seatMap.vipPrice / 1000)}k)</span>
-        <span className="text-pink-700">□ Sweetbox ({Math.round(seatMap.sweetboxPrice / 1000)}k)</span>
+        {seatMap.rows.includes('I') && (
+          <span className="text-pink-700">□ Sweetbox ({Math.round(seatMap.sweetboxPrice / 1000)}k)</span>
+        )}
       </div>
     </div>
   );

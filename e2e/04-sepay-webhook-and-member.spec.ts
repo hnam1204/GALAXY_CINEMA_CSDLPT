@@ -38,7 +38,7 @@ test('04 - Real SePay webhook -> auto Step 5 QR -> Member profile, tickets & sta
   await seatRows.nth(2).locator('button').nth(0).click();
   await seatRows.nth(2).locator('button').nth(1).click();
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
-  await expect(page.getByText('Chọn Combo Bắp Nước')).toBeVisible();
+  await expect(page.getByText('Chọn bắp nước & Combo')).toBeVisible();
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
 
   // 3. Apply GALAXY20 + 20 Stars -> create VietQR booking

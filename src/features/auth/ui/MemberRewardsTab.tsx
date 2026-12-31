@@ -22,6 +22,7 @@ export function MemberRewardsTab({ user }: { user: MemberUser }) {
   const redeemedVouchers = data?.redeemedVouchers ?? [];
   const progressTarget = user.nextTierSpend ?? 4_000_000;
   const progressPct = Math.min(100, Math.round((user.annualSpend / progressTarget) * 100));
+  const remainingSpend = user.nextTierSpend ? Math.max(0, user.nextTierSpend - user.annualSpend) : 0;
   const nextTierLabel =
     user.tier === 'Star' ? 'G-Star (2.000.000 đ)' : user.tier === 'G-Star' ? 'X-Star (4.000.000 đ)' : 'Hạng cao nhất X-Star';
 
@@ -42,16 +43,21 @@ export function MemberRewardsTab({ user }: { user: MemberUser }) {
         <div>
           <p className="text-neutral-500">Chi tiêu năm hiện tại</p>
           <p className="mt-1 text-base font-extrabold text-[#333333]">{formatCurrency(user.annualSpend)}</p>
-          <p className="text-neutral-600">Mốc kế tiếp: <strong>{nextTierLabel}</strong></p>
+          <p className="text-neutral-600">
+            {user.nextTierSpend ? (
+              <>Còn thiếu <strong>{formatCurrency(remainingSpend)}</strong> lên <strong>{nextTierLabel}</strong></>
+            ) : (
+              <strong>{nextTierLabel}</strong>
+            )}
+          </p>
         </div>
         <div className="sm:col-span-3 space-y-1">
           <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-200">
             <div className="h-full rounded-full bg-[#f58020] transition-[width]" style={{ width: `${progressPct}%` }} />
           </div>
           <div className="flex justify-between text-[11px] text-neutral-500">
-            <span>Star (0 đ · 3%)</span>
-            <span>G-Star (2.000.000 đ · 5%)</span>
-            <span>X-Star (4.000.000 đ · 7%)</span>
+            <span>{user.tier === 'G-Star' ? 'G-Star (2.000.000 đ · 5%)' : 'Star (0 đ · 3%)'}</span>
+            <span>{user.nextTierSpend ? `${progressPct}% đến ${nextTierLabel}` : 'X-Star (4.000.000 đ · 7%)'}</span>
           </div>
         </div>
       </div>

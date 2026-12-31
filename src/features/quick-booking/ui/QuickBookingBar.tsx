@@ -44,7 +44,7 @@ export function QuickBookingBar() {
             <option value="">Chọn Rạp</option>
             {qb.cinemas.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name}
+                {c.label}
               </option>
             ))}
           </select>

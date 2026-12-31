@@ -75,7 +75,16 @@ export function TicketDetailModal({ bookingCode, onClose }: TicketDetailModalPro
                 </p>
               )}
               <p>Suất chiếu: <strong>{data.time} · {formatDateShort(data.date)}</strong></p>
-              <p>Ghế đã đặt: <strong className="text-[#034EA2]">{data.seats.join(', ')}</strong></p>
+              <p>
+                Ghế đã đặt:{' '}
+                <strong className="text-[#034EA2]">
+                  {data.seats.length > 0
+                    ? data.seats.join(', ')
+                    : ['CANCELLED', 'EXPIRED', 'REFUNDED'].includes(data.status)
+                      ? 'Đã nhả ghế'
+                      : '—'}
+                </strong>
+              </p>
               <p className="flex items-center gap-1">
                 Soát vé:{' '}
                 {data.checkedInAt ? (

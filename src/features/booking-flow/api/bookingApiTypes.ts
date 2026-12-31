@@ -68,7 +68,13 @@ export interface BookingDetailResponse {
   time: string;
   format: string;
   seats: string[];
+  seatItems?: { id: string; seatType: string; price: number }[];
   combos: string[];
+  comboItems?: { comboId: string; name: string; quantity: number; unitPrice: number }[];
+  voucherCode?: string | null;
+  voucherDiscount?: number;
+  starsUsed?: number;
+  starsDiscount?: number;
   totalAmount: number;
   status: string;
   qrToken: string | null;

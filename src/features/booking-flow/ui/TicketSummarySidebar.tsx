@@ -30,6 +30,7 @@ export function TicketSummarySidebar({
     combos,
     voucherDiscount,
     starsDiscount,
+    pendingBooking,
     serverTotalAmount,
   } = useBookingStore();
   const { data: movies = [] } = useMoviesByTab('showing');
@@ -44,7 +45,10 @@ export function TicketSummarySidebar({
     .filter((combo) => (combos[combo.id] || 0) > 0)
     .map((combo) => ({ ...combo, qty: combos[combo.id] || 0 }));
   const comboTotal = comboList.reduce((sum, combo) => sum + combo.price * combo.qty, 0);
-  const grandTotal = serverTotalAmount ?? Math.max(0, seatTotal + comboTotal - voucherDiscount - starsDiscount);
+  const grandTotal =
+    selectedSeats.length === 0 && !pendingBooking
+      ? 0
+      : (serverTotalAmount ?? Math.max(0, seatTotal + comboTotal - voucherDiscount - starsDiscount));
 
   return (
     <aside className="overflow-hidden rounded-lg bg-white shadow-md">

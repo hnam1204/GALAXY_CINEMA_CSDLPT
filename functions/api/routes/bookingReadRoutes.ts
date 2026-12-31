@@ -33,13 +33,13 @@ export function registerBookingReadRoutes(app: Hono<AppEnv>) {
       id: string; booking_code: string; user_id: string | null; showtime_id: string; movie_slug: string;
       cinema_id: string; movie_name: string; movie_poster: string; cinema_name: string;
       cinema_address: string; room_name: string | null; show_date: string; show_time: string;
-      format: string; total_amount: number; discount_amount: number; stars_used: number;
-      voucher_code: string | null; payment_method: string; checked_in_at: string | null;
+      format: string; total_amount: number; voucher_discount: number; stars_discount: number;
+      stars_used: number; voucher_code: string | null; payment_method: string; checked_in_at: string | null;
       status: string; qr_token: string | null; expires_at: string | null; created_at: string;
     }>(context.env.DB, `SELECT b.id, b.booking_code, b.user_id, b.showtime_id, m.slug AS movie_slug,
       s.cinema_id, m.name AS movie_name, m.image_portrait AS movie_poster, c.name AS cinema_name,
       c.address AS cinema_address, r.name AS room_name, s.show_date, s.show_time, s.format,
-      b.total_amount, (b.voucher_discount + b.stars_discount) AS discount_amount, b.stars_used, b.voucher_code, b.payment_method, b.checked_in_at,
+      b.total_amount, b.voucher_discount, b.stars_discount, b.stars_used, b.voucher_code, b.payment_method, b.checked_in_at,
       b.status, b.qr_token, b.expires_at, b.created_at FROM bookings b
       INNER JOIN showtimes s ON s.id = b.showtime_id INNER JOIN movies m ON m.id = s.movie_id
       INNER JOIN cinemas c ON c.id = s.cinema_id LEFT JOIN rooms r ON r.id = s.room_id
@@ -49,20 +49,24 @@ export function registerBookingReadRoutes(app: Hono<AppEnv>) {
     if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập để tiếp tục');
     assertBookingAccess(row.user_id, user);
     const [seats, combos] = await Promise.all([
-      queryAll<{ seat_code: string; price: number }>(context.env.DB, 'SELECT seat_code, price FROM booking_seats WHERE booking_id = ?', row.id),
-      queryAll<{ name: string; quantity: number; unit_price: number }>(context.env.DB, `SELECT cb.name, bc.quantity, bc.unit_price FROM booking_combos bc
+      queryAll<{ seat_code: string; seat_type: string; price: number }>(context.env.DB, 'SELECT seat_code, seat_type, price FROM booking_seats WHERE booking_id = ?', row.id),
+      queryAll<{ combo_id: string; name: string; quantity: number; unit_price: number }>(context.env.DB, `SELECT bc.combo_id, cb.name, bc.quantity, bc.unit_price FROM booking_combos bc
         INNER JOIN combos cb ON cb.id = bc.combo_id WHERE bc.booking_id = ?`, row.id),
     ]);
     const activePending = row.status === 'PENDING' && isActiveExpiry(row.expires_at);
+    const seatTotal = seats.reduce((sum, s) => sum + s.price, 0);
+    const comboTotal = combos.reduce((sum, c) => sum + c.unit_price * c.quantity, 0);
     return success(context, {
       bookingCode: row.booking_code, showtimeId: row.showtime_id, movieSlug: row.movie_slug,
       cinemaId: row.cinema_id, movieName: row.movie_name, moviePoster: row.movie_poster,
       cinemaName: row.cinema_name, cinemaAddress: row.cinema_address || '', roomName: row.room_name || 'Phòng chiếu',
       date: row.show_date, time: row.show_time, format: row.format,
-      seats: seats.map((s) => s.seat_code), seatTotal: seats.reduce((sum, s) => sum + s.price, 0),
-      combos: combos.map((c) => `${c.quantity}x ${c.name}`),
-      comboTotal: combos.reduce((sum, c) => sum + c.unit_price * c.quantity, 0),
-      discountAmount: row.discount_amount ?? 0, starsUsed: row.stars_used ?? 0,
+      seats: seats.map((s) => s.seat_code), seatTotal, ticketSubtotal: seatTotal,
+      seatItems: seats.map((s) => ({ id: s.seat_code, seatType: s.seat_type, price: s.price })),
+      combos: combos.map((c) => `${c.quantity}x ${c.name}`), comboTotal, comboSubtotal: comboTotal,
+      comboItems: combos.map((c) => ({ comboId: c.combo_id, name: c.name, quantity: c.quantity, unitPrice: c.unit_price })),
+      voucherDiscount: row.voucher_discount ?? 0, starsDiscount: row.stars_discount ?? 0,
+      discountAmount: (row.voucher_discount ?? 0) + (row.stars_discount ?? 0), starsUsed: row.stars_used ?? 0,
       voucherCode: row.voucher_code, paymentMethod: row.payment_method, checkedInAt: row.checked_in_at,
       totalAmount: row.total_amount, status: row.status, qrToken: row.status === 'PAID' ? row.qr_token : null,
       expiresAt: row.expires_at, payment: activePending ? paymentDetails(context.env, row.booking_code, row.total_amount) : null,

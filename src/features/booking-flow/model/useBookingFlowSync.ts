@@ -96,7 +96,7 @@ export function useBookingFlowSync(params: SyncParams) {
     const active = restored.status === 'PENDING' && Boolean(restored.payment) && expiresAt > new Date().toISOString().replace('T', ' ').slice(0, 19);
     const payment = restored.payment || { bankCode: '', accountNo: '', accountName: '', transferContent: restored.bookingCode, qrImageUrl: '' };
     store.setPendingBooking({ bookingCode: restored.bookingCode, status: restored.status, totalAmount: restored.totalAmount, expiresAt, payment });
-    store.setServerTotalAmount(restored.totalAmount);
+    store.hydrateFromDetail(restored);
     if (restored.showtimeId) {
       store.setSelection({ showtimeId: restored.showtimeId, movieSlug: restored.movieSlug || '', cinemaId: restored.cinemaId || '', date: restored.date, time: restored.time, format: restored.format });
     }
