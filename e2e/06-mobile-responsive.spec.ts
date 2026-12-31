@@ -65,6 +65,26 @@ test('06 - Tablet (768x1024) & Mobile (390x844) touch layout, drawer scroll-lock
   await page.locator('button[aria-label="Đóng menu"]').tap();
   await expect(drawer).toHaveCount(0);
 
+  // 3b. Mobile AuthModal: close button >= 40x40, z-index 80, error clears on close + reopen
+  await page.locator('header').getByRole('button', { name: 'Đăng Nhập' }).tap();
+  const authDialog = page.locator('[role="dialog"]');
+  await expect(authDialog).toBeVisible();
+  expect(await authDialog.evaluate((el) => getComputedStyle(el).zIndex)).toBe('80');
+  const closeBox = await authDialog.locator('button[aria-label="Đóng"]').boundingBox();
+  expect(closeBox!.width).toBeGreaterThanOrEqual(40);
+  expect(closeBox!.height).toBeGreaterThanOrEqual(40);
+  await authDialog.locator('input[type="email"]').fill('short@test.vn');
+  await authDialog.locator('input[type="password"]').fill('123');
+  await authDialog.locator('button[type="submit"]').click();
+  await expect(authDialog.locator('.text-red-600')).toBeVisible();
+  await authDialog.locator('button[aria-label="Đóng"]').tap();
+  await expect(authDialog).toHaveCount(0);
+  await page.locator('header').getByRole('button', { name: 'Đăng Nhập' }).tap();
+  await expect(authDialog).toBeVisible();
+  await expect(authDialog.locator('.text-red-600')).toHaveCount(0);
+  await authDialog.locator('button[aria-label="Đóng"]').tap();
+  await expect(authDialog).toHaveCount(0);
+
   // 4. Touch tap toggle on UserMenuDropdown (mocked logged-in user)
   await page.route('**/api/auth/me', (route) =>
     route.fulfill({

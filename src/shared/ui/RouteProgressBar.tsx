@@ -50,7 +50,7 @@ export function RouteProgressBar() {
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none fixed left-0 right-0 top-0 z-[70] h-[3px] transition-opacity duration-200 ${
+      className={`pointer-events-none fixed left-0 right-0 top-0 z-[95] h-[3px] transition-opacity duration-200 ${
         visible ? 'opacity-100' : 'opacity-0'
       }`}
     >

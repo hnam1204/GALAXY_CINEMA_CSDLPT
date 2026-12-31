@@ -1,30 +1,24 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { formatBookingStatusVi } from '@/shared/feedback';
 import type { BookingDetailResponse } from '../api/bookingApi';
+import { openHardStopDialog } from './bookingFeedbackHelpers';
 import { useBookingStore } from './bookingStore';
 import { useSeatHoldTimer } from './useSeatHoldTimer';
 
 interface SyncParams {
-  showtimeIdParam: string;
-  movieParam: string;
-  cinemaParam: string;
-  dateParam: string;
-  timeParam: string;
-  requestedStep: 1 | 2;
-  fallbackShowtimeId: string;
-  fallbackLoading: boolean;
+  showtimeIdParam: string; movieParam: string; cinemaParam: string; dateParam: string;
+  timeParam: string; requestedStep: 1 | 2; fallbackShowtimeId: string; fallbackLoading: boolean;
   restored?: BookingDetailResponse;
   navigate: (url: string, options?: { replace?: boolean }) => void;
   release: (input: { showtimeId: string; holdToken: string }) => void;
   setFlowError: (value: string) => void;
-  setHoldMessage: (value: string) => void;
 }
 
 export function useBookingFlowSync(params: SyncParams) {
   const {
     showtimeIdParam, movieParam, cinemaParam, dateParam, timeParam, requestedStep,
-    fallbackShowtimeId, fallbackLoading, restored, navigate, release, setFlowError, setHoldMessage,
+    fallbackShowtimeId, fallbackLoading, restored, navigate, release, setFlowError,
   } = params;
-
   const step = useBookingStore((s) => s.step);
   const showtimeId = useBookingStore((s) => s.showtimeId);
   const holdToken = useBookingStore((s) => s.holdToken);
@@ -39,9 +33,13 @@ export function useBookingFlowSync(params: SyncParams) {
     if (s.showtimeId && s.holdToken) release({ showtimeId: s.showtimeId, holdToken: s.holdToken });
     s.clearSelectedSeats();
     s.setPendingBooking(null);
-    setHoldMessage('Thời gian giữ ghế đã hết. Vui lòng chọn ghế lại.');
-    s.setStep(2);
-  }, [release, setHoldMessage]);
+    openHardStopDialog({
+      title: 'Phiên giữ ghế đã hết hạn',
+      message: 'Thời gian giữ ghế (8 phút) đã kết thúc và mã thanh toán cũ không còn hiệu lực. Vui lòng chọn lại ghế.',
+      confirmLabel: 'Chọn lại ghế',
+      onConfirm: () => { useBookingStore.getState().setStep(2); navigate('/booking', { replace: true }); },
+    });
+  }, [navigate, release]);
 
   const holdTimer = useSeatHoldTimer({
     enabled: step >= 3 && step <= 4 && Boolean(holdExpiresAt || pendingBooking?.expiresAt),
@@ -84,10 +82,7 @@ export function useBookingFlowSync(params: SyncParams) {
     if (lastQueryKeyRef.current === queryKey) return;
     lastQueryKeyRef.current = queryKey;
     const store = useBookingStore.getState();
-    store.setSelection({
-      showtimeId: resolvedId, movieSlug: movieParam, cinemaId: cinemaParam,
-      date: dateParam, time: timeParam, format: '2D Phụ Đề',
-    });
+    store.setSelection({ showtimeId: resolvedId, movieSlug: movieParam, cinemaId: cinemaParam, date: dateParam, time: timeParam, format: '2D Phụ Đề' });
     if (requestedStep === 2) store.setStep(2);
   }, [showtimeIdParam, movieParam, cinemaParam, dateParam, timeParam, requestedStep, fallbackShowtimeId, fallbackLoading, setFlowError]);
 
@@ -109,10 +104,15 @@ export function useBookingFlowSync(params: SyncParams) {
     else if (active) store.setStep(4);
     else {
       store.setPendingBooking(null);
-      setFlowError(`Đơn ${restored.status} không còn hiệu lực. Vui lòng đặt vé mới.`);
-      navigate('/booking', { replace: true });
+      const vi = formatBookingStatusVi(restored.status);
+      openHardStopDialog({
+        title: `Đơn đặt vé ${vi.toLowerCase()}`,
+        message: `Đơn ${restored.bookingCode} hiện ở trạng thái "${vi}" và không còn hiệu lực thanh toán.`,
+        confirmLabel: 'Đặt vé mới',
+        onConfirm: () => { useBookingStore.getState().setStep(1); navigate('/booking', { replace: true }); },
+      });
     }
-  }, [restored, navigate, setFlowError]);
+  }, [restored, navigate]);
 
   return holdTimer;
 }

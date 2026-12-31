@@ -21,6 +21,7 @@ test('04 - Real SePay webhook -> auto Step 5 QR -> Member profile, tickets & sta
   await page.getByRole('button', { name: 'Đăng Nhập' }).click();
   await page.getByRole('button', { name: 'Đăng ký ngay' }).click();
   await fillRegisterForm(page, { name: 'E2E Pay User', phone: '0903334445', email });
+  await page.getByRole('button', { name: 'Bắt đầu khám phá' }).click();
   await expect(page.getByText('20 ★')).toBeVisible();
 
   // 2. QuickBooking -> select 2 seats C1, C2 -> Step 3 -> Step 4

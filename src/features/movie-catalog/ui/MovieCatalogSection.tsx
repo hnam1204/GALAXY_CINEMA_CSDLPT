@@ -74,9 +74,12 @@ export function MovieCatalogSection({
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="aspect-[2/3] rounded-[10px] glx-skeleton" />
+        <div className="grid min-h-[520px] grid-cols-2 gap-6 lg:grid-cols-4">
+          {Array.from({ length: limit || 8 }).map((_, i) => (
+            <div key={i} className="flex flex-col">
+              <div className="aspect-[2/3] w-full rounded-[10px] glx-skeleton" />
+              <div className="mt-2.5 h-[51px] w-4/5 rounded glx-skeleton" />
+            </div>
           ))}
         </div>
       ) : isError ? (
@@ -84,7 +87,7 @@ export function MovieCatalogSection({
       ) : visibleMovies.length === 0 ? (
         <QueryEmptyState message="Không có phim phù hợp với bộ lọc hiện tại." />
       ) : (
-        <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
+        <div className="grid min-h-[520px] grid-cols-2 gap-6 lg:grid-cols-4">
           {visibleMovies.map((movie) => (
             <MovieCard key={movie.id} movie={movie} onPlayTrailer={setTrailerMovie} />
           ))}

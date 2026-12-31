@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { useCurrentUser } from '@/features/auth';
+import { mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
 import { formatCurrency } from '@/shared/lib/format';
 import { QueryErrorState, QueryLoadingState } from '@/shared/ui/QueryState';
 import { useAdminPaymentAlerts, useResolveAdminPaymentAlertMutation } from '../model/useAdminQueries';
@@ -18,6 +19,39 @@ export function AdminPaymentAlertsPanel() {
   const resolveMutation = useResolveAdminPaymentAlertMutation();
   const [notes, setNotes] = useState<Record<string, string>>({});
   const isAdmin = user?.role === 'ADMIN';
+
+  const handleResolveNoRefund = async (alertId: string) => {
+    const note = (notes[alertId] || '').trim();
+    if (!note) return;
+    try {
+      await resolveMutation.mutateAsync({ id: alertId, note, markRefunded: false });
+      useFeedbackStore.getState().pushToast({ tone: 'success', message: 'Đã đánh dấu xử lý giao dịch đối soát.' });
+    } catch (error) {
+      useFeedbackStore.getState().pushToast({ tone: 'danger', message: mapApiErrorToFeedback(error).message });
+    }
+  };
+
+  const requestRefundModal = (alert: (typeof alerts)[number]) => {
+    useFeedbackStore.getState().openDialog({
+      dedupeKey: `ADMIN_REFUND_${alert.id}`,
+      priority: 1,
+      tone: 'danger',
+      title: 'Xác nhận hoàn tiền & thu hồi Stars?',
+      message: `Đơn ${alert.bookingCode || 'Chưa khớp'} (đã nhận ${formatCurrency(alert.amount)}). Thao tác này sẽ đánh dấu hoàn tiền, hủy ghế đã bán (nếu có) và thu hồi toàn bộ điểm Stars đã cộng cho đơn này.`,
+      confirmLabel: 'Xác nhận hoàn tiền',
+      cancelLabel: 'Quay lại',
+      inputConfig: {
+        label: 'Lý do hoàn tiền (tối thiểu 3 ký tự)',
+        placeholder: 'VD: Đã hoàn tiền qua TPBank cho khách',
+        minLength: 3,
+        initialValue: notes[alert.id] || '',
+      },
+      onConfirm: async (reason) => {
+        await resolveMutation.mutateAsync({ id: alert.id, note: (reason || '').trim(), markRefunded: true });
+        useFeedbackStore.getState().pushToast({ tone: 'success', message: `Đã xác nhận hoàn tiền cho đơn ${alert.bookingCode || alert.id}.` });
+      },
+    });
+  };
 
   if (isLoading) return <QueryLoadingState />;
   if (isError) return <QueryErrorState message="Không thể tải hàng đợi đối soát SePay." onRetry={() => refetch()} />;
@@ -55,15 +89,15 @@ export function AdminPaymentAlertsPanel() {
               <button
                 type="button"
                 disabled={!isAdmin || !notes[alert.id]?.trim() || resolveMutation.isPending}
-                onClick={() => resolveMutation.mutate({ id: alert.id, note: notes[alert.id].trim(), markRefunded: false })}
+                onClick={() => void handleResolveNoRefund(alert.id)}
                 className="rounded bg-[#034ea2] px-3 py-1.5 font-bold text-white disabled:opacity-40"
               >
                 Xác nhận đã xử lý
               </button>
               <button
                 type="button"
-                disabled={!isAdmin || !notes[alert.id]?.trim() || resolveMutation.isPending}
-                onClick={() => resolveMutation.mutate({ id: alert.id, note: notes[alert.id].trim(), markRefunded: true })}
+                disabled={!isAdmin || resolveMutation.isPending}
+                onClick={() => requestRefundModal(alert)}
                 className="rounded bg-red-600 px-3 py-1.5 font-bold text-white disabled:opacity-40"
               >
                 Hoàn tiền

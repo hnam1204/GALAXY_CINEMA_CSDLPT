@@ -91,7 +91,7 @@ export function RegisterForm({ onError }: { onError: (message: string) => void }
       </label>
       <label className="flex cursor-pointer items-start gap-2 text-xs text-neutral-600">
         <input type="checkbox" checked={form.acceptTerms} onChange={(e) => update('acceptTerms', e.target.checked)} className="mt-0.5 accent-[#f58020]" />
-        <span>Tôi đồng ý với Điều khoản dịch vụ và Chính sách bảo mật của Galaxy Cinema.</span>
+        <span>Tôi đồng ý với Điều khoản dịch vụ và Chính sách bảo mật của CINEMAVERSE.</span>
       </label>
       <Button type="submit" disabled={registerMutation.isPending} className="w-full py-2.5 uppercase">
         {registerMutation.isPending ? 'Đang đăng ký...' : 'Hoàn Tất Đăng Ký'}

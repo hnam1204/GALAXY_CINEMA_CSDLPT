@@ -5,7 +5,7 @@ import {
 import { useDocumentMeta } from '@/shared/lib/useDocumentMeta';
 
 export default function BookingPage() {
-  useDocumentMeta('Đặt Vé Trực Tuyến | Galaxy Cinema', 'Chọn suất chiếu, sơ đồ ghế thời gian thực và thanh toán VietQR tự động tại Galaxy Cinema.');
+  useDocumentMeta('Đặt Vé Trực Tuyến | CINEMAVERSE', 'Chọn suất chiếu, sơ đồ ghế thời gian thực và thanh toán VietQR tự động tại CINEMAVERSE.');
   const flow = useBookingFlowController();
   const nextLabel = flow.step === 4
     ? flow.createPending ? 'Đang tạo QR...' : 'Thanh toán VietQR'
@@ -20,14 +20,6 @@ export default function BookingPage() {
         </div>
       )}
       {(flow.holdMessage || flow.flowError) && <p className="mx-auto mt-3 max-w-6xl px-4 text-sm font-semibold text-red-600">{flow.flowError || flow.holdMessage}</p>}
-      {flow.activePending && (
-        <div className="mx-auto mt-3 flex max-w-6xl items-center justify-between gap-3 rounded border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          <span>Bạn đang có đơn {flow.activePending.bookingCode} chờ thanh toán đến {flow.activePending.expiresAt}.</span>
-          <button type="button" onClick={flow.cancelActiveBooking} disabled={flow.cancelPending} className="shrink-0 rounded bg-amber-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">
-            {flow.cancelPending ? 'Đang hủy...' : 'Hủy đơn cũ để đặt mới'}
-          </button>
-        </div>
-      )}
       <div className="mx-auto mt-6 flex max-w-6xl flex-col gap-6 px-4 lg:flex-row lg:items-start">
         <div className="min-w-0 flex-1">
           {flow.step === 1 && <Step1SelectShowtime />}{flow.step === 2 && <Step2SeatMap />}

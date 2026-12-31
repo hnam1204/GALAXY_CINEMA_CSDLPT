@@ -34,7 +34,7 @@ export function HeroCarousel() {
 
   return (
     <section
-      className="relative w-full overflow-hidden bg-neutral-900"
+      className="relative w-full aspect-[3/2] md:aspect-[1360/450] min-[1200px]:aspect-auto min-[1200px]:h-[351px] overflow-hidden bg-neutral-900"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
@@ -46,14 +46,14 @@ export function HeroCarousel() {
         touchStartX.current = null;
       }}
     >
-      <div className="relative mx-auto flex w-full items-stretch justify-center overflow-hidden">
+      <div className="relative mx-auto flex h-full w-full items-stretch justify-center overflow-hidden">
         {prevSlide && (
-          <div className="pointer-events-none hidden flex-1 overflow-hidden opacity-45 min-[1200px]:block">
+          <div className="pointer-events-none hidden h-full flex-1 overflow-hidden opacity-45 min-[1200px]:block">
             <SafeImage kind="banner" src={prevSlide.image || prevSlide.imageLandscape} alt="" aria-hidden="true" loading="lazy" className="h-full w-full object-cover object-right" />
           </div>
         )}
 
-        <div className="relative w-full shrink-0 aspect-[3/2] sm:aspect-[21/8] min-[1200px]:w-[1152px] min-[1200px]:aspect-[1360/450] overflow-hidden">
+        <div className="relative h-full w-full shrink-0 min-[1200px]:w-[1152px] overflow-hidden">
           <div
             className="flex h-full transition-transform duration-500 ease-[cubic-bezier(0.25,0.8,0.25,1)] will-change-transform"
             style={{ transform: `translate3d(-${index * 100}%, 0, 0)` }}

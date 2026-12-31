@@ -51,10 +51,10 @@ export function Header() {
       <div className="mx-auto flex h-[80px] max-w-screen-xl items-center justify-between gap-2 px-4 lg:h-[114px]">
         <div className="flex shrink-0 items-center gap-3 lg:gap-5">
           <Link to={ROUTES.home} className="shrink-0">
-            <SafeImage src={GALAXY_ASSETS.logo} alt="CINEMAVERSE" className="h-10 w-auto object-contain lg:h-12" />
+            <SafeImage src={GALAXY_ASSETS.logo} alt="CINEMAVERSE" width={320} height={121} loading="eager" className="h-10 aspect-[320/121] w-auto object-contain lg:h-12" />
           </Link>
           <Link to={ROUTES.booking} className="shrink-0">
-            <SafeImage src={GALAXY_ASSETS.btnTicket} alt="Mua vé" className="h-8 w-auto object-contain transition-transform hover:scale-105 lg:h-9" />
+            <SafeImage src={GALAXY_ASSETS.btnTicket} alt="Mua vé" width={112} height={36} loading="eager" className="h-8 aspect-[112/36] w-auto object-contain transition-transform hover:scale-105 lg:h-9" />
           </Link>
         </div>
 

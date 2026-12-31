@@ -1,5 +1,5 @@
 import { SafeImage } from '@/shared/ui/SafeImage';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal } from '@/shared/ui/Modal';
 import { Button } from '@/shared/ui/Button';
 import { GALAXY_ASSETS } from '@/shared/config/constants';
@@ -17,6 +17,9 @@ export function AuthModal() {
     setError('');
     setForgotSent(false);
   };
+  useEffect(() => {
+    if (!isAuthModalOpen) reset();
+  }, [isAuthModalOpen]);
   const changeTab = (tab: 'login' | 'register' | 'forgot') => {
     reset();
     setAuthModalTab(tab);
@@ -29,7 +32,7 @@ export function AuthModal() {
         : 'Quên Mật Khẩu';
   return (
     <Modal open={isAuthModalOpen} onClose={() => closeAuthModal(false)} maxWidthClass="max-w-md">
-      <div className="max-h-[90vh] space-y-4 overflow-y-auto p-6">
+      <div className="max-h-[90dvh] space-y-4 overflow-y-auto p-6">
         <div className="space-y-2 text-center">
           <SafeImage src={GALAXY_ASSETS.logo} alt="CINEMAVERSE" className="mx-auto h-10 w-auto object-contain" />
           <h3 className="text-lg font-extrabold text-[#333333]">{title}</h3>

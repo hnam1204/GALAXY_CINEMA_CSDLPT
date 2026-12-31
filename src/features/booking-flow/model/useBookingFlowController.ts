@@ -50,7 +50,7 @@ export function useBookingFlowController() {
   const holdTimer = useBookingFlowSync({
     showtimeIdParam, movieParam, cinemaParam, dateParam, timeParam, requestedStep,
     fallbackShowtimeId: fallbackMatch?.id || '', fallbackLoading: fallback.isLoading,
-    restored: restored.data, navigate, release: releaseMutation.mutate, setFlowError, setHoldMessage,
+    restored: restored.data, navigate, release: releaseMutation.mutate, setFlowError,
   });
 
   const actions = useBookingFlowActions({

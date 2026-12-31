@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useFeedbackStore } from '@/shared/feedback';
 import { Button } from '@/shared/ui/Button';
 import { SectionHeading } from '@/shared/ui/SectionHeading';
 import type { MemberUser, UserGender } from '../model/auth.types';
@@ -37,6 +38,7 @@ export function MemberProfileTab({ user, onLogout }: MemberProfileTabProps) {
         birthDate: validBirth ? birthDate : null,
       });
       setFeedback({ type: 'ok', text: 'Đã cập nhật thông tin tài khoản.' });
+      useFeedbackStore.getState().pushToast({ tone: 'success', message: 'Lưu hồ sơ thành công.' });
     } catch (error) {
       setFeedback({ type: 'err', text: error instanceof Error ? error.message : 'Cập nhật thất bại.' });
     }

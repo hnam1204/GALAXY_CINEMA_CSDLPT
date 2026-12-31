@@ -12,7 +12,7 @@ import { useDocumentMeta } from '@/shared/lib/useDocumentMeta';
 type AdminTab = 'dashboard' | 'checkin' | 'catalog';
 
 export default function AdminPage() {
-  useDocumentMeta('Quản Trị Hệ Thống | Galaxy Cinema', 'Cổng quản trị và soát vé QR Galaxy Cinema.');
+  useDocumentMeta('Quản Trị Hệ Thống | CINEMAVERSE', 'Cổng quản trị và soát vé QR CINEMAVERSE.');
   const [tab, setTab] = useState<AdminTab>('dashboard');
   const { data: user, isLoading } = useCurrentUser();
 
@@ -43,7 +43,7 @@ export default function AdminPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-4">
-        <SectionHeading title="QUẢN TRỊ HỆ THỐNG GALAXY CINEMA" />
+        <SectionHeading title="QUẢN TRỊ HỆ THỐNG CINEMAVERSE" />
         <span className="rounded bg-[#034ea2] px-3 py-1 text-xs font-bold text-white">
           {user.name} ({user.role})
         </span>

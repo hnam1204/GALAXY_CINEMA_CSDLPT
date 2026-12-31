@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, QrCode, XCircle } from 'lucide-react';
 import { ApiError } from '@/shared/api/httpClient';
+import { mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
 import { Button } from '@/shared/ui/Button';
 import type { CheckinSuccessResponse } from '../api/adminApi';
 import { useCheckinMutation } from '../model/useAdminQueries';
@@ -18,15 +19,11 @@ export function AdminCheckinTab({ role }: AdminCheckinTabProps) {
   const checkinMutation = useCheckinMutation();
   const [input, setInput] = useState('');
   const [reason, setReason] = useState('');
-  const [mode, setMode] = useState<'qr' | 'manual'>(role === 'STAFF' ? 'qr' : 'qr');
+  const [mode, setMode] = useState<'qr' | 'manual'>('qr');
   const [result, setResult] = useState<CheckinResult | null>(null);
 
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const raw = input.trim();
-    if (!raw) return;
+  const executeCheckin = async (payload: { qrToken?: string; bookingCode?: string; reason?: string }) => {
     setResult(null);
-    const payload = mode === 'qr' ? { qrToken: raw } : { bookingCode: raw.toUpperCase(), reason: reason.trim() };
     try {
       const data = await checkinMutation.mutateAsync(payload);
       setResult({ kind: 'valid', data });
@@ -36,12 +33,31 @@ export function AdminCheckinTab({ role }: AdminCheckinTabProps) {
       if (error instanceof ApiError && error.code === 'ALREADY_CHECKED_IN') {
         setResult({ kind: 'already', message: error.message });
       } else {
-        setResult({
-          kind: 'invalid',
-          message: error instanceof Error ? error.message : 'Vé không hợp lệ.',
-        });
+        setResult({ kind: 'invalid', message: mapApiErrorToFeedback(error).message });
       }
     }
+  };
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const raw = input.trim();
+    if (!raw) return;
+    if (mode === 'manual') {
+      const code = raw.toUpperCase();
+      const trimmedReason = reason.trim();
+      useFeedbackStore.getState().openDialog({
+        dedupeKey: `MANUAL_CHECKIN_${code}`,
+        priority: 1,
+        tone: 'warning',
+        title: `Xác nhận soát vé thủ công ${code}?`,
+        message: `Hệ thống sẽ ghi nhận check-in thủ công cho mã vé ${code} với lý do: "${trimmedReason || '(chưa nhập)'}".`,
+        confirmLabel: 'Xác nhận soát vé',
+        cancelLabel: 'Quay lại',
+        onConfirm: () => executeCheckin({ bookingCode: code, reason: trimmedReason }),
+      });
+      return;
+    }
+    void executeCheckin({ qrToken: raw });
   };
 
   return (

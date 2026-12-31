@@ -23,6 +23,7 @@ test('05 - Admin RBAC, dashboard KPI, voucher CRUD, SePay UNDERPAID alert & QR c
   await page.getByRole('button', { name: 'Đăng Nhập' }).click();
   await page.getByRole('button', { name: 'Đăng ký ngay' }).click();
   await fillRegisterForm(page, { name: 'E2E Admin Tester', phone: '0905556667', email });
+  await page.getByRole('button', { name: 'Bắt đầu khám phá' }).click();
   await expect(page.getByText('20 ★')).toBeVisible();
 
   await page.goto('/admin');
@@ -51,6 +52,9 @@ test('05 - Admin RBAC, dashboard KPI, voucher CRUD, SePay UNDERPAID alert & QR c
 
   const voucherRow = page.locator('div.flex.items-center.justify-between', { hasText: voucherCode });
   await voucherRow.getByRole('button', { name: 'Đang bật' }).click();
+  const toggleDialog = page.locator('[role="alertdialog"]');
+  await expect(toggleDialog).toContainText(voucherCode);
+  await toggleDialog.getByRole('button', { name: 'Xác nhận tắt' }).click();
   await expect(voucherRow.getByRole('button', { name: 'Đã tắt' })).toBeVisible();
 
   await page.reload();
@@ -111,8 +115,16 @@ test('05 - Admin RBAC, dashboard KPI, voucher CRUD, SePay UNDERPAID alert & QR c
   const alertCard = page.locator('div.rounded.border.border-red-200.bg-white', { hasText: underCode });
   await expect(alertCard).toBeVisible();
   await expect(alertCard.getByText('Thiếu tiền')).toBeVisible();
-  await alertCard.getByPlaceholder('Ghi chú xử lý').fill('E2E đã đối soát xong');
-  await alertCard.getByRole('button', { name: 'Xác nhận đã xử lý' }).click();
+  await alertCard.getByRole('button', { name: 'Hoàn tiền' }).click();
+  const refundDialog = page.locator('[role="alertdialog"]');
+  await expect(refundDialog).toContainText(/thu hồi toàn bộ điểm Stars/i);
+  const confirmRefundBtn = refundDialog.getByRole('button', { name: 'Xác nhận hoàn tiền' });
+  const reasonInput = refundDialog.locator('input[type="text"]');
+  await reasonInput.fill('ok');
+  await expect(confirmRefundBtn).toBeDisabled();
+  await reasonInput.fill('E2E đã hoàn tiền qua TPBank');
+  await expect(confirmRefundBtn).toBeEnabled();
+  await confirmRefundBtn.click();
   await expect(alertCard).toHaveCount(0);
 
   // Cancel underpaid pending booking so user can create next booking cleanly

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { getUpcomingVnDates } from '@/shared/lib/dateVn';
+import { mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
 import { Button } from '@/shared/ui/Button';
 import type { Cinema } from '@/features/showtime';
 import type { AdminMovieItem } from '../api/adminApi';
@@ -13,10 +14,10 @@ interface AdminShowtimeFormProps {
 export function AdminShowtimeForm({ movies, cinemas }: AdminShowtimeFormProps) {
   const createShowtime = useCreateShowtimeMutation();
   const [form, setForm] = useState({ movieId: '', cinemaId: '', showDate: getUpcomingVnDates(1)[0].value, showTime: '20:00' });
-  const [message, setMessage] = useState('');
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    setMessage('');
+    setFeedback(null);
     try {
       await createShowtime.mutateAsync({
         movieId: form.movieId || movies[0]?.id || '',
@@ -28,9 +29,10 @@ export function AdminShowtimeForm({ movies, cinemas }: AdminShowtimeFormProps) {
         vipPrice: 95000,
         sweetboxPrice: 190000,
       });
-      setMessage('Đã tạo suất chiếu mới.');
+      setFeedback({ ok: true, text: 'Đã tạo suất chiếu mới.' });
+      useFeedbackStore.getState().pushToast({ tone: 'success', message: 'Đã tạo suất chiếu mới thành công.' });
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Lỗi tạo suất chiếu.');
+      setFeedback({ ok: false, text: mapApiErrorToFeedback(error).message });
     }
   };
   return (
@@ -49,7 +51,7 @@ export function AdminShowtimeForm({ movies, cinemas }: AdminShowtimeFormProps) {
         <input type="time" value={form.showTime} onChange={(event) => setForm({ ...form, showTime: event.target.value })} className="rounded border border-neutral-300 px-3 py-2 text-xs" />
       </div>
       <Button type="submit" size="sm" disabled={createShowtime.isPending}>Thêm suất chiếu</Button>
-      {message && <p className="text-xs font-semibold text-[#034ea2]">{message}</p>}
+      {feedback && <p className={`text-xs font-semibold ${feedback.ok ? 'text-emerald-600' : 'text-red-600'}`}>{feedback.text}</p>}
     </form>
   );
 }

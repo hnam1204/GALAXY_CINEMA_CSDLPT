@@ -19,18 +19,41 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly details?: unknown;
+  readonly retryAfterSeconds?: number;
 
-  constructor(status: number, message: string, code = 'API_ERROR', details?: unknown) {
+  constructor(
+    status: number,
+    message: string,
+    code = 'API_ERROR',
+    details?: unknown,
+    retryAfterSeconds?: number,
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.details = details;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
 function isEnvelope<T>(value: unknown): value is ApiEnvelope<T> {
   return typeof value === 'object' && value !== null && 'data' in value && 'error' in value;
+}
+
+function fallbackStatusMessage(status: number): string {
+  if (status === 401) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+  if (status === 403) return 'Bạn không có quyền thực hiện thao tác này.';
+  if (status === 404) return 'Không tìm thấy dữ liệu yêu cầu.';
+  if (status === 429) return 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.';
+  if (status >= 500) return 'Hệ thống đang tạm gián đoạn. Vui lòng thử lại sau.';
+  return 'Yêu cầu không thể xử lý. Vui lòng thử lại.';
+}
+
+function parseRetryAfter(headerValue: string | null): number | undefined {
+  if (!headerValue) return undefined;
+  const parsed = Number.parseInt(headerValue, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 }
 
 export async function httpClient<T>(
@@ -46,12 +69,21 @@ export async function httpClient<T>(
     resolvedBody = JSON.stringify(json);
   }
 
-  const response = await fetch(input, {
-    ...rest,
-    credentials: 'include',
-    headers: resolvedHeaders,
-    body: resolvedBody,
-  });
+  let response: Response;
+  try {
+    response = await fetch(input, {
+      ...rest,
+      credentials: 'include',
+      headers: resolvedHeaders,
+      body: resolvedBody,
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      'Không thể kết nối máy chủ. Vui lòng kiểm tra mạng và thử lại.',
+      'NETWORK_ERROR',
+    );
+  }
 
   let payload: unknown = null;
   try {
@@ -59,17 +91,20 @@ export async function httpClient<T>(
   } catch {
     payload = null;
   }
+
   if (!response.ok) {
     const error = isEnvelope<never>(payload) ? payload.error : null;
+    const retryAfter = parseRetryAfter(response.headers.get('Retry-After'));
     throw new ApiError(
       response.status,
-      error?.message || response.statusText || 'Request thất bại',
+      error?.message || fallbackStatusMessage(response.status),
       error?.code || 'HTTP_ERROR',
       error?.details,
+      retryAfter,
     );
   }
   if (!isEnvelope<T>(payload) || payload.data === null) {
-    throw new ApiError(response.status, 'Phản hồi API không hợp lệ', 'INVALID_RESPONSE');
+    throw new ApiError(response.status, 'Phản hồi từ máy chủ không hợp lệ.', 'INVALID_RESPONSE');
   }
   return payload.data;
 }

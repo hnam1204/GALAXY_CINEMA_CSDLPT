@@ -1,6 +1,7 @@
 import { SafeImage } from '@/shared/ui/SafeImage';
 import { useState } from 'react';
 import { Check, Copy, CreditCard, Loader2 } from 'lucide-react';
+import { useFeedbackStore } from '@/shared/feedback';
 import { formatCurrency } from '@/shared/lib/format';
 import type { PendingBookingResponse } from '../api/bookingApi';
 import type { PaymentMethod } from '../model/booking.types';
@@ -34,6 +35,7 @@ export function PaymentMethodPanel({
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
+      useFeedbackStore.getState().pushToast({ tone: 'success', message: 'Đã sao chép nội dung chuyển khoản.' });
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);

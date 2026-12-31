@@ -18,6 +18,7 @@ test('03 - Combo, single bank transfer, VietQR F5 recovery & cancel release', as
   await page.getByRole('button', { name: 'Đăng Nhập' }).click();
   await page.getByRole('button', { name: 'Đăng ký ngay' }).click();
   await fillRegisterForm(page, { name: 'E2E Checkout User', phone: '0902223334', email });
+  await page.getByRole('button', { name: 'Bắt đầu khám phá' }).click();
   await expect(page.getByText('20 ★')).toBeVisible();
 
   // QuickBooking to Step 2
@@ -84,13 +85,20 @@ test('03 - Combo, single bank transfer, VietQR F5 recovery & cancel release', as
     await new Promise((resolve) => setTimeout(resolve, 1200));
     await route.continue({ headers: { ...route.request().headers(), 'cf-connecting-ip': '10.0.0.3' } });
   });
-  const cancelButton = page.getByRole('button', { name: 'Hủy đơn & Chọn lại' });
-  await cancelButton.evaluate((element) => {
-    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
-    element.dispatchEvent(event);
+  await page.getByRole('button', { name: 'Hủy đơn & Chọn lại' }).click();
+  const confirmModal = page.locator('[role="alertdialog"]');
+  await expect(confirmModal).toBeVisible();
+  await expect(confirmModal).toContainText(/Tuyệt đối không hủy nếu bạn đã chuyển khoản/);
+  await expect(confirmModal).toHaveAttribute('aria-labelledby', /.+/);
+  expect(await confirmModal.evaluate((el) => getComputedStyle(el).zIndex)).toBe('80');
+
+  const confirmCancelBtn = confirmModal.getByRole('button', { name: 'Xác nhận hủy' });
+  await confirmCancelBtn.evaluate((element) => {
+    element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
   });
   await expect(page.getByText('Màn hình')).toBeVisible();
+  await expect(page.getByTestId('feedback-toast').first()).toContainText(/Đã hủy đơn chờ thanh toán/);
   expect(cancelRequests).toBe(1);
   const seatRowsAfter = page.locator('div[class*="min-w-[480px]"] > div');
   await expect(seatRowsAfter.nth(1).locator('button').nth(0)).toBeEnabled();

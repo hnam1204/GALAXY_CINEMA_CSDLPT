@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useFeedbackStore } from '@/shared/feedback';
 import {
   fetchCurrentUser,
   fetchMemberTickets,
@@ -62,10 +63,24 @@ export function useRegisterMutation() {
   return useMutation({
     mutationFn: registerRequest,
     onSuccess: (user) => {
+      const pendingAction = useAuthStore.getState().pendingAction;
       queryClient.setQueryData(authKeys.me, user);
       queryClient.invalidateQueries({ queryKey: authKeys.tickets });
       queryClient.invalidateQueries({ queryKey: authKeys.starsHistory });
       closeAuthModal(true);
+      const { pushToast, openDialog } = useFeedbackStore.getState();
+      if (pendingAction === 'HOLD_AND_CONTINUE') {
+        pushToast({ tone: 'success', message: 'Đăng ký thành công (+20 Stars)! Đang giữ ghế cho bạn...' });
+      } else {
+        openDialog({
+          dedupeKey: 'WELCOME_REGISTER',
+          priority: 2,
+          tone: 'success',
+          title: 'Chào mừng thành viên CINEMAVERSE!',
+          message: `Đăng ký thành công cho ${user.name}. Bạn được tặng +20 Stars chào mừng để đổi ưu đãi đặt vé.`,
+          confirmLabel: 'Bắt đầu khám phá',
+        });
+      }
     },
   });
 }

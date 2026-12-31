@@ -17,7 +17,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('Galaxy Cinema render error', error, info);
+    console.error('CINEMAVERSE render error', error, info);
   }
 
   handleReload = () => {

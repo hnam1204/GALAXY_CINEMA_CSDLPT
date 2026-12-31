@@ -8,7 +8,7 @@
     "dev:api": "wrangler dev --port 8788",
     "dev": "concurrently -k -n API,WEB -c cyan,green \"npm run dev:api\" \"npm run dev:web\"",
     "start": "npm run dev",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/clean-dist.mjs && tsc -b && vite build",
     "deploy": "npm run build && wrangler deploy",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.functions.json --noEmit",

@@ -71,7 +71,7 @@ export function HeaderSearch() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%+10px)] z-[60] w-[280px] rounded-md border border-neutral-200 bg-white p-2 shadow-[0_6px_16px_rgba(0,0,0,0.08),0_3px_6px_-4px_rgba(0,0,0,0.12),0_9px_28px_8px_rgba(0,0,0,0.05)] transition-opacity duration-300 sm:w-[380px] lg:w-[440px]">
+        <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-[280px] rounded-md border border-neutral-200 bg-white p-2 shadow-[0_6px_16px_rgba(0,0,0,0.08),0_3px_6px_-4px_rgba(0,0,0,0.12),0_9px_28px_8px_rgba(0,0,0,0.05)] transition-opacity duration-300 sm:w-[380px] lg:w-[440px]">
           <div className="flex items-center rounded border border-neutral-300 bg-white px-2.5 py-1.5 focus-within:border-[#F58020]">
             <Search className="mr-2 h-4 w-4 shrink-0 text-neutral-400" />
             <input
