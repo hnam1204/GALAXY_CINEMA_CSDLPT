@@ -8,3 +8,6 @@ export { AdminWebhooksView } from './ui/AdminWebhooksView';
 export { AdminAuditView } from './ui/AdminAuditView';
 export { AdminOrdersView } from './ui/orders/AdminOrdersView';
 export { AdminRevenueView } from './ui/revenue/AdminRevenueView';
+export { AdminMoviesView } from './ui/movies/AdminMoviesView';
+export { AdminCinemasView } from './ui/cinemas/AdminCinemasView';
+export { AdminShowtimesView } from './ui/showtimes/AdminShowtimesView';

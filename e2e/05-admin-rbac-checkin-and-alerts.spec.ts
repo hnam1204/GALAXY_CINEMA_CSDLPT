@@ -3,6 +3,7 @@ import { expectRejection, test } from './helpers/browser';
 import { fillRegisterForm, setupUser } from './helpers/testUtils';
 import { createCheckinShowtime, bookForCheckin, verifyTicketRefund } from './helpers/checkin';
 import { verifyAdminOrdersCsvCancelAndRevenue, verifyStaffOrdersAndRevenueBlocked } from './helpers/adminOrders';
+import { verifyAdminPhase3CatalogFlow, verifyStaffCatalogRestrictions } from './helpers/adminCatalog';
 import { postHeaders } from './helpers/target';
 
 test('05 - Admin RBAC, AdminLayout, KPI, voucher, alerts, webhooks, audit & QR check-in', async ({
@@ -38,10 +39,11 @@ test('05 - Admin RBAC, AdminLayout, KPI, voucher, alerts, webhooks, audit & QR c
   await expect(adminNav.getByRole('link', { name: 'Soát vé QR' })).toBeVisible();
   await expect(adminNav.getByRole('link', { name: 'Nhật ký Audit' })).toHaveCount(0);
   await expect(adminNav.getByRole('link', { name: 'Nhật ký Webhook' })).toHaveCount(0);
-  await expect(adminNav.getByRole('link', { name: 'Suất chiếu & Voucher' })).toHaveCount(0);
+  await expect(adminNav.getByRole('link', { name: 'Combo & Voucher' })).toHaveCount(0);
   await page.goto('/admin/audit');
   await expect(page.getByText('Không Có Quyền Truy Cập')).toBeVisible();
   await verifyStaffOrdersAndRevenueBlocked(page);
+  await verifyStaffCatalogRestrictions(page);
 
   // 2. Promote to ADMIN -> UserMenuDropdown -> /admin -> /admin/dashboard
   setupUser('admin', email);
@@ -60,7 +62,7 @@ test('05 - Admin RBAC, AdminLayout, KPI, voucher, alerts, webhooks, audit & QR c
   await expect(page.getByRole('img', { name: 'Biểu đồ doanh thu 7 ngày gần nhất' })).toBeVisible();
 
   // 4. Catalog route: create voucher -> toggle off -> reload -> confirm off
-  await adminNav.getByRole('link', { name: 'Suất chiếu & Voucher' }).click();
+  await adminNav.getByRole('link', { name: 'Combo & Voucher' }).click();
   await expect(page).toHaveURL(/\/admin\/catalog$/);
   await page.getByPlaceholder('Mã (VD: TET2026)').fill(voucherCode);
   await page.getByRole('button', { name: 'Tạo voucher' }).click();
@@ -128,12 +130,13 @@ test('05 - Admin RBAC, AdminLayout, KPI, voucher, alerts, webhooks, audit & QR c
 
   // 4b. Orders list, CSV export, PENDING cancel & Revenue summary
   await verifyAdminOrdersCsvCancelAndRevenue(page, showtimeId, paidCode);
+  await verifyAdminPhase3CatalogFlow(page);
 
   // 5. Audit & Webhooks routes (including direct reload + JSON diff modal)
   await adminNav.getByRole('link', { name: 'Nhật ký Audit' }).click();
   await expect(page).toHaveURL(/\/admin\/audit$/);
   await page.reload();
-  await expect(page.locator('tbody').getByText('PAYMENT_ALERT_RESOLVED').first()).toBeVisible();
+  await expect(page.locator('tbody').getByText('COMBO_CREATED').first()).toBeVisible();
   await page.getByRole('button', { name: 'Xem JSON' }).first().click();
   await expect(page.getByText('Before JSON')).toBeVisible();
   await expect(page.getByText('After JSON')).toBeVisible();

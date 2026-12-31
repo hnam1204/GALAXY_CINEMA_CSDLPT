@@ -79,4 +79,13 @@ export const ERROR_CATALOG: Readonly<Record<string, MappedFeedback>> = {
   BOOKING_ALREADY_CHECKED_IN: warning('Vé đã được soát vào rạp nên không thể hoàn tiền.'),
   INVALID_DATE_RANGE: warning('Khoảng thời gian không hợp lệ hoặc vượt quá 90 ngày.'),
   EXPORT_LIMIT_EXCEEDED: warning('Vượt quá giới hạn 2.000 dòng xuất CSV. Vui lòng thu hẹp khoảng ngày.'),
+  MOVIE_SLUG_EXISTS: warning('Slug phim đã tồn tại. Vui lòng chọn slug khác.'),
+  MOVIE_HAS_OPEN_SHOWTIMES: warning('Phim vẫn còn suất chiếu đang mở bán. Vui lòng đóng suất tương lai trước khi ngừng chiếu.'),
+  CINEMA_SLUG_EXISTS: warning('Slug cụm rạp đã tồn tại. Vui lòng chọn slug khác.'),
+  CINEMA_NOT_FOUND: warning('Không tìm thấy cụm rạp yêu cầu.'),
+  CINEMA_HAS_ACTIVE_BOOKINGS: warning('Cụm rạp đang có suất chiếu phát sinh đơn đặt vé, chưa thể tạm đóng.'),
+  ROOM_HAS_ACTIVE_BOOKINGS: warning('Phòng chiếu đang có đơn đặt vé, không thể thay đổi cấu trúc hoặc định dạng.'),
+  BATCH_LIMIT_EXCEEDED: warning('Mỗi lượt lập lịch hàng loạt tối đa 100 suất chiếu.'),
+  SHOWTIME_HAS_ACTIVE_BOOKINGS: warning('Suất chiếu đang có vé đã thanh toán hoặc chờ thanh toán. Vui lòng xử lý ở trang Đơn hàng trước.'),
+  COMBO_NOT_FOUND: warning('Không tìm thấy combo bắp nước yêu cầu.'),
 };

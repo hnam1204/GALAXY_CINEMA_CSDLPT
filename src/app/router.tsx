@@ -28,6 +28,9 @@ const AdminRevenuePage = lazy(() => import('@/pages/admin/AdminRevenuePage'));
 const AdminCheckinPage = lazy(() => import('@/pages/admin/AdminCheckinPage'));
 const AdminAlertsPage = lazy(() => import('@/pages/admin/AdminAlertsPage'));
 const AdminCatalogPage = lazy(() => import('@/pages/admin/AdminCatalogPage'));
+const AdminMoviesPage = lazy(() => import('@/pages/admin/AdminMoviesPage'));
+const AdminCinemasPage = lazy(() => import('@/pages/admin/AdminCinemasPage'));
+const AdminShowtimesPage = lazy(() => import('@/pages/admin/AdminShowtimesPage'));
 const AdminWebhooksPage = lazy(() => import('@/pages/admin/AdminWebhooksPage'));
 const AdminAuditPage = lazy(() => import('@/pages/admin/AdminAuditPage'));
 
@@ -52,6 +55,9 @@ export const router = createBrowserRouter([
           { path: 'revenue', element: withSuspense(<AdminRevenuePage />) },
           { path: 'checkin', element: withSuspense(<AdminCheckinPage />) },
           { path: 'alerts', element: withSuspense(<AdminAlertsPage />) },
+          { path: 'movies', element: withSuspense(<AdminMoviesPage />) },
+          { path: 'cinemas', element: withSuspense(<AdminCinemasPage />) },
+          { path: 'showtimes', element: withSuspense(<AdminShowtimesPage />) },
           { path: 'catalog', element: withSuspense(<AdminCatalogPage />) },
           { path: 'webhooks', element: withSuspense(<AdminWebhooksPage />) },
           { path: 'audit', element: withSuspense(<AdminAuditPage />) },

@@ -5,3 +5,6 @@ export { registerAdminPaymentRoutes } from './adminPaymentRoutes';
 export { registerAdminAuditRoutes } from './adminAuditRoutes';
 export { registerAdminOrderRoutes } from './adminOrderRoutes';
 export { registerAdminRevenueRoutes } from './adminRevenueRoutes';
+export { registerAdminMovieRoutes } from './adminMovieRoutes';
+export { registerAdminCinemaRoutes } from './adminCinemaRoutes';
+export { registerAdminShowtimeRoutes } from './adminShowtimeRoutes';

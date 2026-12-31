@@ -1,6 +1,6 @@
 import { NavLink, Link } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowLeft, BarChart3, FileSearch, LayoutDashboard, QrCode, ReceiptText, Sliders, Webhook, X,
+  AlertTriangle, ArrowLeft, BarChart3, Building2, CalendarDays, FileSearch, Film, LayoutDashboard, QrCode, ReceiptText, Sliders, Webhook, X,
 } from 'lucide-react';
 import { ROUTES } from '@/shared/config/constants';
 
@@ -26,9 +26,12 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: 'Danh mục',
+    label: 'Danh mục & Lịch',
     items: [
-      { to: '/admin/catalog', label: 'Suất chiếu & Voucher', icon: Sliders, adminOnly: true },
+      { to: '/admin/movies', label: 'Phim', icon: Film, adminOnly: true },
+      { to: '/admin/cinemas', label: 'Cụm rạp & Phòng', icon: Building2, adminOnly: true },
+      { to: '/admin/showtimes', label: 'Lịch chiếu', icon: CalendarDays },
+      { to: '/admin/catalog', label: 'Combo & Voucher', icon: Sliders, adminOnly: true },
     ],
   },
   {
