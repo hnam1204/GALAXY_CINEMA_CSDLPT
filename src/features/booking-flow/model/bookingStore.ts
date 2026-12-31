@@ -3,7 +3,7 @@ import { getSweetboxPair } from '@/shared/lib/seatRules';
 import type { BookingDetailResponse, PendingBookingResponse } from '../api/bookingApi';
 import type { ComboOption } from './combo.types';
 import type { PaymentMethod, Seat } from './booking.types';
-import { clearShowtimeHold, saveShowtimeHold } from './holdStorage';
+import { clearShowtimeHold, clearStoredHolds, saveShowtimeHold } from './holdStorage';
 
 export type BookingStep = 1 | 2 | 3 | 4 | 5;
 export type SelectedSeat = Seat;
@@ -102,9 +102,8 @@ export const useBookingStore = create<BookingState>((set) => ({
   setPendingBooking: (pendingBooking) => set({ pendingBooking }),
   setServerTotalAmount: (serverTotalAmount) => set({ serverTotalAmount }),
   setPaidQrToken: (paidQrToken) => set({ paidQrToken }),
-  reset: () =>
-    set((state) => {
-      clearShowtimeHold(state.showtimeId);
-      return { step: 1, showtimeId: '', paymentMethod: 'sepay', paidQrToken: null, ...EMPTY_CART };
-    }),
+  reset: () => {
+    clearStoredHolds();
+    set(useBookingStore.getInitialState());
+  },
 }));

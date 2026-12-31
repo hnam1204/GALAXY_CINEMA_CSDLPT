@@ -1,5 +1,6 @@
 import { CalendarCheck, CheckCircle2, DollarSign, Ticket } from 'lucide-react';
 import { formatCurrency } from '@/shared/lib/format';
+import { formatBookingStatusVi } from '@/shared/feedback';
 import { QueryErrorState, QueryLoadingState } from '@/shared/ui/QueryState';
 import { useAdminStats } from '../model/useAdminQueries';
 import { AdminPaymentAlertsPanel } from './AdminPaymentAlertsPanel';
@@ -9,9 +10,10 @@ const STATUS_STYLE: Record<string, string> = {
   PENDING: 'bg-amber-50 text-amber-700',
   EXPIRED: 'bg-neutral-100 text-neutral-500',
   CANCELLED: 'bg-red-50 text-red-600',
+  REFUNDED: 'bg-purple-50 text-purple-700',
 };
 
-export function AdminDashboardTab() {
+export function AdminDashboardTab({ isAdmin }: { isAdmin: boolean }) {
   const { data, isLoading, isError, refetch } = useAdminStats(true);
 
   if (isLoading) return <QueryLoadingState />;
@@ -20,7 +22,8 @@ export function AdminDashboardTab() {
   }
 
   const kpis = [
-    { label: 'Tổng doanh thu', value: formatCurrency(data.totalRevenue), icon: DollarSign },
+    ...(isAdmin && data.totalRevenue != null
+      ? [{ label: 'Tổng doanh thu', value: formatCurrency(data.totalRevenue), icon: DollarSign }] : []),
     { label: 'Đơn đã thanh toán', value: String(data.paidBookingsCount), icon: Ticket },
     { label: 'Đơn tạo hôm nay', value: String(data.todayBookingsCount), icon: CalendarCheck },
     { label: 'Vé đã soát (Check-in)', value: String(data.checkedInCount), icon: CheckCircle2 },
@@ -28,7 +31,7 @@ export function AdminDashboardTab() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${isAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
         {kpis.map(({ label, value, icon: Icon }) => (
           <div key={label} className="rounded-lg border border-neutral-200 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between text-xs text-neutral-500">
@@ -40,7 +43,7 @@ export function AdminDashboardTab() {
         ))}
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
+      {isAdmin && <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
         <table className="w-full text-left text-xs">
           <thead className="bg-neutral-50 text-neutral-600">
             <tr>
@@ -66,7 +69,7 @@ export function AdminDashboardTab() {
                 <td className="px-4 py-3 font-bold text-[#f58020]">{formatCurrency(b.totalAmount)}</td>
                 <td className="px-4 py-3">
                   <span className={`rounded px-2 py-0.5 font-bold ${STATUS_STYLE[b.status] || 'bg-neutral-100'}`}>
-                    {b.status}
+                    {formatBookingStatusVi(b.status)}
                   </span>
                 </td>
                 <td className="px-4 py-3 text-neutral-600">
@@ -80,8 +83,8 @@ export function AdminDashboardTab() {
             ))}
           </tbody>
         </table>
-      </div>
-      <AdminPaymentAlertsPanel />
+      </div>}
+      <AdminPaymentAlertsPanel isAdmin={isAdmin} />
     </div>
   );
 }

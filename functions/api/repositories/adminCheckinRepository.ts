@@ -18,7 +18,7 @@ export async function findBookingForCheckin(db: D1Database, bookingCode: string)
     c.name AS cinema_name, r.name AS room_name, s.show_date, s.show_time, s.format, b.total_amount
     FROM bookings b INNER JOIN showtimes s ON s.id = b.showtime_id INNER JOIN movies m ON m.id = s.movie_id
     INNER JOIN cinemas c ON c.id = s.cinema_id INNER JOIN rooms r ON r.id = s.room_id
-    WHERE upper(b.booking_code) = upper(?) LIMIT 1`, bookingCode);
+    WHERE b.booking_code = upper(?) LIMIT 1`, bookingCode);
   if (!row) return null;
   const seatRows = await queryAll<{ seat_code: string }>(db, 'SELECT seat_code FROM booking_seats WHERE booking_id = ?', row.id);
   return {

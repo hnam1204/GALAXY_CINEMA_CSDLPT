@@ -5,7 +5,10 @@ import { requireAuth, requireRole } from '../middleware/auth';
 import { getAdminStats } from '../repositories/adminStatsRepository';
 
 export function registerAdminDashboardRoutes(app: Hono<AppEnv>) {
-  app.get('/admin/stats', requireAuth, requireRole(['ADMIN', 'STAFF']), async (context) => (
-    success(context, await getAdminStats(context.env.DB))
-  ));
+  app.get('/admin/stats', requireAuth, requireRole(['ADMIN', 'STAFF']), async (context) => {
+    const stats = await getAdminStats(context.env.DB);
+    if (context.get('user')?.role === 'ADMIN') return success(context, stats);
+    const { todayBookingsCount, checkedInCount, paidBookingsCount } = stats;
+    return success(context, { todayBookingsCount, checkedInCount, paidBookingsCount, recentBookings: [] });
+  });
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { mapApiErrorToFeedback } from '@/shared/feedback';
 import { Button } from '@/shared/ui/Button';
 import type { UserGender } from '../model/auth.types';
 import { useRegisterMutation } from '../model/useAuthQueries';
@@ -44,7 +45,7 @@ export function RegisterForm({ onError }: { onError: (message: string) => void }
         acceptTerms: true,
       });
     } catch (error) {
-      onError(error instanceof Error ? error.message : 'Đăng ký thất bại.');
+      onError(mapApiErrorToFeedback(error).message);
     }
   };
 

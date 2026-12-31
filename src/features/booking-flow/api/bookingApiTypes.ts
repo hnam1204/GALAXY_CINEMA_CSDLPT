@@ -66,6 +66,7 @@ export interface BookingDetailResponse {
   movieName: string;
   moviePoster: string;
   cinemaName: string;
+  cinemaAddress: string;
   date: string;
   time: string;
   format: string;

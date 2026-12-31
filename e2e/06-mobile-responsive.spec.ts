@@ -1,12 +1,11 @@
-import { expect, test } from '@playwright/test';
-import { attachErrorGuards } from './helpers/testUtils';
+import { expect } from '@playwright/test';
+import { test } from './helpers/browser';
 
 test.use({ hasTouch: true });
 
 test('06 - Tablet (768x1024) & Mobile (390x844) touch layout, drawer scroll-lock & exclusive accordion', async ({
   page,
 }) => {
-  const errors = attachErrorGuards(page);
   const routes = ['/', '/booking', '/rap-gia-ve', '/rap-gia-ve/premium-hall', '/u22', '/hoi-dap', '/tai-khoan'];
 
   // 1. Check 0px horizontal overflow on both 768x1024 and 390x844
@@ -14,7 +13,7 @@ test('06 - Tablet (768x1024) & Mobile (390x844) touch layout, drawer scroll-lock
     await page.setViewportSize(vp);
     for (const route of routes) {
       await page.goto(route);
-      await page.waitForTimeout(250);
+      await expect(page.locator('main')).toBeVisible();
       const overflow = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
@@ -32,7 +31,7 @@ test('06 - Tablet (768x1024) & Mobile (390x844) touch layout, drawer scroll-lock
   await page.locator('button[aria-label="Mở menu"]').tap();
   const drawer = page.locator('aside[data-side="right"]');
   await expect(drawer).toHaveAttribute('data-open', 'true');
-  await page.waitForTimeout(350);
+  await drawer.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)).then(() => undefined));
   const tabletBox = await drawer.boundingBox();
   expect(Math.round(tabletBox!.width)).toBe(346);
   expect(await page.evaluate(() => document.body.style.overflow)).toBe('hidden');
@@ -48,7 +47,7 @@ test('06 - Tablet (768x1024) & Mobile (390x844) touch layout, drawer scroll-lock
 
   await page.locator('button[aria-label="Mở menu"]').tap();
   await expect(drawer).toHaveAttribute('data-open', 'true');
-  await page.waitForTimeout(350);
+  await drawer.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)).then(() => undefined));
   const mobileBox = await drawer.boundingBox();
   expect(Math.round(mobileBox!.width)).toBe(287);
   expect(Math.abs(mobileBox!.x + mobileBox!.width - 390)).toBeLessThanOrEqual(2);
@@ -86,17 +85,17 @@ test('06 - Tablet (768x1024) & Mobile (390x844) touch layout, drawer scroll-lock
   await expect(authDialog).toHaveCount(0);
 
   // 4. Touch tap toggle on UserMenuDropdown (mocked logged-in user)
-  await page.route('**/api/auth/me', (route) =>
+  await page.route('**/api/auth/session', (route) =>
     route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
         error: null,
-        data: {
+        data: { user: {
           id: 'u-touch', name: 'Nguyễn Hải Nam 12345', email: 'touch@galaxy.vn', phone: '0901234567',
           gender: 'MALE', birthDate: '1999-01-01', role: 'MEMBER', tier: 'Star', stars: 20,
-          annualSpend: 0, earnRate: 0.03, nextTierSpend: 2000000, starsExpiresAt: '2026-12-31 16:59:59',
-        },
+          annualSpend: 0, earnRate: 0.03, nextTierSpend: 2000000, starsExpiresAt: `${new Date().getFullYear()}-12-31 17:00:00`,
+        } },
       }),
     }),
   );
@@ -112,6 +111,4 @@ test('06 - Tablet (768x1024) & Mobile (390x844) touch layout, drawer scroll-lock
   await expect(page.getByText('Bước 1/5')).toBeVisible();
   const bookingOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(bookingOverflow).toBe(true);
-
-  errors.assertClean();
 });

@@ -1,30 +1,40 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
-export interface BookableShowtimeInfo {
+interface BookableShowtimeInfo {
   id: string;
   movieSlug: string;
   cinemaId: string;
   date: string;
   time: string;
+  isBookable: boolean;
 }
 
-export async function findBookableShowtime(page: Page, skip = 0, requireRowI = false): Promise<BookableShowtimeInfo> {
-  const dates = Array.from({ length: 7 }, (_, offset) => new Date(Date.now() + 7 * 60 * 60 * 1000 + offset * 86400000).toISOString().slice(0, 10));
-  const responses = [await page.request.get('/api/showtimes')];
-  for (const date of dates.slice(1)) responses.push(await page.request.get(`/api/showtimes?date=${date}`));
-  const rows = await Promise.all(responses.map(async (response) => {
-    const json = (await response.json()) as { data: (BookableShowtimeInfo & { isBookable?: boolean })[] };
-    return json.data || [];
-  }));
-  const list = rows.flat().filter((showtime) => showtime.isBookable !== false);
-  if (requireRowI) {
-    for (const candidate of list) {
-      const seatRes = await page.request.get(`/api/showtimes/${encodeURIComponent(candidate.id)}/seats`);
-      const seatJson = (await seatRes.json()) as { data?: { rows?: string[] } };
-      if (seatJson.data?.rows?.includes('I')) return candidate;
-    }
+export function getVnNowDateTime(offsetMinutes: number) {
+  const dateTime = new Date(Date.now() + (7 * 60 + offsetMinutes) * 60_000).toISOString();
+  return { date: dateTime.slice(0, 10), time: dateTime.slice(11, 16) };
+}
+
+export async function findBookableShowtime(page: Page, index: number) {
+  const date = getVnNowDateTime(24 * 60).date;
+  const response = await page.request.get(`/api/showtimes?date=${date}&movieSlug=david&cinemaId=glx-nguyen-du`);
+  expect(response.status()).toBe(200);
+  const { data } = await response.json() as { data: BookableShowtimeInfo[] };
+  const result = data.filter((row) => row.isBookable && row.id.startsWith('e2e-hcm-'))[index];
+  if (!result) throw new Error('Missing E2E showtime fixture');
+  return result;
+}
+
+export async function quickBook(page: Page, st: BookableShowtimeInfo) {
+  const movie = page.getByLabel('Chọn Phim', { exact: true });
+  await expect(movie.locator('option')).not.toHaveCount(1);
+  await movie.selectOption(st.movieSlug);
+  for (const [field, value] of [['Rạp', st.cinemaId], ['Ngày', st.date], ['Suất', st.time]]) {
+    const select = page.locator(`select[aria-label="Chọn ${field}"]`);
+    await expect(select).toBeEnabled();
+    await select.selectOption(value);
   }
-  const picked = list[skip] ?? list[0];
-  if (!picked) throw new Error('No bookable showtime found in local D1');
-  return picked;
+  await page.getByRole('button', { name: 'Mua vé nhanh' }).click();
+  await expect(page).toHaveURL(/\/booking\?.*showtimeId=.+step=2/);
+  expect(new URL(page.url()).searchParams.get('showtimeId')).toBe(st.id);
+  await expect(page.getByText('Màn hình')).toBeVisible();
 }

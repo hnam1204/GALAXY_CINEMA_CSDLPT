@@ -1,14 +1,14 @@
+export { useMemberTickets, useStarsHistory } from './model/useMemberQueries';
 export { useAuthStore } from './model/authStore';
 export { confirmLogoutDialog } from './model/confirmLogout';
 export {
   authKeys,
+  setCurrentSession,
   useCurrentUser,
   useForgotPasswordMutation,
   useLoginMutation,
   useLogoutMutation,
-  useMemberTickets,
   useRegisterMutation,
-  useStarsHistory,
   useUpdateProfileMutation,
 } from './model/useAuthQueries';
 export type {

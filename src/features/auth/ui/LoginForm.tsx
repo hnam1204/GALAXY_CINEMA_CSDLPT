@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { mapApiErrorToFeedback } from '@/shared/feedback';
 import { Button } from '@/shared/ui/Button';
 import { useLoginMutation } from '../model/useAuthQueries';
 
@@ -22,7 +23,7 @@ export function LoginForm({ onForgot, onError }: LoginFormProps) {
     try {
       await loginMutation.mutateAsync({ email: email.trim(), password });
     } catch (error) {
-      onError(error instanceof Error ? error.message : 'Đăng nhập thất bại.');
+      onError(mapApiErrorToFeedback(error).message);
     }
   };
 

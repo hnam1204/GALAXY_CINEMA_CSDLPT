@@ -7,7 +7,7 @@ import { parseJson, resolvePaymentAlertSchema } from './adminRouteShared';
 
 export function registerAdminPaymentRoutes(app: Hono<AppEnv>) {
   app.get('/admin/payment-alerts', requireAuth, requireRole(['ADMIN', 'STAFF']), async (context) => (
-    success(context, await listPaymentAlerts(context.env.DB))
+    success(context, await listPaymentAlerts(context.env.DB, context.get('user')?.role === 'ADMIN'))
   ));
   app.post('/admin/payment-alerts/:id/resolve', requireAuth, requireRole(['ADMIN']), async (context) => {
     const user = context.get('user');

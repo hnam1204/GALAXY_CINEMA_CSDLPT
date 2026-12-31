@@ -1,3 +1,5 @@
+import { fetchJson } from '@/shared/api/requestLifecycle';
+
 export interface ApiErrorPayload {
   code?: string;
   message?: string;
@@ -56,10 +58,10 @@ function parseRetryAfter(headerValue: string | null): number | undefined {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 }
 
-export async function httpClient<T>(
+export async function requestEnvelope<T>(
   input: RequestInfo | URL,
   init: HttpClientInit = {},
-): Promise<T> {
+): Promise<{ data: T; meta?: unknown }> {
   const { json, headers, body, ...rest } = init;
   const resolvedHeaders = new Headers(headers);
   resolvedHeaders.set('Accept', 'application/json');
@@ -70,26 +72,20 @@ export async function httpClient<T>(
   }
 
   let response: Response;
+  let payload: unknown;
   try {
-    response = await fetch(input, {
+    ({ response, payload } = await fetchJson(input, {
       ...rest,
       credentials: 'include',
       headers: resolvedHeaders,
       body: resolvedBody,
-    });
+    }));
   } catch {
     throw new ApiError(
       0,
       'Không thể kết nối máy chủ. Vui lòng kiểm tra mạng và thử lại.',
       'NETWORK_ERROR',
     );
-  }
-
-  let payload: unknown = null;
-  try {
-    payload = await response.json();
-  } catch {
-    payload = null;
   }
 
   if (!response.ok) {
@@ -106,5 +102,9 @@ export async function httpClient<T>(
   if (!isEnvelope<T>(payload) || payload.data === null) {
     throw new ApiError(response.status, 'Phản hồi từ máy chủ không hợp lệ.', 'INVALID_RESPONSE');
   }
-  return payload.data;
+  return { data: payload.data, meta: payload.meta };
+}
+
+export async function httpClient<T>(input: RequestInfo | URL, init?: HttpClientInit): Promise<T> {
+  return (await requestEnvelope<T>(input, init)).data;
 }

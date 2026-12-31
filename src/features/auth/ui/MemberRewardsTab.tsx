@@ -2,7 +2,7 @@ import { QueryEmptyState, QueryErrorState, QueryLoadingState } from '@/shared/ui
 import { SectionHeading } from '@/shared/ui/SectionHeading';
 import { formatCurrency, formatDateShort } from '@/shared/lib/format';
 import type { MemberUser } from '../model/auth.types';
-import { useMemberStars } from '../model/useAuthQueries';
+import { useMemberStars } from '@/features/auth/model/useMemberQueries';
 import { StarsRedeemPanel } from './StarsRedeemPanel';
 
 const TYPE_LABELS: Record<'EARN' | 'REDEEM' | 'REFUND', string> = {

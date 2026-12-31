@@ -1,4 +1,7 @@
 import { SafeImage } from '@/shared/ui/SafeImage';
+import { ApiError } from '@/shared/api/httpClient';
+import { mapApiErrorToFeedback } from '@/shared/feedback';
+import { QueryErrorState } from '@/shared/ui/QueryState';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Calendar, Clock, Film, Play, Star } from 'lucide-react';
@@ -20,7 +23,7 @@ export default function MovieDetailPage() {
   const { slug = 'jumanji-open-world' } = useParams();
   const [trailerMovie, setTrailerMovie] = useState<MovieSummary | null>(null);
 
-  const { data: movie, isLoading, isError } = useMovieDetail(slug);
+  const { data: movie, isLoading, error, refetch } = useMovieDetail(slug);
   const { data: sidebarMovies = [] } = useMoviesByTab('showing');
   useDocumentMeta(
     movie ? `${movie.name} | Lịch Chiếu & Đặt Vé | CINEMAVERSE` : 'Chi Tiết Phim | CINEMAVERSE',
@@ -31,7 +34,10 @@ export default function MovieDetailPage() {
     return <div className="min-h-[1200px]"><div className="h-[500px] glx-skeleton" /><div className="mx-auto mt-8 h-[600px] max-w-7xl rounded glx-skeleton" /></div>;
   }
 
-  if (isError || !movie) {
+  if (error && !(error instanceof ApiError && error.status === 404)) {
+    return <QueryErrorState message={mapApiErrorToFeedback(error).message} onRetry={refetch} />;
+  }
+  if (error || !movie) {
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
         <div className="space-y-3 rounded-lg border border-neutral-200 bg-white p-8 shadow-xs">

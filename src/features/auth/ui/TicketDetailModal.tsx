@@ -1,10 +1,10 @@
 import { CheckCircle2, Copy, MapPin, Ticket } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { formatBookingStatusVi, useFeedbackStore } from '@/shared/feedback';
-import { formatCurrency, formatDateShort, sortSeatCodes } from '@/shared/lib/format';
+import { formatCurrency, formatDateShort, formatTicketSeats, formatDateTimeVn } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/Button';
 import { Modal } from '@/shared/ui/Modal';
-import { useTicketDetailQuery } from '../model/useAuthQueries';
+import { useTicketDetailQuery } from '@/features/auth/model/useMemberQueries';
 
 interface TicketDetailModalProps {
   bookingCode: string | null;
@@ -92,18 +92,14 @@ export function TicketDetailModal({ bookingCode, onClose }: TicketDetailModalPro
               <p>
                 Ghế đã đặt:{' '}
                 <strong className="text-[#034EA2]">
-                  {data.seats.length > 0
-                    ? sortSeatCodes(data.seats).join(', ')
-                    : ['CANCELLED', 'EXPIRED', 'REFUNDED'].includes(data.status)
-                      ? 'Đã nhả ghế'
-                      : '—'}
+                  {formatTicketSeats(data.seats, data.status)}
                 </strong>
               </p>
               <p className="flex items-center gap-1">
                 Soát vé:{' '}
                 {data.checkedInAt ? (
                   <strong className="inline-flex items-center gap-1 text-emerald-600">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Đã soát vé lúc {formatDateShort(data.checkedInAt)}
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Đã soát vé lúc {formatDateTimeVn(data.checkedInAt)}
                   </strong>
                 ) : (
                   <span className="text-neutral-500">Chưa soát vé</span>

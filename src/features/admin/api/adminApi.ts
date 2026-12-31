@@ -2,6 +2,7 @@ import { httpClient } from '@/shared/api/httpClient';
 import type {
   AdminMovieItem,
   AdminPaymentAlert,
+  AdminRoom,
   AdminStatsResponse,
   AdminVoucherItem,
   CheckinSuccessResponse,
@@ -28,9 +29,14 @@ export function fetchAdminMovies() {
   return httpClient<AdminMovieItem[]>('/api/admin/movies');
 }
 
+export function fetchAdminRooms(cinemaId: string, signal: AbortSignal) {
+  return httpClient<AdminRoom[]>(`/api/admin/rooms?cinemaId=${encodeURIComponent(cinemaId)}`, { signal });
+}
+
 export function createAdminShowtimeRequest(payload: {
   movieId: string;
   cinemaId: string;
+  roomId: string;
   showDate: string;
   showTime: string;
   format: string;

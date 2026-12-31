@@ -12,7 +12,7 @@ export interface AdminRecentBooking {
 }
 
 export interface AdminStatsResponse {
-  totalRevenue: number;
+  totalRevenue?: number;
   paidBookingsCount: number;
   todayBookingsCount: number;
   checkedInCount: number;
@@ -35,11 +35,13 @@ export interface AdminPaymentAlert {
   id: string;
   bookingId: string | null;
   bookingCode: string | null;
-  amount: number;
-  expectedAmount: number | null;
-  discrepancyAmount: number;
+  amount?: number;
+  expectedAmount?: number | null;
+  discrepancyAmount?: number;
+  canRefundTicket?: boolean;
+  attemptCount?: number;
   status: string;
-  transferContent: string;
+  transferContent?: string;
   createdAt: string;
 }
 
@@ -48,6 +50,13 @@ export interface AdminMovieItem {
   slug: string;
   name: string;
   status: string;
+}
+
+export interface AdminRoom {
+  id: string;
+  name: string;
+  format: string;
+  cinemaId: string;
 }
 
 export interface AdminVoucherItem {

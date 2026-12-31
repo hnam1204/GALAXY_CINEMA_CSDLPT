@@ -60,6 +60,23 @@ export function formatDateShort(dateStr: string): string {
   });
 }
 
-export function sortSeatCodes(seats: readonly string[]): string[] {
+export function formatDateTimeVn(raw: string): string {
+  const date = parseDateSafe(raw);
+  return date?.toLocaleString('vi-VN', {
+    dateStyle: 'short', timeStyle: 'medium', timeZone: 'Asia/Ho_Chi_Minh',
+  }) ?? '—';
+}
+
+export function sortSeatsNatural(seats: readonly string[]): string[] {
   return [...seats].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+}
+
+export const sortSeatCodes = sortSeatsNatural;
+
+export function formatTicketSeats(seats: readonly string[], status: string): string {
+  const codes = sortSeatsNatural(seats).join(', ');
+  if (['CANCELLED', 'EXPIRED', 'REFUNDED'].includes(status)) {
+    return codes ? `${codes} · Đã nhả ghế` : 'Đã nhả ghế';
+  }
+  return codes || '—';
 }

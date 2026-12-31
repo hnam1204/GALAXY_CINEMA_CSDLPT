@@ -32,7 +32,7 @@ export async function getUserAnnualSpend(db: D1Database, userId: string): Promis
     db,
     `SELECT COALESCE(SUM(total_amount), 0) AS total
      FROM bookings
-     WHERE user_id = ? AND status = 'PAID' AND created_at >= ? AND created_at <= ?`,
+     WHERE user_id = ? AND status = 'PAID' AND COALESCE(paid_at, created_at) >= ? AND COALESCE(paid_at, created_at) < ?`,
     userId,
     startUtc,
     endUtc,

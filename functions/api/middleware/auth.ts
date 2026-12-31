@@ -11,6 +11,7 @@ async function resolveSessionUser(context: AppContext): Promise<AuthUser | null>
   const token = getSessionCookie(context);
   if (!token) return null;
   const tokenHash = await sha256Hex(token);
+  context.set('sessionHash', tokenHash);
   return findSessionUserByTokenHash(context.env.DB, tokenHash);
 }
 

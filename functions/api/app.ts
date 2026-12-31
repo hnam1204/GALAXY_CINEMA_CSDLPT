@@ -16,10 +16,11 @@ import { registerHealthRoute } from './routes/health';
 import { registerMemberRoutes } from './routes/member';
 import { registerSeatRoutes } from './routes/seats';
 import { registerWebhookRoutes } from './routes/webhooks';
+import { requestAudit } from './middleware/requestAudit';
 import { csrfProtection } from './middleware/csrf';
 
 export const apiApp = new Hono<AppEnv>().basePath('/api');
-apiApp.use('*', csrfProtection);
+apiApp.use('*', requestAudit, csrfProtection);
 registerHealthRoute(apiApp);
 registerGeoRoute(apiApp);
 registerCatalogRoutes(apiApp);

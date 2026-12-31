@@ -3,6 +3,7 @@ import { Clapperboard, MapPin, Sparkles } from 'lucide-react';
 import { PREMIUM_HALLS } from '@/features/showtime';
 import { ROUTES } from '@/shared/config/constants';
 import { useDocumentMeta } from '@/shared/lib/useDocumentMeta';
+import { SafeImage } from '@/shared/ui/SafeImage';
 
 const FORMAT_SPECS = [
   { code: 'IMAX', desc: 'Màn hình cong cực đại, khung hình mở rộng tối đa tầm nhìn.' },
@@ -49,9 +50,18 @@ export default function PremiumHallPage() {
               to={`${ROUTES.cinemas}/${hall.cinemaSlug}`}
               className="group flex flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-[#F58020] hover:shadow-md"
             >
-              <div className={`relative flex aspect-[16/9] w-full flex-col justify-between overflow-hidden bg-gradient-to-br ${hall.themeClass} p-4 text-white`}>
+              <div className={`relative isolate flex aspect-[16/9] w-full flex-col justify-between overflow-hidden bg-gradient-to-br ${hall.themeClass} p-4 text-white`}>
+                <SafeImage
+                  kind="banner"
+                  src={`/halls/${hall.id}.webp`}
+                  alt={`Minh họa phòng chiếu ${hall.badges[0]} tại ${hall.name}`}
+                  width={960}
+                  height={540}
+                  loading="lazy"
+                  className="absolute inset-0 -z-10 h-full w-full object-cover"
+                />
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 rounded bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-1.5 rounded bg-black/65 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
                     <Clapperboard className="h-3.5 w-3.5 text-[#F58020]" /> CINEMAVERSE PREMIUM
                   </span>
                 </div>

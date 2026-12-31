@@ -1,7 +1,7 @@
 import { queryAll } from '../lib/db';
 import { getCurrentVnYearEndUtc } from '../lib/loyaltyPolicy';
 import { ApiError } from '../lib/response';
-import { addStarsLedgerEntry } from './starsLedgerRepository';
+import { voucherBoundary } from '../lib/voucherPricing';
 import { getAvailableStarsBalance } from './userStarsRepository';
 
 const VOUCHER_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -57,7 +57,7 @@ export async function getUserRedeemedVouchers(
     minOrder: row.min_order,
     expiresAt: row.valid_to,
     isUsed: row.max_usage > 0 && row.used_count >= row.max_usage,
-    isExpired: Boolean(row.valid_to && Date.parse(row.valid_to) < nowMs),
+    isExpired: Boolean(row.valid_to && voucherBoundary(row.valid_to, true) <= nowMs),
   }));
 }
 
@@ -72,7 +72,7 @@ export async function redeemStarsForVoucher(
   const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
   const ledgerId = crypto.randomUUID();
 
-  const deductResult = await db
+  const deduct = db
     .prepare(
       `INSERT INTO stars_ledger (id, user_id, booking_id, type, delta, idempotency_key, expires_at)
        SELECT ?, ?, NULL, 'REDEEM', -?, ?, ?
@@ -81,30 +81,15 @@ export async function redeemStarsForVoucher(
               - (SELECT COALESCE(SUM(stars_used), 0) FROM bookings
                  WHERE user_id = ? AND status = 'PENDING' AND expires_at > datetime('now'))) >= ?`,
     )
-    .bind(ledgerId, userId, stars, `voucher:${voucherCode}`, getCurrentVnYearEndUtc(), userId, userId, stars)
-    .run();
-
-  if (!deductResult.meta.changes) {
+    .bind(ledgerId, userId, stars, `voucher:${voucherCode}`, getCurrentVnYearEndUtc(), userId, userId, stars);
+  const issue = db.prepare(
+    `INSERT INTO vouchers (code, discount_type, value, min_order, max_usage, used_count, valid_from, valid_to, is_active, owner_user_id)
+     SELECT ?, 'FIXED', ?, ?, 1, 0, datetime('now'), ?, 1, ?
+     WHERE EXISTS (SELECT 1 FROM stars_ledger WHERE id = ? AND user_id = ?)`,
+  ).bind(voucherCode, discountValue, minOrder, expiresAt, userId, ledgerId, userId);
+  const [debit, voucher] = await db.batch([deduct, issue]);
+  if (debit.meta.changes !== 1 || voucher.meta.changes !== 1) {
     throw new ApiError(400, 'INSUFFICIENT_STARS', 'Số dư Stars khả dụng không đủ để đổi gói này');
-  }
-
-  try {
-    await db
-      .prepare(
-        `INSERT INTO vouchers (code, discount_type, value, min_order, max_usage, used_count, valid_from, valid_to, is_active, owner_user_id)
-         VALUES (?, 'FIXED', ?, ?, 1, 0, datetime('now'), ?, 1, ?)`,
-      )
-      .bind(voucherCode, discountValue, minOrder, expiresAt, userId)
-      .run();
-  } catch (error) {
-    await addStarsLedgerEntry(db, {
-      id: crypto.randomUUID(),
-      userId,
-      delta: stars,
-      type: 'REFUND',
-      idempotencyKey: `voucher-rollback:${voucherCode}`,
-    });
-    throw error;
   }
 
   const remainingStars = await getAvailableStarsBalance(db, userId);

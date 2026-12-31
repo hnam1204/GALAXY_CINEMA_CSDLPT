@@ -41,7 +41,7 @@ export function getVnYearRangeUtc(now: Date = new Date()): {
   return {
     year: vnYear,
     startUtc: `${vnYear - 1}-12-31 17:00:00`,
-    endUtc: `${vnYear}-12-31 16:59:59`,
+    endUtc: `${vnYear}-12-31 17:00:00`,
     expiresDisplay: `31/12/${vnYear}`,
   };
 }

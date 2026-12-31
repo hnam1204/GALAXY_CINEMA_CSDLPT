@@ -58,10 +58,12 @@ export interface PaymentAlert {
   id: string;
   bookingId: string | null;
   bookingCode: string | null;
-  amount: number;
-  expectedAmount: number | null;
-  discrepancyAmount: number;
+  amount?: number;
+  expectedAmount?: number | null;
+  discrepancyAmount?: number;
   status: string;
-  transferContent: string;
+  transferContent?: string;
+  canRefundTicket?: boolean;
+  attemptCount?: number;
   createdAt: string;
 }

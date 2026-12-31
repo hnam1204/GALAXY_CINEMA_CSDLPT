@@ -4,7 +4,7 @@ import { generateSessionToken, hashPassword, sha256Hex, verifyPassword } from '.
 import type { AppEnv } from '../lib/db';
 import { ApiError, success } from '../lib/response';
 import { enforceAuthRateLimit, getClientIp, resetAuthRateLimit } from '../lib/rateLimit';
-import { requireAuth } from '../middleware/auth';
+import { optionalAuth, requireAuth } from '../middleware/auth';
 import { addStarsLedgerEntry } from '../repositories/memberRepository';
 import {
   createSession,
@@ -16,7 +16,6 @@ import {
 } from '../repositories/userRepository';
 import { forgotSchema, loginSchema, registerSchema } from './authSchemas';
 import { parseBody } from './authRouteShared';
-
 function mapUniqueConstraintError(error: unknown): never {
   if (error instanceof Error) {
     if (/UNIQUE.*users\.phone|users\.phone.*UNIQUE|idx_users_phone_unique/i.test(error.message)) {
@@ -80,7 +79,7 @@ export function registerAuthRoutes(app: Hono<AppEnv>) {
     await enforceAuthRateLimit(context.env.DB, ipKey, 10);
     await enforceAuthRateLimit(context.env.DB, accountKey, 10);
     const record = await findUserByEmail(context.env.DB, input.email);
-    const valid = record ? await verifyPassword(input.password, record.password_hash) : false;
+    const valid = await verifyPassword(input.password, record?.password_hash ?? null);
     if (!record || !valid) {
       throw new ApiError(401, 'INVALID_CREDENTIALS', 'Email hoặc mật khẩu không chính xác');
     }
@@ -106,6 +105,7 @@ export function registerAuthRoutes(app: Hono<AppEnv>) {
     return success(context, { ok: true });
   });
 
+  app.get('/auth/session', optionalAuth, (context) => success(context, { user: context.get('user') }));
   app.get('/auth/me', requireAuth, (context) => success(context, context.get('user')));
 
   app.post('/auth/forgot-password', async (context) => {
@@ -114,7 +114,6 @@ export function registerAuthRoutes(app: Hono<AppEnv>) {
     const accountKey = `forgot:acct:${input.email.trim().toLowerCase()}`;
     await enforceAuthRateLimit(context.env.DB, ipKey, 10);
     await enforceAuthRateLimit(context.env.DB, accountKey, 10);
-    return success(context, {
-      message: 'Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được gửi.',
-    });
-  }); }
+    throw new ApiError(503, 'SERVER_MISCONFIGURED', 'Tạm thời chưa có dịch vụ gửi thư khôi phục mật khẩu.');
+  });
+}

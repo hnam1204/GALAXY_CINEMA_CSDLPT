@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, QrCode, XCircle } from 'lucide-react';
 import { ApiError } from '@/shared/api/httpClient';
+import { sortSeatsNatural, formatDateTimeVn } from '@/shared/lib/format';
 import { mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
 import { Button } from '@/shared/ui/Button';
 import type { CheckinSuccessResponse } from '../api/adminApi';
@@ -30,11 +31,8 @@ export function AdminCheckinTab({ role }: AdminCheckinTabProps) {
       setInput('');
       setReason('');
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'ALREADY_CHECKED_IN') {
-        setResult({ kind: 'already', message: error.message });
-      } else {
-        setResult({ kind: 'invalid', message: mapApiErrorToFeedback(error).message });
-      }
+      const already = error instanceof ApiError && error.code === 'ALREADY_CHECKED_IN';
+      setResult({ kind: already ? 'already' : 'invalid', message: mapApiErrorToFeedback(error).message });
     }
   };
 
@@ -105,8 +103,8 @@ export function AdminCheckinTab({ role }: AdminCheckinTabProps) {
           <p><strong>Phim:</strong> {result.data.movieName}</p>
           <p><strong>Rạp / Phòng:</strong> {result.data.cinemaName} — {result.data.roomName} ({result.data.format})</p>
           <p><strong>Suất chiếu:</strong> {result.data.showTime} ({result.data.showDate})</p>
-          <p><strong>Ghế:</strong> {result.data.seats.join(', ')}</p>
-          <p className="text-xs text-emerald-700">Soát lúc: {result.data.checkedInAt}</p>
+          <p><strong>Ghế:</strong> {sortSeatsNatural(result.data.seats).join(', ')}</p>
+          <p className="text-xs text-emerald-700">Soát lúc: {formatDateTimeVn(result.data.checkedInAt)}</p>
         </div>
       )}
 

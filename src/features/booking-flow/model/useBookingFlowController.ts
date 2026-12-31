@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore, useCurrentUser } from '@/features/auth';
 import { useCinemaGroups, useShowtimes } from '@/features/showtime';
+import { ApiError } from '@/shared/api/httpClient';
 import {
   useBookingDetail,
   useCancelBookingMutation,
@@ -53,11 +54,14 @@ export function useBookingFlowController() {
   });
   const fallbackMatch = showtimeIdParam ? undefined : fallback.data?.find((item) => item.time === timeParam && item.cinemaId === cinemaParam);
   const restored = useBookingDetail(codeParam, Boolean(codeParam));
+  const recoverable = !!restored.error && (!(restored.error instanceof ApiError) ||
+    restored.error.status === 0 || restored.error.status === 429 || restored.error.status >= 500);
 
   const holdTimer = useBookingFlowSync({
     showtimeIdParam, movieParam, cinemaParam, dateParam, timeParam, requestedStep,
     fallbackShowtimeId: fallbackMatch?.id || '', fallbackFormat: fallbackMatch?.format || '',
-    fallbackLoading: fallback.isLoading, codeParam, restored: restored.data, restoredError: restored.isError,
+    fallbackLoading: fallback.isLoading, codeParam, restored: restored.isError ? undefined : restored.data,
+    restoredError: recoverable ? null : restored.error,
     navigate, release: releaseMutation.mutate, setFlowError,
   });
 
@@ -92,6 +96,7 @@ export function useBookingFlowController() {
   return {
     ...store,
     holdTimer,
+    retryRestore: recoverable && !store.pendingBooking ? restored.refetch : undefined,
     flowError,
     holdMessage,
     activePending,

@@ -89,6 +89,14 @@ export function Step1SelectShowtime() {
         </button>
         {openSection === 'time' && (
           <div className="mt-4 space-y-4">
+            <select
+              aria-label="Ngày xem phim"
+              value={activeDate}
+              onChange={(event) => setSelection({ date: event.target.value, showtimeId: '', time: '', format: '' })}
+              className="w-full rounded border border-neutral-300 px-3 py-2 text-sm"
+            >
+              {SHOWTIME_DATES.map((day) => <option key={day.id} value={day.id}>{day.label} · {day.sub}</option>)}
+            </select>
             {cinemas.length === 0 ? (
               <p className="text-sm text-neutral-500">Vui lòng chọn vị trí trước.</p>
             ) : (

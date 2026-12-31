@@ -2,6 +2,7 @@ import type { Hono } from 'hono';
 import { hasIncompleteSweetboxPair } from '../../../src/shared/lib/seatRules';
 import { calculateBookingQuote } from '../lib/bookingPricing';
 import { queryFirst, type AppEnv } from '../lib/db';
+import { enforceAuthRateLimit } from '../lib/rateLimit';
 import { ApiError, success } from '../lib/response';
 import { assertSeatCodesExist } from '../lib/seatValidation';
 import { requireAuth } from '../middleware/auth';
@@ -13,10 +14,10 @@ import {
   findVoucherByCode,
   loadActiveCombos,
 } from '../repositories/bookingRepository';
-import { cleanupExpiredSeats, getShowtimeSeatMap } from '../repositories/seatHoldRepository';
+import { getShowtimeSeatMap } from '../repositories/seatHoldRepository';
 import { getAvailableStarsBalance } from '../repositories/userRepository';
 import {
-  assertBookingAccess,
+  assertBookingCancelAccess,
   createBookingSchema,
   generateBookingCode,
   parseJson,
@@ -70,16 +71,17 @@ export function registerBookingWriteRoutes(app: Hono<AppEnv>) {
     if (input.paymentMethod !== 'sepay') {
       throw new ApiError(400, 'UNSUPPORTED_PAYMENT_METHOD', 'Hiện chỉ hỗ trợ thanh toán VietQR SePay');
     }
-    await cleanupExpiredSeats(context.env.DB);
+    await enforceAuthRateLimit(context.env.DB, `booking:${user.id}`, 15);
     const quote = await buildQuote(context.env.DB, user.id, input);
     const bookingCode = generateBookingCode();
+    const payment = paymentDetails(context.env, bookingCode, quote.totalAmount);
     const { expiresAt } = await createPendingBookingAtomic(context.env.DB, {
       id: crypto.randomUUID(), bookingCode, userId: user.id, showtimeId: input.showtimeId,
       holdToken: input.holdToken, paymentMethod: input.paymentMethod, quote,
     });
     return success(context, {
       bookingCode, status: 'PENDING', totalAmount: quote.totalAmount, expiresAt,
-      payment: paymentDetails(context.env, bookingCode, quote.totalAmount),
+      payment,
     }, undefined, 201);
   });
 
@@ -90,7 +92,7 @@ export function registerBookingWriteRoutes(app: Hono<AppEnv>) {
     if (!row) throw new ApiError(404, 'BOOKING_NOT_FOUND', 'Không tìm thấy đơn đặt vé');
     const user = context.get('user');
     if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập để tiếp tục');
-    assertBookingAccess(row.user_id, user);
+    assertBookingCancelAccess(row.user_id, user);
     if (row.status !== 'PENDING') throw new ApiError(409, 'BOOKING_NOT_PENDING', 'Chỉ có thể hủy đơn đang chờ thanh toán');
     await cancelPendingBooking(context.env.DB, row.id);
     return success(context, { bookingCode: row.booking_code, status: 'CANCELLED' });

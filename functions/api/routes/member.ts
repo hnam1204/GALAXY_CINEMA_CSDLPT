@@ -1,6 +1,7 @@
 import type { Hono } from 'hono';
 import { hashPassword, verifyPassword } from '../lib/crypto';
-import type { AppEnv } from '../lib/db';
+import { queryFirst, type AppEnv } from '../lib/db';
+import { enforceAuthRateLimit } from '../lib/rateLimit';
 import { ApiError, success } from '../lib/response';
 import { requireAuth } from '../middleware/auth';
 import {
@@ -22,7 +23,17 @@ export function registerMemberRoutes(app: Hono<AppEnv>) {
   app.get('/member/tickets', requireAuth, async (context) => {
     const user = context.get('user');
     if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập');
-    return success(context, await getUserTickets(context.env.DB, user.id));
+    const page = Number(context.req.query('page') ?? 1);
+    const requested = Number(context.req.query('limit') ?? 30);
+    if (![page, requested].every((n) => Number.isSafeInteger(n) && n >= 1) || page > 1_000_000) {
+      throw new ApiError(400, 'INVALID_QUERY', 'Trang và số lượng vé phải là số nguyên dương');
+    }
+    const limit = Math.min(requested, 50);
+    const [tickets, count] = await Promise.all([
+      getUserTickets(context.env.DB, user.id, page, limit),
+      queryFirst<{ total: number }>(context.env.DB, 'SELECT COUNT(*) AS total FROM bookings WHERE user_id = ?', user.id),
+    ]);
+    return success(context, tickets, { page, limit, total: count?.total ?? 0 });
   });
 
   app.get('/member/stars-history', requireAuth, async (context) => {
@@ -44,6 +55,7 @@ export function registerMemberRoutes(app: Hono<AppEnv>) {
   app.post('/member/stars/redeem', requireAuth, async (context) => {
     const user = context.get('user');
     if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập');
+    await enforceAuthRateLimit(context.env.DB, `redeem:${user.id}`, 10);
     const input = await parseBody(context.req.raw, redeemStarsSchema);
     const result = await redeemStarsForVoucher(context.env.DB, user.id, input.stars);
     return success(context, result, undefined, 201);
@@ -52,12 +64,14 @@ export function registerMemberRoutes(app: Hono<AppEnv>) {
   app.post('/member/change-password', requireAuth, async (context) => {
     const user = context.get('user');
     if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập');
+    await enforceAuthRateLimit(context.env.DB, `password:${user.id}`, 5);
     const input = await parseBody(context.req.raw, changePasswordSchema);
     const currentHash = await findUserPasswordHashById(context.env.DB, user.id);
     const valid = currentHash ? await verifyPassword(input.currentPassword, currentHash) : false;
-    if (!valid) throw new ApiError(400, 'INVALID_CURRENT_PASSWORD', 'Mật khẩu hiện tại không chính xác');
+    if (!currentHash || !valid) throw new ApiError(400, 'INVALID_CURRENT_PASSWORD', 'Mật khẩu hiện tại không chính xác');
     const nextHash = await hashPassword(input.newPassword);
-    await updateUserPasswordHash(context.env.DB, user.id, nextHash);
+    const changed = await updateUserPasswordHash(context.env.DB, user.id, nextHash, context.get('sessionHash'), currentHash);
+    if (!changed) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập lại');
     return success(context, { ok: true });
   });
 

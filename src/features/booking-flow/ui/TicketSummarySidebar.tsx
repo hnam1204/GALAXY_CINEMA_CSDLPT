@@ -76,6 +76,7 @@ export function TicketSummarySidebar({
       )}
       <div className="space-y-1.5 border-t border-dashed border-[#999999] pt-3 text-xs">
         <p className="font-bold text-[#333333]">{cinema?.name || 'Chưa chọn rạp'}</p>
+        {cinema?.address && <p className="text-neutral-500">{cinema.address}</p>}
         <p className="text-neutral-600">
           Suất: <strong className="text-[#333333]">{time || '--:--'}</strong> -{' '}
           {date ? formatDateShort(date) : 'Chưa chọn ngày'}

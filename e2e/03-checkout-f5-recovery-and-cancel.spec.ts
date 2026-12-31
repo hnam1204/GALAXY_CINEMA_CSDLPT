@@ -1,15 +1,10 @@
-import { expect, test } from '@playwright/test';
-import {
-  attachErrorGuards,
-  fillRegisterForm,
-  findBookableShowtime,
-  parseVndAmount,
-  setApiTestIp,
-} from './helpers/testUtils';
+import { expect } from '@playwright/test';
+import { expectRejection, test } from './helpers/browser';
+import { fillRegisterForm, parseVndAmount } from './helpers/testUtils';
+import { findBookableShowtime, quickBook } from './helpers/showtimeUtils';
+import { verifyCancellation } from './helpers/cancellation';
 
 test('03 - Combo, single bank transfer, VietQR F5 recovery & cancel release', async ({ page }) => {
-  await setApiTestIp(page, '10.0.0.3');
-  const errors = attachErrorGuards(page);
   const email = `e2e_user_${Date.now()}@galaxy.vn`;
   const st = await findBookableShowtime(page, 1);
 
@@ -21,13 +16,7 @@ test('03 - Combo, single bank transfer, VietQR F5 recovery & cancel release', as
   await page.getByRole('button', { name: 'Bắt đầu khám phá' }).click();
   await expect(page.getByText('20 ★')).toBeVisible();
 
-  // QuickBooking to Step 2
-  await page.locator('select[aria-label="Chọn Phim"]').selectOption(st.movieSlug);
-  await page.locator('select[aria-label="Chọn Rạp"]').selectOption(st.cinemaId);
-  await page.locator('select[aria-label="Chọn Ngày"]').selectOption(st.date);
-  await page.locator('select[aria-label="Chọn Suất"]').selectOption(st.time);
-  await page.getByRole('button', { name: 'Mua vé nhanh' }).click();
-  await expect(page.getByText('Màn hình')).toBeVisible();
+  await quickBook(page, st);
 
   // P3: Select D5 then D4 -> natural seat sort must render "D4, D5" (not "D5, D4")
   const seatRows = page.locator('div[class*="min-w-[480px]"] > div');
@@ -62,7 +51,8 @@ test('03 - Combo, single bank transfer, VietQR F5 recovery & cancel release', as
   expect(parseVndAmount((await page.locator('aside .text-lg').textContent()) || '')).toBe(totalBase - 20_000);
 
   await page.getByPlaceholder('Nhập mã giảm giá').fill('SAI123');
-  await page.getByRole('button', { name: 'Áp dụng' }).click();
+  await expectRejection(page, 'POST', '/api/bookings/quote', 400, () =>
+    page.getByRole('button', { name: 'Áp dụng' }).click());
   await expect(page.locator('aside .text-lg')).toHaveText(new RegExp(totalBase.toLocaleString('vi-VN').replace(/\./g, '\\.')));
 
   // Re-apply GALAXY20 + 20 Stars
@@ -97,43 +87,5 @@ test('03 - Combo, single bank transfer, VietQR F5 recovery & cancel release', as
   await expect(page.locator('aside')).toContainText('Stars 20.000 đ');
   expect(parseVndAmount((await page.locator('aside .text-lg').textContent()) || '')).toBe(totalBeforePay);
 
-  // Cancel booking & verify B1, B2 are immediately free again
-  let cancelRequests = 0;
-  await page.route('**/api/bookings/**', async (route) => {
-    if (!route.request().url().endsWith('/cancel')) {
-      await route.continue();
-      return;
-    }
-    cancelRequests += 1;
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-    await route.continue({ headers: { ...route.request().headers(), 'cf-connecting-ip': '10.0.0.3' } });
-  });
-  await page.getByRole('button', { name: 'Hủy đơn & Chọn lại' }).click();
-  const confirmModal = page.locator('[role="alertdialog"]');
-  await expect(confirmModal).toBeVisible();
-  await expect(confirmModal).toContainText(/Tuyệt đối không hủy nếu bạn đã chuyển khoản/);
-  await expect(confirmModal).toHaveAttribute('aria-labelledby', /.+/);
-  expect(await confirmModal.evaluate((el) => getComputedStyle(el).zIndex)).toBe('80');
-
-  const confirmCancelBtn = confirmModal.getByRole('button', { name: 'Xác nhận hủy' });
-  await confirmCancelBtn.evaluate((element) => {
-    element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-  });
-  await expect(page.getByText('Màn hình')).toBeVisible();
-  await expect(page.getByTestId('feedback-toast').first()).toContainText(/Đã hủy đơn chờ thanh toán/);
-  expect(cancelRequests).toBe(1);
-  // Cart & total must reset cleanly to 0 đ after cancel
-  await expect(page.getByText('Đã chọn: 0/8')).toBeVisible();
-  expect(parseVndAmount((await page.locator('aside .text-lg').textContent()) || '')).toBe(0);
-  const seatRowsAfter = page.locator('div[class*="min-w-[480px]"] > div');
-  await expect(seatRowsAfter.nth(1).locator('button').nth(0)).toBeEnabled();
-  await expect(seatRowsAfter.nth(1).locator('button').nth(1)).toBeEnabled();
-
-  // Cancelled ticket in /tai-khoan shows "Đã nhả ghế" instead of blank "Ghế:"
-  await page.goto('/tai-khoan?tab=tickets');
-  await expect(page.getByText(bookingCode)).toBeVisible();
-  await expect(page.getByText('Đã nhả ghế').first()).toBeVisible();
-
-  errors.assertClean();
+  await verifyCancellation(page, bookingCode);
 });

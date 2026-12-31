@@ -17,7 +17,7 @@ function isAllowedOrigin(value: string, requestUrl: URL): boolean {
 }
 
 export const csrfProtection: MiddlewareHandler<AppEnv> = async (context, next) => {
-  if (!MUTATING_METHODS.has(context.req.method) || context.req.path.endsWith('/webhooks/sepay')) {
+  if (!MUTATING_METHODS.has(context.req.method) || context.req.path === '/api/webhooks/sepay') {
     await next();
     return;
   }
@@ -28,7 +28,7 @@ export const csrfProtection: MiddlewareHandler<AppEnv> = async (context, next) =
   const origin = context.req.header('Origin');
   const referer = context.req.header('Referer');
   const source = origin || referer;
-  if (source && !isAllowedOrigin(source, requestUrl)) {
+  if (!source || !isAllowedOrigin(source, requestUrl)) {
     throw new ApiError(403, 'CSRF_FORBIDDEN', 'Yêu cầu không hợp lệ từ nguồn bên ngoài');
   }
   await next();

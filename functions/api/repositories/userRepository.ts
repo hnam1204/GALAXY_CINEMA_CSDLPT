@@ -42,8 +42,18 @@ export async function findUserPasswordHashById(db: D1Database, userId: string): 
   return row?.password_hash ?? null;
 }
 
-export async function updateUserPasswordHash(db: D1Database, userId: string, passwordHash: string): Promise<void> {
-  await db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(passwordHash, userId).run();
+export async function updateUserPasswordHash(
+  db: D1Database, userId: string, passwordHash: string, sessionHash: string, previousHash: string,
+): Promise<boolean> {
+  const [updated] = await db.batch([
+    db.prepare(`UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?
+      AND EXISTS (SELECT 1 FROM sessions WHERE user_id = ? AND token_hash = ? AND expires_at > datetime('now'))`)
+      .bind(passwordHash, userId, previousHash, userId, sessionHash),
+    db.prepare(`DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?
+      AND EXISTS (SELECT 1 FROM users WHERE id = ? AND password_hash = ?)`)
+      .bind(userId, sessionHash, userId, passwordHash),
+  ]);
+  return updated.meta.changes === 1;
 }
 
 export async function findUserByPhone(db: D1Database, phone: string): Promise<{ id: string } | null> {
@@ -83,11 +93,8 @@ export async function createSession(
   db: D1Database,
   payload: { id: string; userId: string; tokenHash: string },
 ): Promise<void> {
-  await db.batch([
-    db.prepare("DELETE FROM sessions WHERE expires_at <= datetime('now')"),
-    db.prepare("INSERT INTO sessions (id, user_id, token_hash, expires_at) VALUES (?, ?, ?, datetime('now', '+7 days'))")
-      .bind(payload.id, payload.userId, payload.tokenHash),
-  ]);
+  await db.prepare("INSERT INTO sessions (id, user_id, token_hash, expires_at) VALUES (?, ?, ?, datetime('now', '+7 days'))")
+    .bind(payload.id, payload.userId, payload.tokenHash).run();
 }
 
 export async function findSessionUserByTokenHash(db: D1Database, tokenHash: string): Promise<AuthUser | null> {

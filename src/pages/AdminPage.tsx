@@ -69,7 +69,7 @@ export default function AdminPage() {
           ))}
       </div>
 
-      {tab === 'dashboard' && <AdminDashboardTab />}
+      {tab === 'dashboard' && <AdminDashboardTab isAdmin={user.role === 'ADMIN'} />}
       {tab === 'checkin' && <AdminCheckinTab role={user.role} />}
       {tab === 'catalog' && user.role === 'ADMIN' && <AdminCatalogTab />}
     </div>

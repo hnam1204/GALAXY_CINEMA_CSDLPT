@@ -1,36 +1,38 @@
 import { queryAll, queryFirst } from '../lib/db';
-import { getCurrentVnYearEndUtc } from '../lib/loyaltyPolicy';
 import { ApiError } from '../lib/response';
+import { SEAT_SNAPSHOT_SQL } from './bookingLifecycleRepository';
 import type { PaymentAlert } from './adminTypes';
 
 const ALERT_STATUSES = "'LATE_PAYMENT_NEEDS_REFUND', 'UNDERPAID', 'OVERPAID_MATCHED', 'UNMATCHED'";
+const CAN_REFUND = `p.status = 'OVERPAID_MATCHED' AND b.status = 'PAID' AND b.checked_in_at IS NULL
+  AND (b.paid_transaction_id = p.id OR (b.paid_transaction_id IS NULL AND NOT EXISTS (
+    SELECT 1 FROM payment_transactions other WHERE other.booking_id = b.id
+      AND other.status IN ('MATCHED', 'OVERPAID_MATCHED') AND other.id <> p.id)))`;
 
-export async function listPaymentAlerts(db: D1Database): Promise<PaymentAlert[]> {
-  const rows = await queryAll<{
-    id: string;
-    booking_id: string | null;
-    booking_code: string | null;
-    amount: number;
-    expected_amount: number | null;
-    discrepancy_amount: number;
-    status: string;
-    transfer_content: string;
-    created_at: string;
-  }>(db, `SELECT p.id, p.booking_id, b.booking_code, p.amount, p.expected_amount,
-    p.discrepancy_amount, p.status, p.transfer_content, p.created_at
-    FROM payment_transactions p LEFT JOIN bookings b ON b.id = p.booking_id
-    WHERE p.status IN (${ALERT_STATUSES}) AND p.resolved_at IS NULL ORDER BY p.created_at DESC`);
-  return rows.map((row) => ({
-    id: row.id,
-    bookingId: row.booking_id,
-    bookingCode: row.booking_code,
-    amount: row.amount,
-    expectedAmount: row.expected_amount,
-    discrepancyAmount: row.discrepancy_amount,
-    status: row.status,
-    transferContent: row.transfer_content,
-    createdAt: row.created_at,
-  }));
+export async function listPaymentAlerts(db: D1Database, isAdmin = false): Promise<PaymentAlert[]> {
+  const details = isAdmin ? `, p.amount, p.expected_amount AS expectedAmount,
+    p.discrepancy_amount AS discrepancyAmount, p.transfer_content AS transferContent,
+    p.attempt_count AS attemptCount, (${CAN_REFUND}) AS canRefundTicket` : '';
+  const rows = await queryAll<PaymentAlert>(db,
+    `SELECT p.id, p.booking_id AS bookingId, b.booking_code AS bookingCode,
+       p.status, p.created_at AS createdAt ${details}
+     FROM payment_transactions p LEFT JOIN bookings b ON b.id = p.booking_id
+     WHERE p.resolved_at IS NULL AND (p.status IN (${ALERT_STATUSES})
+       OR (p.status = 'RECEIVED' AND p.created_at < datetime('now', '-2 minutes')))
+     ORDER BY p.created_at DESC, p.id DESC`,
+  );
+  return isAdmin ? rows.map((row) => ({ ...row, canRefundTicket: Boolean(row.canRefundTicket) })) : rows;
+}
+
+async function resolutionConflict(db: D1Database, transactionId: string): Promise<never> {
+  const row = await queryFirst<{ resolved_at: string | null }>(db,
+    `SELECT resolved_at FROM payment_transactions WHERE id = ? AND status IN (${ALERT_STATUSES})`, transactionId,
+  );
+  if (!row) throw new ApiError(404, 'PAYMENT_ALERT_NOT_FOUND', 'Không tìm thấy cảnh báo cần đối soát.');
+  if (row.resolved_at !== null) {
+    throw new ApiError(409, 'PAYMENT_ALERT_ALREADY_RESOLVED', 'Giao dịch này đã được xử lý.');
+  }
+  throw new ApiError(409, 'PAYMENT_ALERT_NOT_REFUNDABLE', 'Giao dịch không đủ điều kiện hoàn toàn bộ vé.');
 }
 
 export async function resolvePaymentAlert(
@@ -40,48 +42,41 @@ export async function resolvePaymentAlert(
   note: string,
   markRefunded: boolean,
 ): Promise<{ id: string; resolved: true; refunded: boolean }> {
-  const alert = await queryFirst<{
-    id: string;
-    booking_id: string | null;
-    booking_status: string | null;
-    booking_user_id: string | null;
-  }>(
-    db,
-    `SELECT p.id, p.booking_id, b.status AS booking_status, b.user_id AS booking_user_id FROM payment_transactions p
-     LEFT JOIN bookings b ON b.id = p.booking_id WHERE p.id = ? AND p.resolved_at IS NULL LIMIT 1`,
-    transactionId,
-  );
-  if (!alert) throw new ApiError(404, 'PAYMENT_ALERT_NOT_FOUND', 'Không tìm thấy giao dịch cần đối soát');
-  const shouldRefund = markRefunded && Boolean(alert.booking_id) && alert.booking_status === 'PAID';
-  const earned = shouldRefund && alert.booking_id
-    ? await queryFirst<{ earned_stars: number }>(
-      db,
-      `SELECT COALESCE(SUM(delta), 0) AS earned_stars
-       FROM stars_ledger WHERE booking_id = ? AND type = 'EARN'`,
-      alert.booking_id,
-    )
-    : null;
-  const statements: D1PreparedStatement[] = [
-    db.prepare(`UPDATE payment_transactions SET resolved_at = datetime('now'), resolved_by = ?, resolution_note = ? WHERE id = ?`)
-      .bind(userId, note, transactionId),
-  ];
-  if (shouldRefund && alert.booking_id) {
-    statements.push(
-      db.prepare("UPDATE bookings SET status = 'REFUNDED' WHERE id = ? AND status = 'PAID'").bind(alert.booking_id),
-      db.prepare('DELETE FROM booking_seats WHERE booking_id = ?').bind(alert.booking_id),
-    );
-    if (alert.booking_user_id && Number(earned?.earned_stars ?? 0) > 0) {
-      statements.push(
-        db.prepare(`INSERT OR IGNORE INTO stars_ledger
-          (id, user_id, booking_id, delta, type, idempotency_key, expires_at)
-          VALUES (?, ?, ?, ?, 'REFUND', ?, ?)`)
-          .bind(
-            crypto.randomUUID(), alert.booking_user_id, alert.booking_id,
-            -Number(earned?.earned_stars ?? 0), `refund:${alert.booking_id}`, getCurrentVnYearEndUtc(),
-          ),
-      );
-    }
+  if (!markRefunded) {
+    const result = await db.prepare(
+      `UPDATE payment_transactions SET resolved_at = datetime('now'), resolved_by = ?,
+         resolution_note = ?, updated_at = datetime('now')
+       WHERE id = ? AND resolved_at IS NULL AND status IN (${ALERT_STATUSES})`,
+    ).bind(userId, note, transactionId).run();
+    if (result.meta.changes !== 1) return resolutionConflict(db, transactionId);
+    return { id: transactionId, resolved: true, refunded: false };
   }
-  await db.batch(statements);
-  return { id: transactionId, resolved: true, refunded: shouldRefund };
+
+  // Scope every effect to this claim, even when a competing close left the ticket PAID.
+  // The note is replaced before commit. No intermediate claim is visible outside the batch.
+  const claim = crypto.randomUUID();
+  const claimedBooking = 'SELECT booking_id FROM payment_transactions WHERE id = ? AND resolution_note = ?';
+  const [lock, refunded] = await db.batch([
+    db.prepare(
+      `UPDATE payment_transactions AS p SET resolved_at = datetime('now'), resolved_by = ?,
+         resolution_note = ?, updated_at = datetime('now')
+       WHERE id = ? AND resolved_at IS NULL
+         AND EXISTS (SELECT 1 FROM bookings b WHERE b.id = p.booking_id AND ${CAN_REFUND})`,
+    ).bind(userId, claim, transactionId),
+    db.prepare(
+      `UPDATE bookings SET status = 'REFUNDED', seat_snapshot = ${SEAT_SNAPSHOT_SQL}, qr_token = NULL
+       WHERE id = (${claimedBooking}) AND status = 'PAID' AND checked_in_at IS NULL`,
+    ).bind(transactionId, claim),
+    db.prepare(`DELETE FROM booking_seats WHERE booking_id = (${claimedBooking})`).bind(transactionId, claim),
+    db.prepare(
+      `INSERT INTO stars_ledger (id, user_id, booking_id, delta, type, idempotency_key, expires_at)
+       SELECT ?, user_id, booking_id, -SUM(delta), 'REFUND', 'refund:' || booking_id, MAX(expires_at)
+       FROM stars_ledger WHERE booking_id = (${claimedBooking}) AND type = 'EARN'
+       GROUP BY booking_id, user_id HAVING SUM(delta) > 0`,
+    ).bind(crypto.randomUUID(), transactionId, claim),
+    db.prepare('UPDATE payment_transactions SET resolution_note = ? WHERE id = ? AND resolution_note = ?')
+      .bind(note, transactionId, claim),
+  ]);
+  if (lock.meta.changes !== 1) return resolutionConflict(db, transactionId);
+  return { id: transactionId, resolved: true, refunded: refunded.meta.changes === 1 };
 }

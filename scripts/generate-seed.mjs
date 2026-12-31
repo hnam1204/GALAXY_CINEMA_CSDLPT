@@ -41,7 +41,7 @@ const movieMetadata = (movie) => {
     duration: detail?.duration ?? 118,
     landscape: detail?.imageLandscape ?? movie.imagePortrait,
     votes: detail?.totalVotes ?? Math.max(12, Math.round(movie.rate * 4)),
-    description: detail?.description ?? `<p>${movie.name} hứa hẹn mang đến trải nghiệm điện ảnh mãn nhãn tại Galaxy Cinema.</p>`,
+    description: detail?.description ?? `<p>${movie.name} hứa hẹn mang đến trải nghiệm điện ảnh mãn nhãn tại CINEMAVERSE.</p>`,
     country: detail?.country ?? 'Quốc tế',
     producers: detail?.producers ?? ['Galaxy Studio'],
     directors: detail?.directors ?? [{ name: 'Đang cập nhật', avatar: '' }],

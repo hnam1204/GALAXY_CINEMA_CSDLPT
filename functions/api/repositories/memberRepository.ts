@@ -1,4 +1,5 @@
-import { queryAll } from '../lib/db';
+import { LIVE_STATUS_SQL } from './bookingLifecycleRepository';
+import { parseJsonArray, queryAll } from '../lib/db';
 export { addStarsLedgerEntry } from './starsLedgerRepository';
 export { getUserRedeemedVouchers, redeemStarsForVoucher } from './starsRedeemRepository';
 export type { RedeemedVoucherItem, RedeemStarsResult } from './starsRedeemRepository';
@@ -9,7 +10,7 @@ interface BookingRow {
   show_date: string; show_time: string; format: string; total_amount: number;
   discount_amount: number; stars_used: number; voucher_code: string | null;
   checked_in_at: string | null; expires_at: string | null; status: string;
-  qr_token: string | null; created_at: string;
+  seat_snapshot: string | null; qr_token: string | null; created_at: string;
 }
 
 export interface MemberTicket {
@@ -41,20 +42,24 @@ function buildDisplayRef(row: { type: 'EARN' | 'REDEEM' | 'REFUND'; idempotency_
   return 'Tích điểm thành viên';
 }
 
-export async function getUserTickets(db: D1Database, userId: string): Promise<MemberTicket[]> {
+export async function getUserTickets(db: D1Database, userId: string, page = 1, limit = 30): Promise<MemberTicket[]> {
+  if (!Number.isSafeInteger(limit) || limit < 1 || !Number.isSafeInteger(page) || page < 1) {
+    throw new RangeError('Invalid ticket pagination');
+  }
+  const size = Math.min(limit, 50);
   const bookings = await queryAll<BookingRow>(
     db,
     `SELECT b.id, b.booking_code, m.name AS movie_name, m.image_portrait AS movie_poster,
             c.name AS cinema_name, c.address AS cinema_address, r.name AS room_name,
             s.show_date, s.show_time, s.format, b.total_amount, (b.voucher_discount + b.stars_discount) AS discount_amount,
-            b.stars_used, b.voucher_code, b.checked_in_at, b.expires_at, b.status, b.qr_token, b.created_at
+            b.stars_used, b.voucher_code, b.checked_in_at, b.expires_at, ${LIVE_STATUS_SQL}, b.seat_snapshot, b.qr_token, b.created_at
      FROM bookings b
      INNER JOIN showtimes s ON s.id = b.showtime_id
      INNER JOIN movies m ON m.id = s.movie_id
      INNER JOIN cinemas c ON c.id = s.cinema_id
      LEFT JOIN rooms r ON r.id = s.room_id
-     WHERE b.user_id = ? ORDER BY b.created_at DESC`,
-    userId,
+     WHERE b.user_id = ? ORDER BY b.created_at DESC, b.id DESC LIMIT ? OFFSET ?`,
+    userId, size, (page - 1) * size,
   );
   if (bookings.length === 0) return [];
   const placeholders = bookings.map(() => '?').join(', ');
@@ -72,7 +77,7 @@ export async function getUserTickets(db: D1Database, userId: string): Promise<Me
     id: b.id, bookingCode: b.booking_code, movieName: b.movie_name, moviePoster: b.movie_poster,
     cinemaName: b.cinema_name, cinemaAddress: b.cinema_address || '', roomName: b.room_name || 'Phòng chiếu',
     date: b.show_date, time: b.show_time, format: b.format,
-    seats: seats.filter((s) => s.booking_id === b.id).map((s) => s.seat_code),
+    seats: b.seat_snapshot ? parseJsonArray<string>(b.seat_snapshot) : seats.filter((s) => s.booking_id === b.id).map((s) => s.seat_code),
     combos: combos.filter((c) => c.booking_id === b.id).map((c) => `${c.quantity}x ${c.name}`),
     totalAmount: b.total_amount, discountAmount: b.discount_amount ?? 0, starsUsed: b.stars_used ?? 0,
     voucherCode: b.voucher_code, checkedInAt: b.checked_in_at, expiresAt: b.expires_at,

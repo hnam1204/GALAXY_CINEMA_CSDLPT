@@ -1,5 +1,16 @@
 const KEY_PREFIX = 'cv_seat_hold:';
 
+export function clearStoredHolds() {
+  if (typeof window === 'undefined') return;
+  try {
+    for (const key of Object.keys(window.sessionStorage)) {
+      if (key.startsWith(KEY_PREFIX)) window.sessionStorage.removeItem(key);
+    }
+  } catch {
+    // Browsers may disable session storage.
+  }
+}
+
 export interface StoredSeatHold {
   holdToken: string;
   expiresAt: string;

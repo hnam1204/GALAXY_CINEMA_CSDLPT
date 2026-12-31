@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { mapApiErrorToFeedback } from '@/shared/feedback';
 import { Button } from '@/shared/ui/Button';
 import { useForgotPasswordMutation } from '../model/useAuthQueries';
 
@@ -22,7 +23,7 @@ export function ForgotPasswordForm({ onError, onSent }: ForgotPasswordFormProps)
       await forgotMutation.mutateAsync(email.trim());
       onSent(email.trim());
     } catch (error) {
-      onError(error instanceof Error ? error.message : 'Không thể gửi yêu cầu.');
+      onError(mapApiErrorToFeedback(error).message);
     }
   };
 

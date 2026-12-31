@@ -7,7 +7,6 @@ export async function enforceAuthRateLimit(
   maxAttempts: number,
   windowMinutes = 15,
 ): Promise<void> {
-  await db.prepare("DELETE FROM auth_rate_limits WHERE reset_at <= datetime('now')").run();
   await db
     .prepare(
       `INSERT INTO auth_rate_limits (rate_key, attempts, reset_at)

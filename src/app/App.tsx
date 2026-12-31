@@ -1,10 +1,12 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { RouterProvider } from 'react-router-dom';
-import { authKeys, useAuthStore } from '@/features/auth';
+import { authKeys, setCurrentSession, useAuthStore } from '@/features/auth';
 import { ApiError } from '@/shared/api/httpClient';
 import { mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { router } from './router';
+import { bindBookingSession } from './bindBookingSession';
 
 function handleGlobalApiError(error: unknown, queryClient: QueryClient) {
   if (!(error instanceof ApiError)) return;
@@ -42,6 +44,7 @@ function handleGlobalApiError(error: unknown, queryClient: QueryClient) {
     if (error.code === 'INVALID_CREDENTIALS') return;
     const hadSession = Boolean(queryClient.getQueryData(authKeys.me));
     if (!hadSession) return;
+    setCurrentSession(queryClient, null);
     const path = window.location.pathname;
     const isProtected = path.startsWith('/booking') || path.startsWith('/tai-khoan') || path.startsWith('/admin');
     if (!isProtected) return;
@@ -55,7 +58,6 @@ function handleGlobalApiError(error: unknown, queryClient: QueryClient) {
       dismissible: false,
       confirmLabel: 'Đăng nhập lại',
       onConfirm: () => {
-        queryClient.setQueryData(authKeys.me, null);
         useAuthStore.getState().openAuthModal('login');
       },
     });
@@ -83,10 +85,12 @@ const queryClient: QueryClient = new QueryClient({
 });
 
 export function App() {
+  useEffect(bindBookingSession, []);
+  const sessionVersion = useAuthStore((s) => s.sessionVersion);
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
+        <RouterProvider key={sessionVersion} router={router} />
       </QueryClientProvider>
     </ErrorBoundary>
   );

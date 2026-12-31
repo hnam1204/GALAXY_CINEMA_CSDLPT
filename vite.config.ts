@@ -3,7 +3,9 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
 
-export default defineConfig({
+export default defineConfig(({ command, mode }) => ({
+  esbuild: command === 'build' && mode === 'production' ? { drop: ['console', 'debugger'] } : undefined,
+  test: { setupFiles: ['./functions/api/lib/__tests__/runtime.ts'] },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
@@ -11,6 +13,7 @@ export default defineConfig({
     },
   },
   build: {
+    sourcemap: false,
     emptyOutDir: true,
     rollupOptions: {
       output: {
@@ -27,4 +30,4 @@ export default defineConfig({
       '/api': 'http://127.0.0.1:8788',
     },
   },
-});
+}));

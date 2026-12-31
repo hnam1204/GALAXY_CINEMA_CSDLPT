@@ -1,22 +1,14 @@
-import { expect, test } from '@playwright/test';
-import {
-  attachErrorGuards,
-  fillRegisterForm,
-  getVnNowDateTime,
-  promoteUserToAdmin,
-  readSepaySecret,
-  sendSepayWebhook,
-  setApiTestIp,
-} from './helpers/testUtils';
+import { expect } from '@playwright/test';
+import { expectRejection, test } from './helpers/browser';
+import { fillRegisterForm, setupUser } from './helpers/testUtils';
+import { createCheckinShowtime, bookForCheckin, verifyTicketRefund } from './helpers/checkin';
+import { postHeaders } from './helpers/target';
 
 test('05 - Admin RBAC, dashboard KPI, voucher CRUD, SePay UNDERPAID alert & QR check-in', async ({
   page,
 }) => {
-  await setApiTestIp(page, '10.0.0.5');
-  const errors = attachErrorGuards(page);
   const email = `e2e_admin_${Date.now()}@galaxy.vn`;
   const voucherCode = `E2E${String(Date.now()).slice(-5)}`;
-  const secret = readSepaySecret();
 
   // 1. Register as MEMBER & confirm /admin is blocked
   await page.goto('/');
@@ -30,7 +22,7 @@ test('05 - Admin RBAC, dashboard KPI, voucher CRUD, SePay UNDERPAID alert & QR c
   await expect(page.getByText('Không Có Quyền Truy Cập')).toBeVisible();
 
   // 2. Promote to ADMIN -> reload -> open UserMenuDropdown -> click Quản trị hệ thống
-  promoteUserToAdmin(email);
+  setupUser('admin', email);
   await page.goto('/');
   const userMenuBtn = page.locator('header button', { hasText: 'E2E Admin Tester' });
   await expect(userMenuBtn).toBeVisible();
@@ -63,96 +55,33 @@ test('05 - Admin RBAC, dashboard KPI, voucher CRUD, SePay UNDERPAID alert & QR c
     page.locator('div.flex.items-center.justify-between', { hasText: voucherCode }).getByRole('button', { name: 'Đã tắt' }),
   ).toBeVisible();
 
-  // 5. Create showtime in current VN time window + UNDERPAID alert + PAID ticket for QR check-in
-  const moviesRes = await page.request.get('/api/admin/movies');
-  const moviesJson = (await moviesRes.json()) as { data: { id: string }[] };
-  const cinemasRes = await page.request.get('/api/cinemas');
-  const cinemasJson = (await cinemasRes.json()) as { data: { cinemas: { id: string }[] }[] };
-  const { date, time } = getVnNowDateTime(37);
-
-  const stRes = await page.request.post('/api/admin/showtimes', {
-    data: {
-      movieId: moviesJson.data[0].id,
-      cinemaId: cinemasJson.data[0].cinemas[0].id,
-      showDate: date,
-      showTime: time,
-      format: '2D Phụ Đề',
-      basePrice: 75000,
-      vipPrice: 95000,
-      sweetboxPrice: 190000,
-    },
-  });
-  expect(stRes.status()).toBe(201);
-  const stJson = (await stRes.json()) as { data: { id: string } };
-  const showtimeId = stJson.data.id;
-
-  // 5a. UNDERPAID booking -> alert appears -> resolve alert -> disappears
-  const holdUnder = await page.request.post(`/api/showtimes/${showtimeId}/seats/hold`, {
-    data: { seats: ['A1', 'A2'] },
-  });
-  const holdUnderJson = (await holdUnder.json()) as { data: { holdToken: string } };
-  const bookUnder = await page.request.post('/api/bookings', {
-    data: {
-      showtimeId,
-      holdToken: holdUnderJson.data.holdToken,
-      seats: ['A1', 'A2'],
-      combos: [],
-      paymentMethod: 'sepay',
-    },
-  });
-  const bookUnderJson = (await bookUnder.json()) as { data: { bookingCode: string; totalAmount: number } };
-  const underCode = bookUnderJson.data.bookingCode;
-
-  await sendSepayWebhook({
-    txId: Math.floor(100_000_000 + Math.random() * 800_000_000),
-    bookingCode: underCode,
-    amount: bookUnderJson.data.totalAmount - 10_000,
-    secret,
-  });
+  const showtimeId = await createCheckinShowtime(page);
+  const underCode = await bookForCheckin(page, showtimeId, ['A1', 'A2'], -10_000);
 
   await page.getByRole('button', { name: 'Tổng quan KPI' }).click();
   await page.reload();
   const alertCard = page.locator('div.rounded.border.border-red-200.bg-white', { hasText: underCode });
   await expect(alertCard).toBeVisible();
   await expect(alertCard.getByText('Thiếu tiền')).toBeVisible();
-  await alertCard.getByRole('button', { name: 'Hoàn tiền' }).click();
-  const refundDialog = page.locator('[role="alertdialog"]');
-  await expect(refundDialog).toContainText(/thu hồi toàn bộ điểm Stars/i);
-  const confirmRefundBtn = refundDialog.getByRole('button', { name: 'Xác nhận hoàn tiền' });
-  const reasonInput = refundDialog.locator('input[type="text"]');
+  await alertCard.getByRole('button', { name: 'Đóng cảnh báo' }).click();
+  const resolveDialog = page.locator('[role="alertdialog"]');
+  await expect(resolveDialog).toContainText(/không hủy vé hoặc thu hồi Stars/i);
+  const confirmResolveBtn = resolveDialog.getByRole('button', { name: 'Xác nhận đã xử lý' });
+  const reasonInput = resolveDialog.locator('input[type="text"]');
   await reasonInput.fill('ok');
-  await expect(confirmRefundBtn).toBeDisabled();
+  await expect(confirmResolveBtn).toBeDisabled();
   await reasonInput.fill('E2E đã hoàn tiền qua TPBank');
-  await expect(confirmRefundBtn).toBeEnabled();
-  await confirmRefundBtn.click();
+  await expect(confirmResolveBtn).toBeEnabled();
+  await confirmResolveBtn.click();
+  await expect(page.getByTestId('feedback-toast').first()).toContainText('Vé và điểm Stars được giữ nguyên');
   await expect(alertCard).toHaveCount(0);
 
   // Cancel underpaid pending booking so user can create next booking cleanly
-  await page.request.post(`/api/bookings/${underCode}/cancel`);
-
-  // 5b. PAID ticket -> Check-in tab: tampered QR -> Red; valid QR #1 -> Green; valid QR #2 -> Yellow
-  const holdPaid = await page.request.post(`/api/showtimes/${showtimeId}/seats/hold`, {
-    data: { seats: ['B1', 'B2'] },
-  });
-  const holdPaidJson = (await holdPaid.json()) as { data: { holdToken: string } };
-  const bookPaid = await page.request.post('/api/bookings', {
-    data: {
-      showtimeId,
-      holdToken: holdPaidJson.data.holdToken,
-      seats: ['B1', 'B2'],
-      combos: [],
-      paymentMethod: 'sepay',
-    },
-  });
-  const bookPaidJson = (await bookPaid.json()) as { data: { bookingCode: string; totalAmount: number } };
-  const paidCode = bookPaidJson.data.bookingCode;
-
-  await sendSepayWebhook({
-    txId: Math.floor(100_000_000 + Math.random() * 800_000_000),
-    bookingCode: paidCode,
-    amount: bookPaidJson.data.totalAmount,
-    secret,
-  });
+  const cancelled = await page.request.post(`/api/bookings/${underCode}/cancel`, { headers: postHeaders });
+  expect(cancelled.status()).toBe(200);
+  await verifyTicketRefund(page, showtimeId);
+  // The same pair must be bookable again after a successful refund.
+  const paidCode = await bookForCheckin(page, showtimeId, ['B1', 'B2']);
   const statusRes = await page.request.get(`/api/bookings/${paidCode}/status`);
   const statusJson = (await statusRes.json()) as { data: { qrToken: string } };
   const qrToken = statusJson.data.qrToken;
@@ -163,8 +92,9 @@ test('05 - Admin RBAC, dashboard KPI, voucher CRUD, SePay UNDERPAID alert & QR c
   const submitBtn = page.getByRole('button', { name: 'Soát vé', exact: true });
 
   // Tampered QR -> Red
-  await qrInput.fill(`${qrToken.slice(0, -2)}ff`);
-  await submitBtn.click();
+  await qrInput.fill(`${qrToken.slice(0, -2)}${qrToken.endsWith('ff') ? '00' : 'ff'}`);
+  await expectRejection(page, 'POST', '/api/admin/checkin', 400, () =>
+    submitBtn.click());
   await expect(page.getByText('VÉ KHÔNG HỢP LỆ')).toBeVisible();
 
   // Valid QR #1 -> Green
@@ -174,8 +104,7 @@ test('05 - Admin RBAC, dashboard KPI, voucher CRUD, SePay UNDERPAID alert & QR c
 
   // Valid QR #2 -> Yellow (Already checked in)
   await qrInput.fill(qrToken);
-  await submitBtn.click();
+  await expectRejection(page, 'POST', '/api/admin/checkin', 409, () =>
+    submitBtn.click());
   await expect(page.getByText('VÉ ĐÃ ĐƯỢC SOÁT TRƯỚC ĐÓ')).toBeVisible();
-
-  errors.assertClean();
 });

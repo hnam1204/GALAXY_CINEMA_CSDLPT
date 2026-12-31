@@ -1,3 +1,10 @@
+// tsconfig also includes DOM, where this Workers extension is not declared.
+declare global {
+  interface SubtleCrypto {
+    timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean;
+  }
+}
+
 const PBKDF2_ITERATIONS = 100_000;
 const SALT_BYTES = 16;
 const DERIVED_BITS = 256;
@@ -16,13 +23,10 @@ function hexToBytes(hex: string): Uint8Array | null {
   return bytes;
 }
 
-function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    diff |= a[i] ^ b[i];
-  }
-  return diff === 0;
+export function timingSafeEqual(left: string | Uint8Array, right: string | Uint8Array): boolean {
+  const a = typeof left === 'string' ? encoder.encode(left) : left;
+  const b = typeof right === 'string' ? encoder.encode(right) : right;
+  return a.byteLength === b.byteLength && crypto.subtle.timingSafeEqual(a, b);
 }
 
 async function derivePbkdf2(
@@ -52,8 +56,11 @@ export async function hashPassword(password: string): Promise<string> {
   return `pbkdf2$${PBKDF2_ITERATIONS}$${bytesToHex(salt)}$${bytesToHex(derived)}`;
 }
 
-export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
-  const parts = storedHash.split('$');
+// Perform the same PBKDF2 work for an unknown account before rejecting the login.
+const dummyHash = `pbkdf2$${PBKDF2_ITERATIONS}$${'00'.repeat(SALT_BYTES)}$${'00'.repeat(DERIVED_BITS / 8)}`;
+
+export async function verifyPassword(password: string, storedHash: string | null): Promise<boolean> {
+  const parts = (storedHash ?? dummyHash).split('$');
   if (parts.length !== 4 || parts[0] !== 'pbkdf2') return false;
   const iterations = Number.parseInt(parts[1], 10);
   if (!Number.isFinite(iterations) || iterations <= 0) return false;
@@ -61,7 +68,7 @@ export async function verifyPassword(password: string, storedHash: string): Prom
   const expected = hexToBytes(parts[3]);
   if (!salt || !expected) return false;
   const actual = await derivePbkdf2(password, salt, iterations);
-  return constantTimeEqual(actual, expected);
+  return timingSafeEqual(actual, expected) && storedHash !== null;
 }
 
 export function generateSessionToken(): string {

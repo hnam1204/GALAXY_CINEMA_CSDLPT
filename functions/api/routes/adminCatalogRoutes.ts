@@ -1,5 +1,5 @@
 import type { Hono } from 'hono';
-import type { AppEnv } from '../lib/db';
+import { queryAll, type AppEnv } from '../lib/db';
 import { ApiError, success } from '../lib/response';
 import { requireAuth, requireRole } from '../middleware/auth';
 import {
@@ -24,6 +24,13 @@ export function registerAdminCatalogRoutes(app: Hono<AppEnv>) {
   const guard = [requireAuth, requireRole(['ADMIN'])] as const;
   app.get('/admin/movies', ...guard, async (context) => success(context, await listAdminMovies(context.env.DB)));
   app.post('/admin/movies', ...guard, async (context) => success(context, await createAdminMovie(context.env.DB, await parseJson(context.req.raw, createMovieSchema)), undefined, 201));
+  app.get('/admin/rooms', ...guard, async (context) => {
+    const cinemaId = context.req.query('cinemaId')?.trim();
+    if (!cinemaId || cinemaId.length > 128) throw new ApiError(400, 'INVALID_QUERY', 'Vui lòng chọn rạp');
+    const rooms = await queryAll(context.env.DB,
+      'SELECT id, name, format, cinema_id AS cinemaId FROM rooms WHERE cinema_id = ? ORDER BY name, id', cinemaId);
+    return success(context, rooms);
+  });
   app.post('/admin/showtimes', ...guard, async (context) => {
     const input = await parseJson(context.req.raw, createShowtimeSchema);
     assertShowtimeDateIsValid(input.showDate);

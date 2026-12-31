@@ -1,36 +1,35 @@
-import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { execute } from './localD1.mjs';
 
-const wrangler = resolve(process.cwd(), 'node_modules/wrangler/bin/wrangler.js');
-
-const cleanupSql = [
-  "DELETE FROM payment_transactions WHERE booking_id IN (SELECT id FROM bookings WHERE user_id IN (SELECT id FROM users WHERE email LIKE 'e2e_%@galaxy.vn'));",
-  "DELETE FROM booking_combos WHERE booking_id IN (SELECT id FROM bookings WHERE user_id IN (SELECT id FROM users WHERE email LIKE 'e2e_%@galaxy.vn'));",
-  "DELETE FROM booking_seats WHERE booking_id IN (SELECT id FROM bookings WHERE user_id IN (SELECT id FROM users WHERE email LIKE 'e2e_%@galaxy.vn'));",
-  "DELETE FROM bookings WHERE user_id IN (SELECT id FROM users WHERE email LIKE 'e2e_%@galaxy.vn');",
-  "DELETE FROM seat_holds WHERE user_id IN (SELECT id FROM users WHERE email LIKE 'e2e_%@galaxy.vn');",
-  "DELETE FROM stars_ledger WHERE user_id IN (SELECT id FROM users WHERE email LIKE 'e2e_%@galaxy.vn');",
-  "DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE 'e2e_%@galaxy.vn');",
-  "DELETE FROM vouchers WHERE code LIKE 'E2E%' OR owner_user_id IN (SELECT id FROM users WHERE email LIKE 'e2e_%@galaxy.vn');",
-  "DELETE FROM users WHERE email LIKE 'e2e_%@galaxy.vn';",
-  "DELETE FROM showtimes WHERE length(id) = 11 AND id LIKE 'st-%';",
-  'DELETE FROM auth_rate_limits;',
-].join(' ');
-
-execFileSync(process.execPath, [wrangler, 'd1', 'execute', 'galaxy-cinema-db', '--local', '--command', cleanupSql], {
-  stdio: 'pipe',
+// All operations target the dedicated E2E persistence directory, never the developer database.
+const users = "SELECT id FROM users WHERE email GLOB 'e2e_*@galaxy.vn'";
+const bookings = `SELECT id FROM bookings WHERE user_id IN (${users})`;
+const rooms = "SELECT id FROM rooms WHERE id IN ('e2e-checkin','e2e-hcm','e2e-hanoi')";
+const scopes = [
+  ['payment_transactions', `booking_id IN (${bookings})`],
+  ['booking_combos', `booking_id IN (${bookings})`],
+  ['booking_seats', `booking_id IN (${bookings})`],
+  ['bookings', `user_id IN (${users})`],
+  ['seat_holds', `user_id IN (${users})`],
+  ['stars_ledger', `user_id IN (${users})`],
+  ['sessions', `user_id IN (${users})`],
+  ['vouchers', `code GLOB 'E2E[0-9][0-9][0-9][0-9][0-9]' OR owner_user_id IN (${users})`],
+  ['auth_rate_limits', `rate_key IN ('register:local-client','login:local-client','login:acct:nonexistent_guest@galaxy.vn',
+    'login:acct:short@test.vn') OR substr(rate_key, instr(rate_key, ':') + 1) IN (${users})`],
+  ['users', `id IN (${users})`],
+  ['showtimes', `room_id IN (${rooms})`],
+  ['rooms', `id IN (${rooms})`],
+];
+const remove = scopes.map(([table, condition]) => `DELETE FROM ${table} WHERE ${condition}`);
+const counters = scopes.map(([table, condition]) => {
+  const key = table === 'auth_rate_limits' ? 'rate_limits' : `test_${table}`;
+  // Real seed rows exist only in these three tables. Count every row elsewhere, including orphans.
+  const where = ['rooms', 'showtimes', 'vouchers'].includes(table) ? ` WHERE ${condition}` : '';
+  return `(SELECT COUNT(*) FROM ${table}${where}) AS ${key}`;
 });
-
-const verifySql =
-  "SELECT (SELECT COUNT(*) FROM users WHERE email LIKE 'e2e_%@galaxy.vn') AS test_users, " +
-  "(SELECT COUNT(*) FROM bookings WHERE user_id IN (SELECT id FROM users WHERE email LIKE 'e2e_%@galaxy.vn')) AS test_bookings, " +
-  "(SELECT COUNT(*) FROM vouchers WHERE code LIKE 'E2E%') AS test_vouchers, " +
-  "(SELECT COUNT(*) FROM showtimes WHERE length(id) = 11 AND id LIKE 'st-%') AS test_showtimes, " +
-  '(SELECT COUNT(*) FROM auth_rate_limits) AS rate_limits;';
-
-const out = execFileSync(
-  process.execPath,
-  [wrangler, 'd1', 'execute', 'galaxy-cinema-db', '--local', '--command', verifySql],
-  { encoding: 'utf8' },
-);
-console.log(out);
+const [counts] = execute([
+  ...remove,
+  "UPDATE vouchers SET used_count = 0 WHERE code = 'GALAXY20'",
+  `SELECT ${counters.join(', ')}`,
+].join('; '));
+console.log('D1 local .wrangler/e2e', JSON.stringify(counts));
+if (Object.values(counts).some((value) => value !== 0)) throw new Error('D1 E2E cleanup incomplete');

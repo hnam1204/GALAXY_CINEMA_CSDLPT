@@ -4,13 +4,13 @@ import { QrCode } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { ROUTES } from '@/shared/config/constants';
 import { formatBookingStatusVi } from '@/shared/feedback';
-import { formatCurrency, formatDateShort, sortSeatCodes } from '@/shared/lib/format';
+import { formatCurrency, formatDateShort, formatTicketSeats } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/Button';
 import { QueryErrorState, QueryLoadingState } from '@/shared/ui/QueryState';
 import { SafeImage } from '@/shared/ui/SafeImage';
 import { SectionHeading } from '@/shared/ui/SectionHeading';
 import type { BookedTicket } from '../model/auth.types';
-import { useMemberTickets } from '../model/useAuthQueries';
+import { useMemberTickets } from '@/features/auth/model/useMemberQueries';
 import { TicketDetailModal } from './TicketDetailModal';
 
 type TicketFilter = 'all' | 'upcoming' | 'watched' | 'other';
@@ -34,7 +34,8 @@ function isUpcomingShow(ticket: BookedTicket): boolean {
 }
 
 export function MemberTicketsTab() {
-  const { data: tickets = [], isLoading, isError, refetch } = useMemberTickets(true);
+  const { data, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useMemberTickets();
+  const tickets = data?.pages.flatMap((page) => page.items) ?? [];
   const [filter, setFilter] = useState<TicketFilter>('all');
   const [detailCode, setDetailCode] = useState<string | null>(null);
 
@@ -49,7 +50,7 @@ export function MemberTicketsTab() {
   });
 
   const filters: { id: TicketFilter; label: string }[] = [
-    { id: 'all', label: `Tất cả (${tickets.length})` },
+    { id: 'all', label: `Tất cả (${data?.pages[0].total ?? tickets.length})` },
     { id: 'upcoming', label: 'Sắp chiếu' },
     { id: 'watched', label: 'Đã xem' },
     { id: 'other', label: 'Chờ thanh toán / Khác' },
@@ -77,8 +78,8 @@ export function MemberTicketsTab() {
 
       {filtered.length === 0 ? (
         <div className="space-y-3 rounded-lg border border-neutral-200 bg-white p-8 text-center">
-          <p className="text-sm text-neutral-500">Không có giao dịch vé nào trong mục này.</p>
-          <Link to={ROUTES.showing}><Button size="sm">Đặt vé ngay</Button></Link>
+          <p className="text-sm text-neutral-500">{hasNextPage ? 'Chưa có vé phù hợp trong những đơn đã tải.' : 'Không có giao dịch vé nào trong mục này.'}</p>
+          {!hasNextPage && <Link to={ROUTES.showing}><Button size="sm">Đặt vé ngay</Button></Link>}
         </div>
       ) : (
         filtered.map((ticket) => (
@@ -91,15 +92,12 @@ export function MemberTicketsTab() {
               <div className="space-y-1 text-xs">
                 <p className="text-sm font-bold text-[#333333]">{ticket.movieName}</p>
                 <p className="text-neutral-600">{ticket.cinemaName} · {ticket.format}</p>
+                {ticket.cinemaAddress && <p className="text-neutral-500">{ticket.cinemaAddress}</p>}
                 <p className="text-neutral-600">Suất: <strong>{ticket.time}</strong> ({formatDateShort(ticket.date)})</p>
                 <p className="text-neutral-600">
                   Ghế:{' '}
                   <strong>
-                    {ticket.seats.length > 0
-                      ? sortSeatCodes(ticket.seats).join(', ')
-                      : ['CANCELLED', 'EXPIRED', 'REFUNDED'].includes(ticket.status)
-                        ? 'Đã nhả ghế'
-                        : '—'}
+                    {formatTicketSeats(ticket.seats, ticket.status)}
                   </strong>
                 </p>
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -136,13 +134,16 @@ export function MemberTicketsTab() {
               aria-label={`Mở mã QR vé ${ticket.bookingCode}`}
               className="flex flex-col items-center rounded border border-dashed border-neutral-300 bg-neutral-50 px-3 py-2 transition-colors hover:border-[#034EA2]"
             >
-              <QRCodeSVG value={ticket.qrToken || ticket.bookingCode} size={56} level="M" />
+              {ticket.status === 'PAID' && ticket.qrToken && <QRCodeSVG value={ticket.qrToken} size={56} level="M" />}
               <span className="mt-1 text-[10px] font-bold text-[#034ea2]">{ticket.bookingCode}</span>
             </button>
           </div>
         ))
       )}
 
+      {hasNextPage && <Button size="sm" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+        {isFetchingNextPage ? 'Đang tải…' : `Xem thêm vé (${tickets.length}/${data?.pages[0].total})`}
+      </Button>}
       <TicketDetailModal bookingCode={detailCode} onClose={() => setDetailCode(null)} />
     </div>
   );

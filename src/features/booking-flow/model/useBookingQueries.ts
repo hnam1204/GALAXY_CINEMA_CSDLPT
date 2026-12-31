@@ -1,4 +1,5 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiError } from '@/shared/api/httpClient';
 import {
   createBookingRequest,
   cancelBookingRequest,
@@ -42,7 +43,20 @@ export function useCreateBookingMutation() {
 }
 
 export function useCancelBookingMutation() {
-  return useMutation({ mutationFn: cancelBookingRequest });
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: cancelBookingRequest,
+    onSuccess: (_, code) => {
+      qc.removeQueries({ queryKey: ['booking-detail', code] });
+      qc.removeQueries({ queryKey: ['booking-status', code] });
+      void qc.invalidateQueries({ queryKey: ['member'] });
+      void qc.invalidateQueries({ queryKey: ['showtime-seats'] });
+    },
+  });
+}
+
+function retryRead(count: number, error: unknown) {
+  return count < 2 && error instanceof ApiError && (error.status === 0 || error.status >= 500);
 }
 
 export function useBookingStatusPolling(bookingCode: string, enabled: boolean) {
@@ -50,7 +64,12 @@ export function useBookingStatusPolling(bookingCode: string, enabled: boolean) {
     queryKey: ['booking-status', bookingCode],
     queryFn: () => fetchBookingStatus(bookingCode),
     enabled: Boolean(bookingCode) && enabled,
-    refetchInterval: 3000,
+    staleTime: 0,
+    retry: retryRead,
+    refetchInterval: (query) => {
+      if (query.state.status === 'error') return false;
+      return !query.state.data || query.state.data.status === 'PENDING' ? 3000 : false;
+    },
   });
 }
 
@@ -59,6 +78,7 @@ export function useBookingDetail(bookingCode: string, enabled: boolean) {
     queryKey: ['booking-detail', bookingCode],
     queryFn: () => fetchBookingDetail(bookingCode),
     enabled: Boolean(bookingCode) && enabled,
-    retry: false,
+    staleTime: 0,
+    retry: retryRead,
   });
 }

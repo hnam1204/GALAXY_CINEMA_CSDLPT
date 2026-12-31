@@ -34,9 +34,9 @@ describe('loyaltyPolicy', () => {
     expect(getVnYearRangeUtc(midYear)).toEqual({
       year: 2026,
       startUtc: '2025-12-31 17:00:00',
-      endUtc: '2026-12-31 16:59:59',
+      endUtc: '2026-12-31 17:00:00',
       expiresDisplay: '31/12/2026',
     });
-    expect(getCurrentVnYearEndUtc(midYear)).toBe('2026-12-31 16:59:59');
+    expect(getCurrentVnYearEndUtc(midYear)).toBe('2026-12-31 17:00:00');
   });
 });

@@ -66,7 +66,7 @@ export async function assertVoucherNotUsedByUser(
     db,
     `SELECT id FROM bookings
      WHERE user_id = ? AND upper(voucher_code) = upper(?)
-       AND status IN ('PENDING', 'PAID') LIMIT 1`,
+       AND (status = 'PAID' OR (status = 'PENDING' AND expires_at > datetime('now'))) LIMIT 1`,
     userId,
     voucherCode,
   );

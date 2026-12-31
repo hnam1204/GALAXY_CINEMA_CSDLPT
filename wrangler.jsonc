@@ -3,6 +3,7 @@
   "name": "galaxy-cinema",
   "main": "functions/worker.ts",
   "compatibility_date": "2026-12-29",
+  "triggers": { "crons": ["*/15 * * * *"] },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

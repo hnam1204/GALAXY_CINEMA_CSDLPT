@@ -9,14 +9,14 @@ import { PaymentMethodPanel } from './PaymentMethodPanel';
 import { Step4MemberPanel } from './Step4MemberPanel';
 import { Step4VoucherPanel } from './Step4VoucherPanel';
 
-export function Step4Checkout() {
+export function Step4Checkout({ expired }: { expired: boolean }) {
   const navigate = useNavigate();
   const openAuthModal = useAuthStore((state) => state.openAuthModal);
   const { data: user } = useCurrentUser();
   const {
     showtimeId, selectedSeats, combos, paymentMethod, setPaymentMethod, voucherCode, voucherDiscount,
     starsDiscount, usedStars, setVoucher, setStarsRedemption, pendingBooking, setPaidQrToken,
-    setStep, setPendingBooking, setServerTotalAmount, clearCartForReselect,
+    setStep, setServerTotalAmount, clearCartForReselect,
   } = useBookingStore();
   const quoteMutation = useBookingQuoteMutation();
   const cancelMutation = useCancelBookingMutation();
@@ -24,40 +24,35 @@ export function Step4Checkout() {
   const [promoMsg, setPromoMsg] = useState('');
   const cancelInFlightRef = useRef(false);
   const statusQuery = useBookingStatusPolling(pendingBooking?.bookingCode ?? '', Boolean(pendingBooking));
+  const sessionVersion = useAuthStore((s) => s.sessionVersion);
+  const { refetch } = statusQuery;
   const comboItems = Object.entries(combos).filter(([, qty]) => qty > 0).map(([comboId, quantity]) => ({ comboId, quantity }));
 
   useEffect(() => {
+    if (expired && pendingBooking) void refetch({ cancelRefetch: false });
+  }, [expired, pendingBooking, refetch]);
+
+  useEffect(() => {
+    if (!pendingBooking || statusQuery.data?.bookingCode !== pendingBooking.bookingCode) return;
     const status = statusQuery.data?.status;
     if (status === 'PAID') { setPaidQrToken(statusQuery.data?.qrToken ?? null); setStep(5); return; }
     if (status && ['EXPIRED', 'CANCELLED', 'REFUNDED'].includes(status)) {
       const viStatus = formatBookingStatusVi(status);
-      setPendingBooking(null);
+      clearCartForReselect();
       openHardStopDialog({
         title: `Đơn thanh toán ${viStatus.toLowerCase()}`,
-        message: `Đơn hàng đã chuyển sang trạng thái "${viStatus}". Mã VietQR cũ đã được ẩn, vui lòng chọn lại ghế để đặt vé mới.`,
+        message: `Đơn ${pendingBooking.bookingCode} không còn hiệu lực thanh toán. Nếu đã chuyển khoản, hãy giữ biên lai và liên hệ rạp để đối soát.`,
         confirmLabel: 'Chọn lại ghế',
         onConfirm: () => { setStep(2); navigate('/booking', { replace: true }); },
       });
     }
-  }, [navigate, setPaidQrToken, setPendingBooking, setStep, statusQuery.data]);
-
-  useEffect(() => {
-    if (!pendingBooking || statusQuery.failureCount < 3) return;
-    useFeedbackStore.getState().openDialog({
-      dedupeKey: 'POLL_NETWORK_LOST',
-      priority: 1,
-      tone: 'warning',
-      title: 'Mất kết nối kiểm tra thanh toán',
-      message: `Không thể kiểm tra trạng thái đơn ${pendingBooking.bookingCode} sau nhiều lần thử. Đơn của bạn vẫn được giữ, vui lòng kiểm tra mạng và thử lại.`,
-      confirmLabel: 'Thử kết nối lại',
-      onConfirm: async () => { await statusQuery.refetch(); },
-    });
-  }, [pendingBooking, statusQuery]);
+  }, [navigate, pendingBooking, setPaidQrToken, clearCartForReselect, setStep, statusQuery.data]);
 
   const requestQuote = async (nextVoucher: string, nextStars: number) => {
     setPromoMsg('');
     try {
       const quote = await quoteMutation.mutateAsync({ showtimeId, seats: selectedSeats.map((s) => s.id), combos: comboItems, voucherCode: nextVoucher || undefined, useStars: nextStars || undefined });
+      if (useAuthStore.getState().sessionVersion !== sessionVersion) return;
       setVoucher(quote.voucherCode || '', quote.voucherDiscount);
       setStarsRedemption(quote.starsUsed, quote.starsDiscount);
       setServerTotalAmount(quote.totalAmount);
@@ -66,6 +61,7 @@ export function Step4Checkout() {
         useFeedbackStore.getState().pushToast({ tone: 'success', message: `Đã áp dụng mã ${quote.voucherCode}.` });
       }
     } catch (error) {
+      if (useAuthStore.getState().sessionVersion !== sessionVersion) return;
       setVoucher('', 0);
       setServerTotalAmount(null);
       setPromoMsg(mapApiErrorToFeedback(error).message);
@@ -77,6 +73,7 @@ export function Step4Checkout() {
     cancelInFlightRef.current = true;
     try {
       await cancelMutation.mutateAsync(pendingBooking.bookingCode);
+      if (useAuthStore.getState().sessionVersion !== sessionVersion) return;
       clearCartForReselect();
       setStep(2);
       navigate('/booking', { replace: true });
@@ -99,6 +96,18 @@ export function Step4Checkout() {
       onConfirm: cancelPending,
     });
   };
+
+  if (pendingBooking && (expired || statusQuery.isError || !pendingBooking.payment.qrImageUrl)) {
+    return (
+      <div className="space-y-3 rounded border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">
+        <p>Đơn {pendingBooking.bookingCode} đang chờ xác nhận. Vui lòng không chuyển khoản thêm.</p>
+        <p>Nếu đã thanh toán, hãy giữ biên lai và liên hệ rạp kèm mã đơn để đối soát.</p>
+        <button type="button" disabled={statusQuery.isFetching} className="font-semibold text-[#034ea2]" onClick={() => void refetch()}>
+          {statusQuery.isFetching ? 'Đang kiểm tra…' : 'Kiểm tra lại trạng thái'}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">

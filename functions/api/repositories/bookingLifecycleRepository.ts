@@ -1,6 +1,11 @@
 import { queryFirst } from '../lib/db';
 import { ApiError } from '../lib/response';
 
+export const SEAT_SNAPSHOT_SQL = '(SELECT json_group_array(seat_code) FROM booking_seats WHERE booking_id = bookings.id)';
+
+export const LIVE_STATUS_SQL = `CASE WHEN b.status = 'PENDING' AND b.expires_at <= datetime('now')
+  THEN 'EXPIRED' ELSE b.status END AS status`;
+
 export interface ActivePendingBooking {
   bookingCode: string;
   expiresAt: string;
@@ -24,9 +29,10 @@ export async function cancelPendingBooking(
   db: D1Database,
   bookingId: string,
 ): Promise<void> {
-  await db.batch([
+  const [cancelled] = await db.batch([
     db
-      .prepare("UPDATE bookings SET status = 'CANCELLED' WHERE id = ? AND status = 'PENDING'")
+      .prepare(`UPDATE bookings SET status = 'CANCELLED', seat_snapshot = ${SEAT_SNAPSHOT_SQL}
+        WHERE id = ? AND status = 'PENDING' AND expires_at > datetime('now')`)
       .bind(bookingId),
     db
       .prepare(
@@ -36,6 +42,9 @@ export async function cancelPendingBooking(
       )
       .bind(bookingId, bookingId),
   ]);
+  if (cancelled.meta.changes !== 1) {
+    throw new ApiError(409, 'BOOKING_NOT_PENDING', 'Đơn không còn chờ thanh toán');
+  }
 }
 
 export function throwActivePendingBooking(booking: ActivePendingBooking): never {

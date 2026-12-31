@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeDisplayName } from '../../../../functions/api/lib/nameNormalizer';
-import { formatDisplayName, getAvatarInitials, splitDisplayName } from '../format';
+import { formatDisplayName, formatTicketSeats, getAvatarInitials, sortSeatsNatural, splitDisplayName } from '../format';
+
+describe('ticket seat history', () => {
+  it('sorts codes naturally without mutating the source array', () => {
+    const input = ['B1', 'A10', 'A2'];
+    expect(sortSeatsNatural(input)).toEqual(['A2', 'A10', 'B1']);
+    expect(input).toEqual(['B1', 'A10', 'A2']);
+  });
+
+  it.each(['CANCELLED', 'EXPIRED', 'REFUNDED'])('labels the historical seats of a %s ticket', (status) => {
+    expect(formatTicketSeats(['A12', 'A3'], status)).toBe('A3, A12 · Đã nhả ghế');
+    expect(formatTicketSeats([], status)).toBe('Đã nhả ghế');
+  });
+});
 
 describe('displayName & avatar helpers', () => {
   it('splits joined Vietnamese camelCase words and collapses spaces', () => {

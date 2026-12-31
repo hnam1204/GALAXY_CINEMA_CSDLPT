@@ -7,6 +7,7 @@ interface OpenAuthOptions {
 }
 
 interface AuthUiState {
+  sessionVersion: number;
   isAuthModalOpen: boolean;
   authModalTab: AuthModalTab;
   pendingAction: PendingAuthAction;
@@ -18,6 +19,7 @@ interface AuthUiState {
 }
 
 export const useAuthStore = create<AuthUiState>((set) => ({
+  sessionVersion: 0,
   isAuthModalOpen: false,
   authModalTab: 'login',
   pendingAction: null,

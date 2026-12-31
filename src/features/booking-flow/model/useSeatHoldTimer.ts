@@ -10,7 +10,7 @@ interface UseSeatHoldTimerOptions {
 export function useSeatHoldTimer({ enabled, expiresAt, onExpire }: UseSeatHoldTimerOptions) {
   const [remainingSeconds, setRemainingSeconds] = useState(() => {
     const ms = parseUtcExpiresAt(expiresAt);
-    return enabled && ms ? Math.max(0, Math.floor((ms - Date.now()) / 1000)) : 0;
+    return enabled && ms ? Math.max(0, Math.ceil((ms - Date.now()) / 1000)) : 0;
   });
   const expiredRef = useRef(false);
 
@@ -26,7 +26,7 @@ export function useSeatHoldTimer({ enabled, expiresAt, onExpire }: UseSeatHoldTi
     let timerId = 0;
 
     const update = () => {
-      const next = Math.max(0, Math.floor((serverMs - Date.now()) / 1000));
+      const next = Math.max(0, Math.ceil((serverMs - Date.now()) / 1000));
       setRemainingSeconds(next);
       if (next <= 0 && !expiredRef.current) {
         expiredRef.current = true;

@@ -7,6 +7,7 @@ import { authKeys, useCurrentUser } from '@/features/auth';
 import { Button } from '@/shared/ui/Button';
 import { QueryLoadingState } from '@/shared/ui/QueryState';
 import { ROUTES } from '@/shared/config/constants';
+import { sortSeatsNatural } from '@/shared/lib/format';
 import { useBookingStore } from '../model/bookingStore';
 import { useBookingDetail } from '../model/useBookingQueries';
 
@@ -32,7 +33,7 @@ export function Step5Confirm() {
   if (isLoading) return <QueryLoadingState />;
 
   const qrValue = detail?.qrToken || paidQrToken || bookingCode;
-  const seatsLabel = detail?.seats.join(', ') || selectedSeats.map((s) => s.id).join(', ');
+  const seatsLabel = sortSeatsNatural(detail?.seats.length ? detail.seats : selectedSeats.map((s) => s.id)).join(', ');
 
   return (
     <div className="space-y-5 rounded-md border border-neutral-100 bg-white p-8 text-center shadow-xs">
@@ -52,6 +53,7 @@ export function Step5Confirm() {
       </div>
       <div className="space-y-1 text-xs text-neutral-600">
         {detail && <p className="font-bold text-[#333333]">{detail.movieName} — {detail.cinemaName}</p>}
+        {detail?.cinemaAddress && <p>{detail.cinemaAddress}</p>}
         <p>
           Suất chiếu: <strong>{detail?.time || time}</strong> — {detail?.date || date}
         </p>

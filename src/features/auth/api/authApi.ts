@@ -1,4 +1,4 @@
-import { ApiError, httpClient } from '@/shared/api/httpClient';
+import { ApiError, httpClient, requestEnvelope } from '@/shared/api/httpClient';
 import type {
   BookedTicket,
   ChangePasswordPayload,
@@ -12,13 +12,9 @@ import type {
   UpdateProfilePayload,
 } from '../model/auth.types';
 
-export async function fetchCurrentUser(): Promise<MemberUser | null> {
-  try {
-    return await httpClient<MemberUser>('/api/auth/me');
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 401) return null;
-    throw error;
-  }
+export async function fetchCurrentUser(signal?: AbortSignal): Promise<MemberUser | null> {
+  const session = await httpClient<{ user: MemberUser | null }>('/api/auth/session', { signal });
+  return session.user;
 }
 
 export function loginRequest(payload: LoginPayload): Promise<MemberUser> {
@@ -37,8 +33,16 @@ export function forgotPasswordRequest(email: string): Promise<{ message: string 
   return httpClient<{ message: string }>('/api/auth/forgot-password', { method: 'POST', json: { email } });
 }
 
-export function fetchMemberTickets(): Promise<BookedTicket[]> {
-  return httpClient<BookedTicket[]>('/api/member/tickets');
+export async function fetchMemberTickets(page: number, signal: AbortSignal) {
+  const limit = 30;
+  const { data: items, meta } = await requestEnvelope<BookedTicket[]>(
+    `/api/member/tickets?page=${page}&limit=${limit}`, { signal },
+  );
+  if (!Array.isArray(items) || typeof meta !== 'object' || !meta || !('total' in meta)
+    || typeof meta.total !== 'number' || !Number.isSafeInteger(meta.total) || meta.total < 0) {
+    throw new ApiError(200, 'Dữ liệu lịch sử vé không hợp lệ.', 'INVALID_RESPONSE');
+  }
+  return { page, limit, total: meta.total, items };
 }
 
 export function fetchTicketDetail(bookingCode: string): Promise<TicketInvoiceDetail> {

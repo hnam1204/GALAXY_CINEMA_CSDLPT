@@ -1,3 +1,5 @@
+import { timingSafeEqual } from './crypto';
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -31,13 +33,6 @@ function fromBase64Url(input: string): string | null {
   }
 }
 
-function constantTimeStringEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 async function hmacHex(data: string, secret: string): Promise<string> {
   const key = await crypto.subtle.importKey(
     'raw',
@@ -63,7 +58,7 @@ export async function verifyTicketQr(
   const parts = token.split('.');
   if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
   const expected = await hmacHex(parts[0], secret);
-  if (!constantTimeStringEqual(parts[1], expected)) return null;
+  if (!timingSafeEqual(parts[1], expected)) return null;
   const raw = fromBase64Url(parts[0]);
   if (!raw) return null;
   try {

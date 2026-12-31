@@ -24,7 +24,7 @@ export default function MemberPage() {
   );
   const openAuthModal = useAuthStore((state) => state.openAuthModal);
   const { data: user, isLoading } = useCurrentUser();
-  const { data: tickets = [] } = useMemberTickets(Boolean(user));
+  const { data: tickets } = useMemberTickets(Boolean(user));
   const logoutMutation = useLogoutMutation();
 
   if (isLoading) return <QueryLoadingState />;
@@ -49,7 +49,7 @@ export default function MemberPage() {
 
   const tabs: { id: MemberTab; label: string; icon: typeof User }[] = [
     { id: 'profile', label: 'Thông tin tài khoản', icon: User },
-    { id: 'tickets', label: `Lịch sử đặt vé (${tickets.length})`, icon: Ticket },
+    { id: 'tickets', label: tickets ? `Lịch sử đặt vé (${tickets.pages[0].total})` : 'Lịch sử đặt vé', icon: Ticket },
     { id: 'rewards', label: 'Đổi điểm Stars', icon: Gift },
   ];
 

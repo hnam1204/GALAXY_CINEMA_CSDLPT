@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { formatBookingStatusVi, useFeedbackStore } from '@/shared/feedback';
+import { formatBookingStatusVi, mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
 import type { BookingDetailResponse } from '../api/bookingApi';
 import { openHardStopDialog } from './bookingFeedbackHelpers';
 import { useBookingStore } from './bookingStore';
@@ -8,7 +8,7 @@ import { useSeatHoldTimer } from './useSeatHoldTimer';
 interface SyncParams {
   showtimeIdParam: string; movieParam: string; cinemaParam: string; dateParam: string;
   timeParam: string; requestedStep: 1 | 2; fallbackShowtimeId: string; fallbackFormat: string;
-  fallbackLoading: boolean; codeParam: string; restored?: BookingDetailResponse; restoredError: boolean;
+  fallbackLoading: boolean; codeParam: string; restored?: BookingDetailResponse; restoredError: unknown;
   navigate: (url: string, options?: { replace?: boolean }) => void;
   release: (input: { showtimeId: string; holdToken: string }) => void;
   setFlowError: (value: string) => void;
@@ -32,6 +32,7 @@ export function useBookingFlowSync(params: SyncParams) {
 
   const expire = useCallback(() => {
     const s = useBookingStore.getState();
+    if (s.pendingBooking) return; // Step 4 waits for a final server status.
     if (s.showtimeId && s.holdToken) release({ showtimeId: s.showtimeId, holdToken: s.holdToken });
     s.clearSelectedSeats(); s.setPendingBooking(null);
     openHardStopDialog({
@@ -86,7 +87,7 @@ export function useBookingFlowSync(params: SyncParams) {
     if (!codeParam || !restoredError || lastFailedCodeRef.current === codeParam) return;
     lastFailedCodeRef.current = codeParam;
     useBookingStore.getState().setPendingBooking(null); useBookingStore.getState().setStep(1);
-    useFeedbackStore.getState().pushToast({ tone: 'danger', message: `Mã đặt vé ${codeParam} không tồn tại hoặc không thuộc tài khoản của bạn.` });
+    useFeedbackStore.getState().pushToast(mapApiErrorToFeedback(restoredError));
     navigate('/booking', { replace: true });
   }, [codeParam, restoredError, navigate]);
 
@@ -97,7 +98,7 @@ export function useBookingFlowSync(params: SyncParams) {
     lastRestoredKeyRef.current = restoredKey;
     const store = useBookingStore.getState();
     const expiresAt = restored.expiresAt || '';
-    const active = restored.status === 'PENDING' && Boolean(restored.payment) && expiresAt > new Date().toISOString().replace('T', ' ').slice(0, 19);
+    const active = restored.status === 'PENDING';
     const payment = restored.payment || { bankCode: '', accountNo: '', accountName: '', transferContent: restored.bookingCode, qrImageUrl: '' };
     store.setPendingBooking({ bookingCode: restored.bookingCode, status: restored.status, totalAmount: restored.totalAmount, expiresAt, payment });
     store.hydrateFromDetail(restored);
@@ -105,11 +106,11 @@ export function useBookingFlowSync(params: SyncParams) {
     if (restored.status === 'PAID') { store.setPaidQrToken(restored.qrToken); store.setStep(5); }
     else if (active) store.setStep(4);
     else {
-      store.setPendingBooking(null);
+      store.clearCartForReselect();
       const vi = formatBookingStatusVi(restored.status);
       openHardStopDialog({
         title: `Đơn đặt vé ${vi.toLowerCase()}`, confirmLabel: 'Đặt vé mới',
-        message: `Đơn ${restored.bookingCode} hiện ở trạng thái "${vi}" và không còn hiệu lực thanh toán.`,
+        message: `Đơn ${restored.bookingCode} không còn hiệu lực thanh toán. Nếu đã chuyển khoản, hãy giữ biên lai và liên hệ rạp để đối soát.`,
         onConfirm: () => { useBookingStore.getState().setStep(1); navigate('/booking', { replace: true }); },
       });
     }

@@ -2,6 +2,7 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import { hasIncompleteSweetboxPair, hasOrphanSeat } from '../../../src/shared/lib/seatRules';
 import type { AppEnv } from '../lib/db';
+import { enforceAuthRateLimit } from '../lib/rateLimit';
 import { ApiError, success } from '../lib/response';
 import { assertSeatCodesExist } from '../lib/seatValidation';
 import { optionalAuth, requireAuth } from '../middleware/auth';
@@ -61,6 +62,7 @@ export function registerSeatRoutes(app: Hono<AppEnv>) {
     const holdToken = parsed.data.holdToken || crypto.randomUUID();
     const user = context.get('user');
     if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập để tiếp tục');
+    await enforceAuthRateLimit(context.env.DB, `hold:${user.id}`, 60, 1);
     await assertBookableShowtime(context.env.DB, showtimeId);
     const activeBooking = await findActivePendingBooking(context.env.DB, user.id);
     if (activeBooking) throwActivePendingBooking(activeBooking);

@@ -31,6 +31,8 @@ export interface AppEnv {
   };
   Variables: {
     user: AuthUser | null;
+    sessionHash: string;
+    errorCode?: string;
   };
 }
 

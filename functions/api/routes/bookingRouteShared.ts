@@ -3,15 +3,15 @@ import type { AppEnv } from '../lib/db';
 import { ApiError } from '../lib/response';
 
 export const comboInputSchema = z.object({
-  comboId: z.string().min(1),
+  comboId: z.string().min(1).max(128),
   quantity: z.number().int().min(1).max(10),
 });
 
 export const quoteSchema = z.object({
-  showtimeId: z.string().min(1),
+  showtimeId: z.string().min(1).max(128),
   seats: z.array(z.string().regex(/^[A-Z]\d{1,2}$/)).min(1).max(8),
-  combos: z.array(comboInputSchema).default([]),
-  voucherCode: z.string().trim().optional(),
+  combos: z.array(comboInputSchema).max(20).default([]),
+  voucherCode: z.string().trim().max(64).optional(),
   useStars: z.number().int().min(0).max(500).optional(),
 });
 
@@ -43,9 +43,15 @@ export async function parseJson<T>(request: Request, schema: z.ZodType<T>): Prom
   return parsed.data;
 }
 
-export function assertBookingAccess(userId: string | null, user: { id: string; role: string }): void {
-  if (userId !== user.id && user.role !== 'ADMIN' && user.role !== 'STAFF') {
+export function assertBookingReadAccess(userId: string | null, user: { id: string; role: string }): void {
+  if (userId !== user.id && user.role !== 'ADMIN') {
     throw new ApiError(403, 'FORBIDDEN', 'Bạn không có quyền truy cập đơn đặt vé này');
+  }
+}
+
+export function assertBookingCancelAccess(userId: string | null, user: { id: string; role: string }): void {
+  if (userId !== user.id && user.role !== 'ADMIN') {
+    throw new ApiError(403, 'FORBIDDEN', 'Bạn không có quyền hủy đơn này');
   }
 }
 
@@ -54,9 +60,12 @@ export function paymentDetails(
   bookingCode: string,
   totalAmount: number,
 ) {
-  const bankCode = env.SEPAY_BANK_CODE || 'VCB';
-  const accountNo = env.SEPAY_ACCOUNT_NO || '0000000000';
-  const accountName = env.SEPAY_ACCOUNT_NAME || 'GALAXY CINEMA';
+  const bankCode = env.SEPAY_BANK_CODE?.trim();
+  const accountNo = env.SEPAY_ACCOUNT_NO?.trim();
+  const accountName = env.SEPAY_ACCOUNT_NAME?.trim();
+  if (!bankCode || !accountNo || !accountName) {
+    throw new ApiError(503, 'SERVER_MISCONFIGURED', 'Thanh toán chuyển khoản hiện chưa sẵn sàng');
+  }
   const qrImageUrl = `https://qr.sepay.vn/img?acc=${encodeURIComponent(accountNo)}&bank=${encodeURIComponent(bankCode)}&amount=${totalAmount}&des=${encodeURIComponent(bookingCode)}`;
   return { bankCode, accountNo, accountName, transferContent: bookingCode, qrImageUrl };
 }

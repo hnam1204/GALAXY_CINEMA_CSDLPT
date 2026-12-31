@@ -4,7 +4,7 @@ import { ROUTES } from '@/shared/config/constants';
 import { mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
 import { formatCurrency, formatDateShort } from '@/shared/lib/format';
 import type { MemberUser, RedeemedVoucher } from '../model/auth.types';
-import { useRedeemStarsMutation } from '../model/useAuthQueries';
+import { useRedeemStarsMutation } from '@/features/auth/model/useMemberQueries';
 
 const PACKAGES: (20 | 40 | 60 | 100)[] = [20, 40, 60, 100];
 

@@ -66,6 +66,7 @@ export function okCached<T>(
 }
 
 export function failure(context: AppContext, error: ApiError) {
+  context.set('errorCode', error.code);
   const body: ApiEnvelope<null> = {
     data: null,
     error: { code: error.code, message: error.message, ...(error.details === undefined ? {} : { details: error.details }) },

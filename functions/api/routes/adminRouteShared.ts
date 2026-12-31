@@ -23,11 +23,11 @@ export const createMovieSchema = z.object({
 });
 
 export const createShowtimeSchema = z.object({
-  movieId: z.string().min(1),
-  cinemaId: z.string().min(1),
-  roomId: z.string().optional(),
+  movieId: z.string().trim().min(1).max(128),
+  cinemaId: z.string().trim().min(1).max(128),
+  roomId: z.string().trim().min(1).max(128),
   showDate: dateSchema,
-  showTime: z.string().regex(/^\d{2}:\d{2}$/, 'Giờ phải có dạng HH:MM'),
+  showTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, 'Giờ phải có dạng HH:MM'),
   format: z.string().min(2).default('2D Phụ Đề'),
   basePrice: z.number().int().positive(),
   vipPrice: z.number().int().positive(),

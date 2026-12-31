@@ -1,4 +1,5 @@
 import { queryFirst } from '../lib/db';
+import { ApiError } from '../lib/response';
 
 export interface PaymentTransactionInput {
   transactionId: string;
@@ -7,49 +8,46 @@ export interface PaymentTransactionInput {
   rawPayload: string;
 }
 
+/** Keep the first transfer immutable. Only an unfinished receipt may be retried. */
 export async function insertReceivedTransaction(
   db: D1Database,
   input: PaymentTransactionInput,
-): Promise<boolean> {
-  const result = await db
-    .prepare(
-      `INSERT OR IGNORE INTO payment_transactions
-       (id, booking_id, provider, sepay_tx_id, amount, transfer_content, raw_payload, status)
-       VALUES (?, NULL, 'SEPAY', ?, ?, ?, ?, 'RECEIVED')`,
-    )
-    .bind(crypto.randomUUID(), input.transactionId, input.amount, input.content, input.rawPayload)
-    .run();
-  return Number(result.meta.changes ?? 0) === 1;
-}
-
-export async function updatePaymentTransaction(
-  db: D1Database,
-  transactionId: string,
-  values: { bookingId?: string; status: string; expectedAmount?: number | null; discrepancyAmount?: number },
-): Promise<void> {
-  await db
-    .prepare(
-      `UPDATE payment_transactions
-       SET booking_id = COALESCE(?, booking_id), status = ?, expected_amount = ?, discrepancy_amount = ?
-       WHERE sepay_tx_id = ?`,
-    )
-    .bind(
-      values.bookingId ?? null,
-      values.status,
-      values.expectedAmount ?? null,
-      values.discrepancyAmount ?? 0,
-      transactionId,
-    )
-    .run();
-}
-
-export async function findPaymentTransaction(
-  db: D1Database,
-  transactionId: string,
-): Promise<{ status: string } | null> {
-  return queryFirst<{ status: string }>(
-    db,
-    'SELECT status FROM payment_transactions WHERE sepay_tx_id = ? LIMIT 1',
-    transactionId,
+): Promise<string | null> {
+  const row = await queryFirst<{ id: string }>(db,
+    `INSERT INTO payment_transactions
+       (id, provider, sepay_tx_id, amount, transfer_content, raw_payload, status, updated_at)
+     VALUES (?, 'SEPAY', ?, ?, ?, ?, 'RECEIVED', datetime('now'))
+     ON CONFLICT(sepay_tx_id) DO UPDATE SET
+       attempt_count = attempt_count + 1, updated_at = datetime('now')
+     WHERE status = 'RECEIVED' AND amount = excluded.amount AND transfer_content = excluded.transfer_content
+       AND COALESCE(json_extract(raw_payload, '$.transferType'), json_extract(excluded.raw_payload, '$.transferType'), '')
+         = COALESCE(json_extract(excluded.raw_payload, '$.transferType'), '')
+     RETURNING id`,
+    crypto.randomUUID(), input.transactionId, input.amount, input.content, input.rawPayload,
   );
+  if (row) return row.id;
+  const existing = await queryFirst<{ status: string }>(db,
+    'SELECT status FROM payment_transactions WHERE sepay_tx_id = ?', input.transactionId,
+  );
+  if (!existing || existing.status === 'RECEIVED') {
+    throw new ApiError(409, 'VALIDATION_ERROR', 'Thông tin giao dịch không khớp với lần nhận trước.');
+  }
+  return null;
+}
+
+export async function closeUnmatchedPayment(db: D1Database, transactionId: string, status: 'IGNORED' | 'UNMATCHED') {
+  await db.prepare(
+    "UPDATE payment_transactions SET status = ?, updated_at = datetime('now') WHERE id = ? AND status = 'RECEIVED'",
+  ).bind(status, transactionId).run();
+}
+
+export async function recordShortPayment(db: D1Database, transactionId: string, bookingId: string) {
+  const active = "b.status = 'PENDING' AND b.expires_at > datetime('now')";
+  await db.prepare(
+    `UPDATE payment_transactions SET booking_id = b.id, expected_amount = b.total_amount,
+       status = CASE WHEN ${active} THEN 'UNDERPAID' ELSE 'LATE_PAYMENT_NEEDS_REFUND' END,
+       discrepancy_amount = CASE WHEN ${active} THEN amount - b.total_amount ELSE amount END,
+       updated_at = datetime('now')
+     FROM bookings b WHERE b.id = ? AND payment_transactions.id = ? AND payment_transactions.status = 'RECEIVED'`,
+  ).bind(bookingId, transactionId).run();
 }
