@@ -8,58 +8,44 @@ export type LocationSource = 'gps' | 'edge' | 'manual' | null;
 
 const PREF_CITY_KEY = 'cv_pref_city';
 const PREF_CINEMA_KEY = 'cv_pref_cinema';
+const GEO_PROMPTED_KEY = 'cv_geo_prompted';
 
-function readStorage(key: string): string | null {
-  try { return typeof window !== 'undefined' ? window.localStorage.getItem(key) : null; }
-  catch { return null; }
+function readStorage(store: 'local' | 'session', key: string): string | null {
+  try {
+    if (typeof window === 'undefined') return null;
+    return (store === 'local' ? window.localStorage : window.sessionStorage).getItem(key);
+  } catch { return null; }
 }
 
-function writeStorage(key: string, value: string | null) {
+function writeStorage(store: 'local' | 'session', key: string, value: string | null) {
   try {
     if (typeof window === 'undefined') return;
-    if (value) window.localStorage.setItem(key, value);
-    else window.localStorage.removeItem(key);
-  } catch { /* ignore storage quota/privacy errors */ }
+    const target = store === 'local' ? window.localStorage : window.sessionStorage;
+    if (value) target.setItem(key, value); else target.removeItem(key);
+  } catch { /* ignore storage errors */ }
 }
 
 interface EdgeGeoResponse {
-  source: 'edge' | 'fallback';
-  city: string | null;
-  region: string | null;
-  lat: number | null;
-  lng: number | null;
+  source: 'edge' | 'fallback'; city: string | null; region: string | null; lat: number | null; lng: number | null;
 }
 
 interface LocationState {
-  status: LocationStatus;
-  coords: GeoCoords | null;
-  source: LocationSource;
-  edgeCity: string | null;
-  preferredCity: string | null;
-  preferredCinemaId: string | null;
+  status: LocationStatus; coords: GeoCoords | null; source: LocationSource;
+  edgeCity: string | null; preferredCity: string | null; preferredCinemaId: string | null;
   edgeInitialized: boolean;
   setPreferredCity: (city: string | null) => void;
   setPreferredCinemaId: (cinemaId: string | null) => void;
   initEdgeLocation: () => Promise<void>;
-  requestGpsLocation: () => Promise<GeoCoords | null>;
+  requestGpsLocation: (options?: { silent?: boolean }) => Promise<GeoCoords | null>;
+  triggerMovieDetailAutoLocation: () => Promise<void>;
 }
 
 export const useLocationStore = create<LocationState>((set, get) => ({
-  status: 'idle',
-  coords: null,
-  source: null,
-  edgeCity: null,
-  preferredCity: readStorage(PREF_CITY_KEY),
-  preferredCinemaId: readStorage(PREF_CINEMA_KEY),
-  edgeInitialized: false,
-  setPreferredCity: (city) => {
-    writeStorage(PREF_CITY_KEY, city);
-    set({ preferredCity: city });
-  },
-  setPreferredCinemaId: (cinemaId) => {
-    writeStorage(PREF_CINEMA_KEY, cinemaId);
-    set({ preferredCinemaId: cinemaId });
-  },
+  status: 'idle', coords: null, source: null, edgeCity: null, edgeInitialized: false,
+  preferredCity: readStorage('local', PREF_CITY_KEY),
+  preferredCinemaId: readStorage('local', PREF_CINEMA_KEY),
+  setPreferredCity: (city) => { writeStorage('local', PREF_CITY_KEY, city); set({ preferredCity: city }); },
+  setPreferredCinemaId: (id) => { writeStorage('local', PREF_CINEMA_KEY, id); set({ preferredCinemaId: id }); },
   initEdgeLocation: async () => {
     const state = get();
     if (state.edgeInitialized || state.source === 'gps') return;
@@ -72,13 +58,16 @@ export const useLocationStore = create<LocationState>((set, get) => ({
       }
     } catch { /* silent fallback */ }
   },
-  requestGpsLocation: () => {
+  requestGpsLocation: (options) => {
+    const silent = Boolean(options?.silent);
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       set({ status: 'unsupported' });
-      useFeedbackStore.getState().pushToast({
-        tone: 'info',
-        message: 'Trình duyệt không hỗ trợ định vị GPS. Bạn vẫn có thể chọn khu vực thủ công.',
-      });
+      void get().initEdgeLocation();
+      if (!silent) {
+        useFeedbackStore.getState().pushToast({
+          tone: 'info', message: 'Trình duyệt không hỗ trợ định vị GPS. Bạn vẫn có thể chọn khu vực thủ công.',
+        });
+      }
       return Promise.resolve(null);
     }
     set({ status: 'locating' });
@@ -87,22 +76,38 @@ export const useLocationStore = create<LocationState>((set, get) => ({
         (pos) => {
           const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           set({ status: 'granted', coords, source: 'gps' });
-          useFeedbackStore.getState().pushToast({
-            tone: 'success',
-            message: 'Đã tìm thấy các cụm rạp gần vị trí của bạn',
-          });
+          if (!silent) {
+            useFeedbackStore.getState().pushToast({ tone: 'success', message: 'Đã sắp xếp rạp gần vị trí của bạn' });
+          }
           resolve(coords);
         },
         () => {
           set({ status: 'denied' });
-          useFeedbackStore.getState().pushToast({
-            tone: 'info',
-            message: 'Trình duyệt chưa cấp quyền vị trí. Bạn vẫn có thể chọn khu vực thủ công.',
-          });
+          void get().initEdgeLocation();
+          if (!silent) {
+            useFeedbackStore.getState().pushToast({
+              tone: 'info', message: 'Chưa có quyền vị trí. Bạn vẫn có thể chọn khu vực hoặc cụm rạp thủ công.',
+            });
+          }
           resolve(null);
         },
         { enableHighAccuracy: false, timeout: 8000, maximumAge: 300_000 },
       );
     });
+  },
+  triggerMovieDetailAutoLocation: async () => {
+    if (get().source === 'gps' && get().coords) return;
+    let permState: PermissionState | null = null;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.permissions?.query) {
+        const res = await navigator.permissions.query({ name: 'geolocation' });
+        permState = res.state;
+      }
+    } catch { permState = null; }
+    if (permState === 'granted') { await get().requestGpsLocation({ silent: true }); return; }
+    if (permState === 'denied') { set({ status: 'denied' }); await get().initEdgeLocation(); return; }
+    if (readStorage('session', GEO_PROMPTED_KEY) === '1') { await get().initEdgeLocation(); return; }
+    writeStorage('session', GEO_PROMPTED_KEY, '1');
+    await get().requestGpsLocation({ silent: true });
   },
 }));

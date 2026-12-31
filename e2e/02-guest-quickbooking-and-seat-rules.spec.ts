@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import {
   attachErrorGuards,
@@ -138,8 +140,51 @@ test('02 - Guest QuickBooking, orphan seat, sweetbox pair & auth gate preservati
   });
   await denyPage.goto('/rap-gia-ve/galaxy-nguyen-du');
   await denyPage.getByRole('button', { name: 'Gần tôi nhất' }).click();
-  await expect(denyPage.getByTestId('feedback-toast').first()).toContainText(/chưa cấp quyền vị trí/);
+  await expect(denyPage.getByTestId('feedback-toast').first()).toContainText(/Chưa có quyền vị trí/);
+  await denyPage.goto('/dat-ve/david');
+  await expect(denyPage.locator('[role="alertdialog"]')).toHaveCount(0);
+  await expect(denyPage.getByLabel('Chọn khu vực lịch chiếu')).toBeEnabled();
   await denyCtx.close();
+
+  // 8. _headers unlocks geolocation=(self), Home makes 0 GPS calls, /dat-ve/:slug auto-prompts ONCE per session & sorts nearest
+  const headersRaw = readFileSync(resolve(process.cwd(), 'public/_headers'), 'utf8');
+  expect(headersRaw).toContain('geolocation=(self)');
+  expect(headersRaw).not.toContain('geolocation=()');
+
+  const promptCtx = await page.context().browser()!.newContext({ baseURL: new URL(page.url()).origin });
+  const promptPage = await promptCtx.newPage();
+  await promptPage.addInitScript(() => {
+    (window as unknown as { __promptGeoCalls: number }).__promptGeoCalls = 0;
+    navigator.permissions = {
+      query: async () => ({ state: 'prompt' }) as PermissionStatus,
+    } as Permissions;
+    navigator.geolocation.getCurrentPosition = (_ok, err) => {
+      (window as unknown as { __promptGeoCalls: number }).__promptGeoCalls += 1;
+      err?.({ code: 1, message: 'Prompt dismissed', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError);
+    };
+  });
+  await promptPage.goto('/');
+  await promptPage.waitForTimeout(300);
+  expect(await promptPage.evaluate(() => (window as unknown as { __promptGeoCalls: number }).__promptGeoCalls)).toBe(0);
+  await promptPage.goto('/dat-ve/david');
+  await expect(promptPage.getByRole('heading', { name: 'Lịch Chiếu' })).toBeVisible();
+  await expect.poll(() => promptPage.evaluate(() => (window as unknown as { __promptGeoCalls: number }).__promptGeoCalls)).toBe(1);
+  await promptPage.goto('/dat-ve/jumanji-open-world');
+  await expect(promptPage.getByRole('heading', { name: 'Lịch Chiếu' })).toBeVisible();
+  expect(await promptPage.evaluate(() => (window as unknown as { __promptGeoCalls: number }).__promptGeoCalls)).toBe(0);
+  await promptCtx.close();
+
+  const movieGeoCtx = await page.context().browser()!.newContext({
+    baseURL: new URL(page.url()).origin,
+    geolocation: { latitude: 10.7769, longitude: 106.7009 },
+    permissions: ['geolocation'],
+  });
+  const movieGeoPage = await movieGeoCtx.newPage();
+  await movieGeoPage.goto('/dat-ve/david');
+  const firstScheduleHeading = movieGeoPage.getByTestId('movie-cinema-schedules').locator('h3').first();
+  await expect(firstScheduleHeading).toContainText(/Nguyễn Du|Sala|Tân Bình|Kinh Dương Vương|Quang Trung|Huỳnh Tấn Phát/);
+  await expect(movieGeoPage.getByTestId('movie-cinema-distance').first()).toContainText(/(m|km)$/);
+  await movieGeoCtx.close();
 
   errors.assertClean();
 });
