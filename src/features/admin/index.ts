@@ -11,3 +11,5 @@ export { AdminRevenueView } from './ui/revenue/AdminRevenueView';
 export { AdminMoviesView } from './ui/movies/AdminMoviesView';
 export { AdminCinemasView } from './ui/cinemas/AdminCinemasView';
 export { AdminShowtimesView } from './ui/showtimes/AdminShowtimesView';
+export { AdminUsersView } from './ui/users/AdminUsersView';
+export { AdminCmsView } from './ui/cms/AdminCmsView';

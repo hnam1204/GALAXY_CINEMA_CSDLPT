@@ -30,15 +30,15 @@ function mapArticle(row: ArticleRow): ArticleRecord {
 export async function listArticles(db: D1Database, category?: string): Promise<ArticleRecord[]> {
   const normalized = category === 'reviews' ? 'review' : category === 'blogs' ? 'blog' : category;
   if (normalized === 'review' || normalized === 'blog') {
-    const rows = await queryAll<ArticleRow>(db, 'SELECT id, title, slug, image, likes, views, category, summary, content FROM articles WHERE category = ?1 ORDER BY published_at DESC', normalized);
+    const rows = await queryAll<ArticleRow>(db, 'SELECT id, title, slug, image, likes, views, category, summary, content FROM articles WHERE is_active = 1 AND category = ?1 ORDER BY COALESCE(created_at, published_at) DESC, id DESC', normalized);
     return rows.map(mapArticle);
   }
-  const rows = await queryAll<ArticleRow>(db, 'SELECT id, title, slug, image, likes, views, category, summary, content FROM articles ORDER BY published_at DESC');
+  const rows = await queryAll<ArticleRow>(db, 'SELECT id, title, slug, image, likes, views, category, summary, content FROM articles WHERE is_active = 1 ORDER BY COALESCE(created_at, published_at) DESC, id DESC');
   return rows.map(mapArticle);
 }
 
 export async function findArticle(db: D1Database, slug: string): Promise<ArticleRecord | null> {
-  const row = await queryFirst<ArticleRow>(db, 'SELECT id, title, slug, image, likes, views, category, summary, content FROM articles WHERE slug = ?1', slug);
+  const row = await queryFirst<ArticleRow>(db, 'SELECT id, title, slug, image, likes, views, category, summary, content FROM articles WHERE slug = ?1 AND is_active = 1', slug);
   return row ? mapArticle(row) : null;
 }
 

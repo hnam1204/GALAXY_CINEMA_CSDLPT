@@ -31,6 +31,8 @@ const AdminCatalogPage = lazy(() => import('@/pages/admin/AdminCatalogPage'));
 const AdminMoviesPage = lazy(() => import('@/pages/admin/AdminMoviesPage'));
 const AdminCinemasPage = lazy(() => import('@/pages/admin/AdminCinemasPage'));
 const AdminShowtimesPage = lazy(() => import('@/pages/admin/AdminShowtimesPage'));
+const AdminUsersPage = lazy(() => import('@/pages/admin/AdminUsersPage'));
+const AdminCmsPage = lazy(() => import('@/pages/admin/AdminCmsPage'));
 const AdminWebhooksPage = lazy(() => import('@/pages/admin/AdminWebhooksPage'));
 const AdminAuditPage = lazy(() => import('@/pages/admin/AdminAuditPage'));
 
@@ -59,6 +61,8 @@ export const router = createBrowserRouter([
           { path: 'cinemas', element: withSuspense(<AdminCinemasPage />) },
           { path: 'showtimes', element: withSuspense(<AdminShowtimesPage />) },
           { path: 'catalog', element: withSuspense(<AdminCatalogPage />) },
+          { path: 'users', element: withSuspense(<AdminUsersPage />) },
+          { path: 'cms', element: withSuspense(<AdminCmsPage />) },
           { path: 'webhooks', element: withSuspense(<AdminWebhooksPage />) },
           { path: 'audit', element: withSuspense(<AdminAuditPage />) },
           { path: '*', element: <Navigate to="/admin/dashboard" replace /> },

@@ -8,3 +8,5 @@ export { registerAdminRevenueRoutes } from './adminRevenueRoutes';
 export { registerAdminMovieRoutes } from './adminMovieRoutes';
 export { registerAdminCinemaRoutes } from './adminCinemaRoutes';
 export { registerAdminShowtimeRoutes } from './adminShowtimeRoutes';
+export { registerAdminUserRoutes } from './adminUserRoutes';
+export { registerAdminCmsRoutes } from './adminCmsRoutes';

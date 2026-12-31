@@ -4,6 +4,7 @@ import { fillRegisterForm, setupUser } from './helpers/testUtils';
 import { createCheckinShowtime, bookForCheckin, verifyTicketRefund } from './helpers/checkin';
 import { verifyAdminOrdersCsvCancelAndRevenue, verifyStaffOrdersAndRevenueBlocked } from './helpers/adminOrders';
 import { verifyAdminPhase3CatalogFlow, verifyStaffCatalogRestrictions } from './helpers/adminCatalog';
+import { verifyAdminUsersAndCmsFlow, verifyStaffUsersAndCmsBlocked } from './helpers/adminUsersCms';
 import { postHeaders } from './helpers/target';
 
 test('05 - Admin RBAC, AdminLayout, KPI, voucher, alerts, webhooks, audit & QR check-in', async ({
@@ -44,6 +45,7 @@ test('05 - Admin RBAC, AdminLayout, KPI, voucher, alerts, webhooks, audit & QR c
   await expect(page.getByText('Không Có Quyền Truy Cập')).toBeVisible();
   await verifyStaffOrdersAndRevenueBlocked(page);
   await verifyStaffCatalogRestrictions(page);
+  await verifyStaffUsersAndCmsBlocked(page);
 
   // 2. Promote to ADMIN -> UserMenuDropdown -> /admin -> /admin/dashboard
   setupUser('admin', email);
@@ -131,12 +133,13 @@ test('05 - Admin RBAC, AdminLayout, KPI, voucher, alerts, webhooks, audit & QR c
   // 4b. Orders list, CSV export, PENDING cancel & Revenue summary
   await verifyAdminOrdersCsvCancelAndRevenue(page, showtimeId, paidCode);
   await verifyAdminPhase3CatalogFlow(page);
+  await verifyAdminUsersAndCmsFlow(page);
 
   // 5. Audit & Webhooks routes (including direct reload + JSON diff modal)
   await adminNav.getByRole('link', { name: 'Nhật ký Audit' }).click();
   await expect(page).toHaveURL(/\/admin\/audit$/);
   await page.reload();
-  await expect(page.locator('tbody').getByText('COMBO_CREATED').first()).toBeVisible();
+  await expect(page.locator('tbody').getByText('CMS_PROMOTION_CREATED').first()).toBeVisible();
   await page.getByRole('button', { name: 'Xem JSON' }).first().click();
   await expect(page.getByText('Before JSON')).toBeVisible();
   await expect(page.getByText('After JSON')).toBeVisible();

@@ -24,11 +24,14 @@ export interface MemberTicket {
 
 export interface StarsLedgerEntry {
   id: string; bookingId: string | null; bookingCode: string | null; displayRef: string;
-  delta: number; type: 'EARN' | 'REDEEM' | 'REFUND';
+  delta: number; type: 'EARN' | 'REDEEM' | 'REFUND' | 'ADMIN_ADJUST';
   idempotencyKey: string; expiresAt: string | null; createdAt: string;
 }
 
-function buildDisplayRef(row: { type: 'EARN' | 'REDEEM' | 'REFUND'; idempotency_key: string; booking_code: string | null }): string {
+function buildDisplayRef(row: {
+  type: 'EARN' | 'REDEEM' | 'REFUND' | 'ADMIN_ADJUST'; idempotency_key: string; booking_code: string | null; description?: string | null;
+}): string {
+  if (row.type === 'ADMIN_ADJUST') return row.description?.trim() || 'Điều chỉnh điểm bởi quản trị viên';
   if (row.idempotency_key.startsWith('welcome:')) return 'Quà chào mừng thành viên';
   if (row.idempotency_key.startsWith('voucher:')) return `Đổi E-Voucher ${row.idempotency_key.slice('voucher:'.length)}`;
   if (row.idempotency_key.startsWith('voucher-rollback:')) return `Hoàn điểm lỗi E-Voucher ${row.idempotency_key.slice('voucher-rollback:'.length)}`;
@@ -88,10 +91,10 @@ export async function getUserTickets(db: D1Database, userId: string, page = 1, l
 export async function getUserStarsHistory(db: D1Database, userId: string): Promise<StarsLedgerEntry[]> {
   const rows = await queryAll<{
     id: string; booking_id: string | null; booking_code: string | null; delta: number;
-    type: 'EARN' | 'REDEEM' | 'REFUND'; idempotency_key: string; expires_at: string | null; created_at: string;
+    type: 'EARN' | 'REDEEM' | 'REFUND' | 'ADMIN_ADJUST'; idempotency_key: string; expires_at: string | null; created_at: string; description: string | null;
   }>(
     db,
-    `SELECT sl.id, sl.booking_id, b.booking_code, sl.delta, sl.type, sl.idempotency_key, sl.expires_at, sl.created_at
+    `SELECT sl.id, sl.booking_id, b.booking_code, sl.delta, sl.type, sl.idempotency_key, sl.expires_at, sl.created_at, sl.description
      FROM stars_ledger sl LEFT JOIN bookings b ON b.id = sl.booking_id
      WHERE sl.user_id = ? ORDER BY sl.created_at DESC, sl.rowid DESC`,
     userId,

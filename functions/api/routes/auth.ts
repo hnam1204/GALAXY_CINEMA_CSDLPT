@@ -62,14 +62,9 @@ export function registerAuthRoutes(app: Hono<AppEnv>) {
       idempotencyKey: `welcome:${userId}`,
     });
     const token = generateSessionToken();
-    await createSession(context.env.DB, {
-      id: crypto.randomUUID(),
-      userId,
-      tokenHash: await sha256Hex(token),
-    });
+    await createSession(context.env.DB, { id: crypto.randomUUID(), userId, tokenHash: await sha256Hex(token) });
     setSessionCookie(context, token);
-    const user = await findUserById(context.env.DB, userId);
-    return success(context, user, undefined, 201);
+    return success(context, await findUserById(context.env.DB, userId), undefined, 201);
   });
 
   app.post('/auth/login', async (context) => {
@@ -83,19 +78,14 @@ export function registerAuthRoutes(app: Hono<AppEnv>) {
     if (!record || !valid) {
       throw new ApiError(401, 'INVALID_CREDENTIALS', 'Email hoặc mật khẩu không chính xác');
     }
-    await Promise.all([
-      resetAuthRateLimit(context.env.DB, ipKey),
-      resetAuthRateLimit(context.env.DB, accountKey),
-    ]);
+    if (record.is_active === 0) {
+      throw new ApiError(403, 'ACCOUNT_DISABLED', 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ hỗ trợ.');
+    }
+    await Promise.all([resetAuthRateLimit(context.env.DB, ipKey), resetAuthRateLimit(context.env.DB, accountKey)]);
     const token = generateSessionToken();
-    await createSession(context.env.DB, {
-      id: crypto.randomUUID(),
-      userId: record.id,
-      tokenHash: await sha256Hex(token),
-    });
+    await createSession(context.env.DB, { id: crypto.randomUUID(), userId: record.id, tokenHash: await sha256Hex(token) });
     setSessionCookie(context, token);
-    const user = await findUserById(context.env.DB, record.id);
-    return success(context, user);
+    return success(context, await findUserById(context.env.DB, record.id));
   });
 
   app.post('/auth/logout', async (context) => {

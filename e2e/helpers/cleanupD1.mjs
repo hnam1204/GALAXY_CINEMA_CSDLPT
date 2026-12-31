@@ -17,8 +17,11 @@ const scopes = [
   ['sessions', `user_id IN (${users})`],
   ['vouchers', `code GLOB 'E2E[0-9][0-9][0-9][0-9][0-9]' OR owner_user_id IN (${users})`],
   ['combos', "name GLOB 'E2E Combo*'"],
+  ['promotions', "slug GLOB 'e2e-promo-*'"],
+  ['articles', "slug GLOB 'e2e-art-*'"],
+  ['banners', "title GLOB 'E2E Banner*'"],
   ['auth_rate_limits', `rate_key IN ('register:local-client','login:local-client','login:acct:nonexistent_guest@galaxy.vn',
-    'login:acct:short@test.vn') OR substr(rate_key, instr(rate_key, ':') + 1) IN (${users})`],
+    'login:acct:short@test.vn') OR rate_key GLOB 'login:acct:e2e_*@galaxy.vn' OR substr(rate_key, instr(rate_key, ':') + 1) IN (${users})`],
   ['users', `id IN (${users})`],
   ['showtimes', `room_id IN (${rooms}) OR movie_id IN (${movies})`],
   ['rooms', `id IN (${rooms})`],
@@ -28,7 +31,8 @@ const remove = scopes.map(([table, condition]) => `DELETE FROM ${table} WHERE ${
 const counters = scopes.map(([table, condition]) => {
   const key = table === 'auth_rate_limits' ? 'rate_limits' : `test_${table}`;
   // Real seed rows exist in these tables; count only test rows there, and every row elsewhere.
-  const where = ['rooms', 'showtimes', 'vouchers', 'movies', 'combos'].includes(table) ? ` WHERE ${condition}` : '';
+  const where = ['rooms', 'showtimes', 'vouchers', 'movies', 'combos', 'promotions', 'articles', 'banners'].includes(table)
+    ? ` WHERE ${condition}` : '';
   return `(SELECT COUNT(*) FROM ${table}${where}) AS ${key}`;
 });
 const [counts] = execute([

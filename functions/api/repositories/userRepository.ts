@@ -5,12 +5,12 @@ import { getUserAnnualSpend, getUserStarsBalance } from './userStarsRepository';
 export { getAvailableStarsBalance, getUserAnnualSpend, getUserStarsBalance } from './userStarsRepository';
 
 export interface UserRecord {
-  id: string; email: string; phone: string; name: string; password_hash: string; role: string; tier: string;
+  id: string; email: string; phone: string; name: string; password_hash: string; role: string; tier: string; is_active: number;
 }
 
 interface UserPublicRow {
   id: string; email: string; phone: string; name: string;
-  gender: UserGender | null; birth_date: string | null; role: string;
+  gender: UserGender | null; birth_date: string | null; role: string; is_active?: number;
 }
 
 async function toAuthUser(db: D1Database, row: UserPublicRow): Promise<AuthUser> {
@@ -30,7 +30,7 @@ async function toAuthUser(db: D1Database, row: UserPublicRow): Promise<AuthUser>
 export async function findUserByEmail(db: D1Database, email: string): Promise<UserRecord | null> {
   return queryFirst<UserRecord>(
     db,
-    'SELECT id, email, phone, name, password_hash, role, tier FROM users WHERE lower(email) = lower(?) LIMIT 1',
+    'SELECT id, email, phone, name, password_hash, role, tier, is_active FROM users WHERE lower(email) = lower(?) LIMIT 1',
     email,
   );
 }
@@ -97,15 +97,19 @@ export async function createSession(
     .bind(payload.id, payload.userId, payload.tokenHash).run();
 }
 
-export async function findSessionUserByTokenHash(db: D1Database, tokenHash: string): Promise<AuthUser | null> {
+export async function findSessionUserByTokenHash(
+  db: D1Database, tokenHash: string,
+): Promise<{ user: AuthUser | null; disabled: boolean }> {
   const row = await queryFirst<UserPublicRow>(
     db,
-    `SELECT u.id, u.email, u.phone, u.name, u.gender, u.birth_date, u.role
+    `SELECT u.id, u.email, u.phone, u.name, u.gender, u.birth_date, u.role, u.is_active
      FROM sessions s INNER JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ? AND s.expires_at > datetime('now') LIMIT 1`,
     tokenHash,
   );
-  return row ? toAuthUser(db, row) : null;
+  if (!row) return { user: null, disabled: false };
+  if (row.is_active === 0) return { user: null, disabled: true };
+  return { user: await toAuthUser(db, row), disabled: false };
 }
 
 export async function deleteSessionByTokenHash(db: D1Database, tokenHash: string): Promise<void> {

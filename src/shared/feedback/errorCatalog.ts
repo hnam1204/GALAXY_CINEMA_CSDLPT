@@ -88,4 +88,12 @@ export const ERROR_CATALOG: Readonly<Record<string, MappedFeedback>> = {
   BATCH_LIMIT_EXCEEDED: warning('Mỗi lượt lập lịch hàng loạt tối đa 100 suất chiếu.'),
   SHOWTIME_HAS_ACTIVE_BOOKINGS: warning('Suất chiếu đang có vé đã thanh toán hoặc chờ thanh toán. Vui lòng xử lý ở trang Đơn hàng trước.'),
   COMBO_NOT_FOUND: warning('Không tìm thấy combo bắp nước yêu cầu.'),
+  ACCOUNT_DISABLED: { title: 'Tài khoản bị khóa', message: 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ bộ phận hỗ trợ.', tone: 'danger' },
+  CANNOT_MODIFY_SELF_ACCESS: warning('Bạn không thể tự khóa hoặc tự hạ quyền chính tài khoản của mình.'),
+  LAST_ADMIN_PROTECTED: warning('Không thể khóa hoặc hạ quyền quản trị viên hoạt động cuối cùng.'),
+  USER_NOT_FOUND: warning('Không tìm thấy tài khoản người dùng yêu cầu.'),
+  INVALID_MEDIA_URL: warning('URL hình ảnh hoặc liên kết không hợp lệ. Chỉ chấp nhận https:// hoặc đường dẫn nội bộ /.'),
+  BANNER_NOT_FOUND: warning('Không tìm thấy banner yêu cầu.'),
+  PROMOTION_SLUG_EXISTS: warning('Slug khuyến mãi đã tồn tại. Vui lòng chọn slug khác.'),
+  ARTICLE_SLUG_EXISTS: warning('Slug bài viết đã tồn tại. Vui lòng chọn slug khác.'),
 };
