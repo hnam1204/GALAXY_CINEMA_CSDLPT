@@ -9,8 +9,8 @@ import { useDocumentMeta } from '@/shared/lib/useDocumentMeta';
 
 export default function PromotionsPage() {
   useDocumentMeta(
-    'Ưu Đãi & Khuyến Mãi | Galaxy Cinema',
-    'Tổng hợp chương trình khuyến mãi, ưu đãi thành viên G-Star và U22 tại Galaxy Cinema.',
+    'Ưu Đãi & Khuyến Mãi | CINEMAVERSE',
+    'Tổng hợp chương trình khuyến mãi, ưu đãi thành viên G-Star và U22 tại CINEMAVERSE.',
   );
   const { data: promotions = [], isLoading, isError, refetch } = usePromotions();
   return (

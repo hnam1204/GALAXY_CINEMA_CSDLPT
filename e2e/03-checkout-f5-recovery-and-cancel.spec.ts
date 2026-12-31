@@ -47,7 +47,18 @@ test('03 - Combo, single bank transfer, VietQR F5 recovery & cancel release', as
   await expect(radios.nth(0)).toBeEnabled();
   await expect(page.getByText('Chuyển Khoản Ngân Hàng')).toBeVisible();
 
-  // Apply GALAXY20 + 20 Stars
+  // P1-2: Apply GALAXY20 -> replace with invalid SAI123 -> total must immediately revert
+  const totalBase = parseVndAmount((await page.locator('aside .text-lg').textContent()) || '');
+  await page.getByPlaceholder('Nhập mã giảm giá').fill('GALAXY20');
+  await page.getByRole('button', { name: 'Áp dụng' }).click();
+  await expect(page.getByText(/Áp dụng thành công mã GALAXY20/)).toBeVisible();
+  expect(parseVndAmount((await page.locator('aside .text-lg').textContent()) || '')).toBe(totalBase - 20_000);
+
+  await page.getByPlaceholder('Nhập mã giảm giá').fill('SAI123');
+  await page.getByRole('button', { name: 'Áp dụng' }).click();
+  await expect(page.locator('aside .text-lg')).toHaveText(new RegExp(totalBase.toLocaleString('vi-VN').replace(/\./g, '\\.')));
+
+  // Re-apply GALAXY20 + 20 Stars
   await page.getByPlaceholder('Nhập mã giảm giá').fill('GALAXY20');
   await page.getByRole('button', { name: 'Áp dụng' }).click();
   await expect(page.getByText(/Áp dụng thành công mã GALAXY20/)).toBeVisible();

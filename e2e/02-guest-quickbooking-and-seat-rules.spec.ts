@@ -86,6 +86,18 @@ test('02 - Guest QuickBooking, orphan seat, sweetbox pair & auth gate preservati
   await expect(page).toHaveURL(/step=3/);
   await expect(page.getByText('Thời gian giữ ghế')).toBeVisible();
   await expect(page.locator('aside').getByText(/I\d+, I\d+/)).toBeVisible();
+  // P3: Sidebar date formatted as DD/MM/YYYY (not YYYY-MM-DD)
+  await expect(page.locator('aside')).toContainText(/\d{2}\/\d{2}\/\d{4}/);
+
+  // P1-3, P1-4, P2-5: Browser Back from Step 3 -> Step 2 keeps own held seats enabled & selected + timer alive
+  await page.goBack();
+  await expect(page).toHaveURL(/step=2/);
+  await expect(page.getByText('Màn hình')).toBeVisible();
+  await expect(page.getByText('Đã chọn: 2/8')).toBeVisible();
+  await expect(page.getByText('Thời gian giữ ghế')).toBeVisible();
+  await page.getByRole('button', { name: 'Tiếp tục' }).click();
+  await expect(page).toHaveURL(/step=3/);
+  await expect(page.getByText('Chọn bắp nước & Combo')).toBeVisible();
 
   // 5. BookingStepper typography (Nunito Sans), 5 new labels & done ticks
   const stepper = page.getByRole('navigation', { name: 'Tiến trình đặt vé' });

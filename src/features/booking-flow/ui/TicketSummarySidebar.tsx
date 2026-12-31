@@ -2,7 +2,7 @@ import { SafeImage } from '@/shared/ui/SafeImage';
 import { useMoviesByTab } from '@/features/movie-catalog';
 import { useCinemaGroups } from '@/features/showtime';
 import { AgeBadge } from '@/shared/ui/AgeBadge';
-import { formatCurrency } from '@/shared/lib/format';
+import { formatCurrency, formatDateShort } from '@/shared/lib/format';
 import { useBookingStore } from '../model/bookingStore';
 import { useCombos } from '../model/useCombos';
 
@@ -78,7 +78,7 @@ export function TicketSummarySidebar({
         <p className="font-bold text-[#333333]">{cinema?.name || 'Chưa chọn rạp'}</p>
         <p className="text-neutral-600">
           Suất: <strong className="text-[#333333]">{time || '--:--'}</strong> -{' '}
-          {date || 'Chưa chọn ngày'}
+          {date ? formatDateShort(date) : 'Chưa chọn ngày'}
         </p>
       </div>
       {selectedSeats.length > 0 && (

@@ -18,12 +18,28 @@ export async function holdSeatsAtomic(
   );
   if (conflict) throw new ApiError(409, 'SEAT_UNAVAILABLE', `Ghế ${conflict.seat_code} đã được đặt`);
 
+  const existingHold = payload.userId
+    ? await queryFirst<{ expires_at: string }>(
+        db,
+        "SELECT expires_at FROM seat_holds WHERE showtime_id = ? AND user_id = ? AND expires_at > datetime('now') LIMIT 1",
+        payload.showtimeId,
+        payload.userId,
+      )
+    : null;
+
   const statements: D1PreparedStatement[] = [
     db.prepare('DELETE FROM seat_holds WHERE user_id = ?').bind(payload.userId),
-    ...payload.seats.map((seatCode) => db.prepare(
-      `INSERT INTO seat_holds (id, showtime_id, seat_code, hold_token, user_id, expires_at)
-       VALUES (?, ?, ?, ?, ?, datetime('now', '+8 minutes'))`,
-    ).bind(crypto.randomUUID(), payload.showtimeId, seatCode, payload.holdToken, payload.userId)),
+    ...payload.seats.map((seatCode) =>
+      existingHold?.expires_at
+        ? db.prepare(
+            `INSERT INTO seat_holds (id, showtime_id, seat_code, hold_token, user_id, expires_at)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+          ).bind(crypto.randomUUID(), payload.showtimeId, seatCode, payload.holdToken, payload.userId, existingHold.expires_at)
+        : db.prepare(
+            `INSERT INTO seat_holds (id, showtime_id, seat_code, hold_token, user_id, expires_at)
+             VALUES (?, ?, ?, ?, ?, datetime('now', '+8 minutes'))`,
+          ).bind(crypto.randomUUID(), payload.showtimeId, seatCode, payload.holdToken, payload.userId),
+    ),
   ];
 
   try {

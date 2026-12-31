@@ -11,6 +11,12 @@ interface TicketDetailModalProps {
   onClose: () => void;
 }
 
+function formatRoomWithFormat(roomName: string, format: string): string {
+  if (!format) return roomName;
+  if (roomName.toLowerCase().includes(format.toLowerCase())) return roomName;
+  return `${roomName} (${format})`;
+}
+
 export function TicketDetailModal({ bookingCode, onClose }: TicketDetailModalProps) {
   const { data, isLoading, isError, refetch } = useTicketDetailQuery(bookingCode);
 
@@ -68,7 +74,7 @@ export function TicketDetailModal({ bookingCode, onClose }: TicketDetailModalPro
               <p className="flex items-center gap-1.5 text-sm font-extrabold text-[#333333]">
                 <Ticket className="h-4 w-4 text-[#f58020]" /> {data.movieName}
               </p>
-              <p className="font-semibold text-[#333333]">{data.cinemaName} · {data.roomName} ({data.format})</p>
+              <p className="font-semibold text-[#333333]">{data.cinemaName} · {formatRoomWithFormat(data.roomName, data.format)}</p>
               {data.cinemaAddress && (
                 <p className="flex items-start gap-1 text-neutral-500">
                   <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {data.cinemaAddress}
@@ -100,8 +106,14 @@ export function TicketDetailModal({ bookingCode, onClose }: TicketDetailModalPro
             <div className="space-y-1.5 rounded-lg border border-neutral-200 bg-neutral-50/70 p-4">
               <p className="font-bold uppercase text-[#333333]">Chi tiết thanh toán</p>
               <div className="flex justify-between">
-                <span>Tiền vé ghế ({data.seats.length} ghế)</span>
-                <strong>{formatCurrency(data.seatTotal)}</strong>
+                <span>{data.seats.length > 0 ? `Tiền vé ghế (${data.seats.length} ghế)` : 'Tiền vé ghế (đã nhả ghế)'}</span>
+                <strong>
+                  {formatCurrency(
+                    data.seats.length > 0
+                      ? data.seatTotal
+                      : Math.max(0, data.totalAmount + data.discountAmount - data.comboTotal),
+                  )}
+                </strong>
               </div>
               {data.combos.length > 0 && (
                 <div className="flex justify-between gap-2">

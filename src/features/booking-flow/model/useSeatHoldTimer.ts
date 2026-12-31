@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-
-const HOLD_DURATION_SECONDS = 480;
+import { parseUtcExpiresAt } from './holdStorage';
 
 interface UseSeatHoldTimerOptions {
   enabled: boolean;
@@ -8,50 +7,46 @@ interface UseSeatHoldTimerOptions {
   onExpire: () => void;
 }
 
-function parseServerExpiresAt(expiresAt?: string | null): number | null {
-  if (!expiresAt) return null;
-  const normalized = expiresAt.includes('T') ? expiresAt : `${expiresAt.replace(' ', 'T')}Z`;
-  const ms = Date.parse(normalized);
-  return Number.isFinite(ms) ? ms : null;
-}
-
 export function useSeatHoldTimer({ enabled, expiresAt, onExpire }: UseSeatHoldTimerOptions) {
-  const [remainingSeconds, setRemainingSeconds] = useState(HOLD_DURATION_SECONDS);
-  const fallbackTargetRef = useRef<number | null>(null);
+  const [remainingSeconds, setRemainingSeconds] = useState(() => {
+    const ms = parseUtcExpiresAt(expiresAt);
+    return enabled && ms ? Math.max(0, Math.floor((ms - Date.now()) / 1000)) : 0;
+  });
   const expiredRef = useRef(false);
 
   useEffect(() => {
-    if (!enabled) {
-      fallbackTargetRef.current = null;
+    const serverMs = parseUtcExpiresAt(expiresAt);
+    if (!enabled || !serverMs) {
       expiredRef.current = false;
-      setRemainingSeconds(HOLD_DURATION_SECONDS);
+      setRemainingSeconds(0);
       return;
     }
 
-    const serverMs = parseServerExpiresAt(expiresAt);
-    if (!serverMs && !fallbackTargetRef.current) {
-      fallbackTargetRef.current = Date.now() + HOLD_DURATION_SECONDS * 1000;
-    }
     expiredRef.current = false;
+    let timerId = 0;
 
     const update = () => {
-      const target = serverMs ?? fallbackTargetRef.current ?? Date.now();
-      const next = Math.max(0, Math.floor((target - Date.now()) / 1000));
+      const next = Math.max(0, Math.floor((serverMs - Date.now()) / 1000));
       setRemainingSeconds(next);
-      if (next === 0 && !expiredRef.current) {
+      if (next <= 0 && !expiredRef.current) {
         expiredRef.current = true;
+        if (timerId) window.clearInterval(timerId);
         onExpire();
       }
     };
 
     update();
-    const timer = window.setInterval(update, 1000);
-    return () => window.clearInterval(timer);
+    if (!expiredRef.current) {
+      timerId = window.setInterval(update, 1000);
+    }
+    return () => {
+      if (timerId) window.clearInterval(timerId);
+    };
   }, [enabled, expiresAt, onExpire]);
 
   return {
     remainingSeconds,
-    isExpired: remainingSeconds === 0,
+    isExpired: enabled && remainingSeconds === 0,
     formattedTime: `${String(Math.floor(remainingSeconds / 60)).padStart(2, '0')}:${String(remainingSeconds % 60).padStart(2, '0')}`,
   };
 }

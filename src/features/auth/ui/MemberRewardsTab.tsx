@@ -20,8 +20,7 @@ export function MemberRewardsTab({ user }: { user: MemberUser }) {
   const { data, isLoading, isError, refetch } = useMemberStars(true);
   const history = data?.history ?? [];
   const redeemedVouchers = data?.redeemedVouchers ?? [];
-  const progressTarget = user.nextTierSpend ?? 4_000_000;
-  const progressPct = Math.min(100, Math.round((user.annualSpend / progressTarget) * 100));
+  const totalProgressPct = Math.min(100, Math.round((user.annualSpend / 4_000_000) * 100));
   const remainingSpend = user.nextTierSpend ? Math.max(0, user.nextTierSpend - user.annualSpend) : 0;
   const nextTierLabel =
     user.tier === 'Star' ? 'G-Star (2.000.000 đ)' : user.tier === 'G-Star' ? 'X-Star (4.000.000 đ)' : 'Hạng cao nhất X-Star';
@@ -51,13 +50,15 @@ export function MemberRewardsTab({ user }: { user: MemberUser }) {
             )}
           </p>
         </div>
-        <div className="sm:col-span-3 space-y-1">
-          <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-200">
-            <div className="h-full rounded-full bg-[#f58020] transition-[width]" style={{ width: `${progressPct}%` }} />
+        <div className="sm:col-span-3 space-y-1.5">
+          <div className="relative h-2 w-full overflow-hidden rounded-full bg-neutral-200">
+            <div className="h-full rounded-full bg-[#f58020] transition-[width]" style={{ width: `${totalProgressPct}%` }} />
+            <span className="absolute left-1/2 top-0 h-full w-0.5 bg-white/90" aria-hidden="true" />
           </div>
-          <div className="flex justify-between text-[11px] text-neutral-500">
-            <span>{user.tier === 'G-Star' ? 'G-Star (2.000.000 đ · 5%)' : 'Star (0 đ · 3%)'}</span>
-            <span>{user.nextTierSpend ? `${progressPct}% đến ${nextTierLabel}` : 'X-Star (4.000.000 đ · 7%)'}</span>
+          <div className="grid grid-cols-3 text-[11px] text-neutral-600">
+            <span className="text-left font-semibold">Star (0 đ · 3%)</span>
+            <span className="text-center font-semibold text-[#034ea2]">G-Star (2.000.000 đ · 5%)</span>
+            <span className="text-right font-semibold text-[#f58020]">X-Star (4.000.000 đ · 7%)</span>
           </div>
         </div>
       </div>

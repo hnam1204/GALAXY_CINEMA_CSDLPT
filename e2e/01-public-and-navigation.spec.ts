@@ -136,17 +136,20 @@ test('01 - Public pages, Header dropdowns, Premium Hall, Search 0-shift, Active 
   await page.goto('/binh-luan-phim?tab=blogs');
   await expect(nav.getByRole('link', { name: 'Góc Điện Ảnh', exact: true })).toHaveCSS('color', 'rgb(245, 128, 32)');
   await expect(page.locator('main select').first()).toHaveValue('blogs');
+  await expect(page.getByRole('heading', { name: 'BLOG ĐIỆN ẢNH' })).toBeVisible();
 
-  // Footer Tier 2 cinema -> /rap-gia-ve/:slug + Price tabs + Google Maps + Dropdown switch
+  // Footer Tier 2 cinema -> /rap-gia-ve/:slug + Synced Price tabs (P1-1) + Google Maps + Dropdown switch
   const footerCinemaLink = page.locator('footer a[href^="/rap-gia-ve/"]').first();
   const initialHref = (await footerCinemaLink.getAttribute('href')) || '';
   await footerCinemaLink.click();
   await expect(page).toHaveURL(new RegExp(`${initialHref.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
   await expect(page.locator('main h1')).toBeVisible();
   await expect(page.locator('iframe[src*="maps.google.com"]')).toBeVisible();
+  await expect(page.getByText('95.000 đ').first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Giá vé IMAX / Phòng đặc biệt' }).click();
-  await expect(page.getByText('IMAX 2D — Thứ 2, 4, 5')).toBeVisible();
+  await expect(page.getByText('IMAX 2D — Ghế Thường (Hàng A – C)')).toBeVisible();
+  await expect(page.getByText('145.000 đ').first()).toBeVisible();
 
   const cinemaSelect = page.locator('select[aria-label="Chọn cụm rạp"]');
   const secondOptionValue = await cinemaSelect.locator('option').nth(1).getAttribute('value');
@@ -167,6 +170,15 @@ test('01 - Public pages, Header dropdowns, Premium Hall, Search 0-shift, Active 
 
   await page.goto('/khong-ton-tai');
   await expect(page.getByText('404')).toBeVisible();
+
+  // P2-3: Invalid movie slug shows friendly 404 card (not blank/error)
+  await page.goto('/dat-ve/phim-khong-ton-tai-xyz');
+  await expect(page.getByRole('heading', { name: 'Không tìm thấy bộ phim này' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Xem phim đang chiếu' })).toBeVisible();
+
+  // P3: Brand title is CINEMAVERSE
+  await page.goto('/');
+  await expect(page).toHaveTitle(/CINEMAVERSE/);
 
   for (const path of ['/', '/phim-dang-chieu', '/phim-sap-chieu', '/khuyen-mai', '/binh-luan-phim', '/hoi-dap', '/booking']) {
     await page.goto(path);

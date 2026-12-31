@@ -28,7 +28,7 @@ export default function PremiumHallPage() {
           </h1>
           <p className="mx-auto max-w-2xl text-sm text-[#777777]">
             Hệ thống phòng chiếu cao cấp trang bị công nghệ IMAX Laser, Dolby Vision + Atmos và ghế
-            VIP Lagom tại các cụm rạp hàng đầu của Galaxy Cinema.
+            VIP Lagom tại các cụm rạp hàng đầu của CINEMAVERSE.
           </p>
         </div>
 

@@ -3,6 +3,7 @@ import { getSweetboxPair } from '@/shared/lib/seatRules';
 import type { BookingDetailResponse, PendingBookingResponse } from '../api/bookingApi';
 import type { ComboOption } from './combo.types';
 import type { PaymentMethod, Seat } from './booking.types';
+import { clearShowtimeHold, saveShowtimeHold } from './holdStorage';
 
 export type BookingStep = 1 | 2 | 3 | 4 | 5;
 export type SelectedSeat = Seat;
@@ -60,8 +61,16 @@ export const useBookingStore = create<BookingState>((set) => ({
       const additions = missingIds.map((id) => ({ ...seat, id, col: Number(id.slice(1)) }));
       return { selectedSeats: [...state.selectedSeats, ...additions], serverTotalAmount: null };
     }),
-  clearSelectedSeats: () => set({ selectedSeats: [], holdToken: '', holdExpiresAt: null, serverTotalAmount: null }),
-  clearCartForReselect: () => set({ ...EMPTY_CART }),
+  clearSelectedSeats: () =>
+    set((state) => {
+      clearShowtimeHold(state.showtimeId);
+      return { selectedSeats: [], holdToken: '', holdExpiresAt: null, serverTotalAmount: null };
+    }),
+  clearCartForReselect: () =>
+    set((state) => {
+      clearShowtimeHold(state.showtimeId);
+      return { ...EMPTY_CART };
+    }),
   hydrateFromDetail: (detail) => {
     const seats: SelectedSeat[] = (detail.seatItems ?? detail.seats.map((id) => ({ id, seatType: 'standard', price: 0 }))).map((s) => ({
       id: s.id, row: s.id.charAt(0), col: Number(s.id.slice(1)) || 1,
@@ -77,7 +86,15 @@ export const useBookingStore = create<BookingState>((set) => ({
       serverTotalAmount: detail.totalAmount,
     });
   },
-  setHold: (holdToken, holdExpiresAt) => set({ holdToken, holdExpiresAt }),
+  setHold: (holdToken, holdExpiresAt) =>
+    set((state) => {
+      if (state.showtimeId && holdToken && holdExpiresAt) {
+        saveShowtimeHold(state.showtimeId, holdToken, holdExpiresAt);
+      } else if (state.showtimeId) {
+        clearShowtimeHold(state.showtimeId);
+      }
+      return { holdToken, holdExpiresAt };
+    }),
   setComboQty: (comboId, qty) => set((state) => ({ combos: { ...state.combos, [comboId]: Math.max(0, Math.min(10, qty)) }, serverTotalAmount: null })),
   setVoucher: (voucherCode, voucherDiscount) => set({ voucherCode, voucherDiscount }),
   setStarsRedemption: (usedStars, starsDiscount) => set({ usedStars, starsDiscount }),
@@ -85,5 +102,9 @@ export const useBookingStore = create<BookingState>((set) => ({
   setPendingBooking: (pendingBooking) => set({ pendingBooking }),
   setServerTotalAmount: (serverTotalAmount) => set({ serverTotalAmount }),
   setPaidQrToken: (paidQrToken) => set({ paidQrToken }),
-  reset: () => set({ step: 1, showtimeId: '', paymentMethod: 'sepay', paidQrToken: null, ...EMPTY_CART }),
+  reset: () =>
+    set((state) => {
+      clearShowtimeHold(state.showtimeId);
+      return { step: 1, showtimeId: '', paymentMethod: 'sepay', paidQrToken: null, ...EMPTY_CART };
+    }),
 }));

@@ -2,17 +2,16 @@ import { useState } from 'react';
 import { SectionHeading } from '@/shared/ui/SectionHeading';
 
 const STANDARD_ROWS = [
-  ['Thứ 2, 4, 5 (Ngày thường)', '65.000 đ', '75.000 đ', '+10.000 đ'],
-  ['Thứ 3 (Happy Day)', '55.000 đ', '55.000 đ', '+5.000 đ'],
-  ['Thứ 6, 7, CN & Ngày Lễ', '85.000 đ', '95.000 đ', '+15.000 đ'],
-  ['Thành viên U22 / CineG', '45.000 đ', '55.000 đ', '+10.000 đ'],
+  ['2D Phụ Đề — Ghế Thường (Hàng A – C)', '95.000 đ', '95.000 đ', 'Giá niêm yết toàn hệ thống'],
+  ['2D Phụ Đề — Ghế VIP (Hàng D – H)', '115.000 đ', '115.000 đ', 'Vị trí trung tâm màn hình (+20.000 đ)'],
+  ['2D Phụ Đề — Sweetbox (Hàng I, cặp 2 ghế)', '130.000 đ', '130.000 đ', '65.000 đ / ghế (bán theo cặp 2 ghế)'],
 ];
 
 const SPECIAL_ROWS = [
-  ['IMAX 2D — Thứ 2, 4, 5', '135.000 đ', '145.000 đ', '+20.000 đ'],
-  ['IMAX 2D — Happy Day (Thứ 3)', '115.000 đ', '115.000 đ', '+15.000 đ'],
-  ['IMAX 2D — Thứ 6, 7, CN & Lễ', '155.000 đ', '165.000 đ', '+25.000 đ'],
-  ['DOLBY VISION + ATMOS / LAGOM', '115.000 đ', '125.000 đ', '+20.000 đ'],
+  ['DOLBY VISION + ATMOS — Thường (A – C)', '125.000 đ', '125.000 đ', 'VIP: 145.000 đ · Sweetbox cặp: 160.000 đ'],
+  ['IMAX 2D — Ghế Thường (Hàng A – C)', '145.000 đ', '145.000 đ', 'Màn hình IMAX siêu lớn'],
+  ['IMAX 2D — Ghế VIP (Hàng D – H)', '165.000 đ', '165.000 đ', 'Trung tâm phòng chiếu IMAX (+20.000 đ)'],
+  ['IMAX 2D — Sweetbox (Hàng I, cặp 2 ghế)', '180.000 đ', '180.000 đ', '90.000 đ / ghế (bán theo cặp 2 ghế)'],
 ];
 
 export function CinemaPriceTable({ cinemaName }: { cinemaName: string }) {
@@ -53,26 +52,26 @@ export function CinemaPriceTable({ cinemaName }: { cinemaName: string }) {
         <table className="w-full text-left text-xs sm:text-sm">
           <thead className="bg-[#034EA2] text-white">
             <tr>
-              <th className="px-4 py-3">Đối tượng / Ngày chiếu</th>
-              <th className="px-4 py-3">Trước 17:00</th>
-              <th className="px-4 py-3">Sau 17:00</th>
-              <th className="px-4 py-3">Phụ thu VIP / Sweetbox</th>
+              <th className="px-4 py-3">Định dạng &amp; Hạng ghế</th>
+              <th className="px-4 py-3">Ngày thường</th>
+              <th className="px-4 py-3">Cuối tuần &amp; Lễ</th>
+              <th className="px-4 py-3">Chi tiết áp dụng</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-200 bg-white">
-            {rows.map(([label, before, after, vip]) => (
+            {rows.map(([label, weekday, weekend, note]) => (
               <tr key={label}>
                 <td className="px-4 py-3 font-semibold text-[#333333]">{label}</td>
-                <td className="px-4 py-3">{before}</td>
-                <td className="px-4 py-3">{after}</td>
-                <td className="px-4 py-3 font-semibold text-[#F58020]">{vip}</td>
+                <td className="px-4 py-3 font-semibold text-[#034EA2]">{weekday}</td>
+                <td className="px-4 py-3 font-semibold text-[#F58020]">{weekend}</td>
+                <td className="px-4 py-3 text-neutral-600">{note}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className="text-xs text-[#777777]">
-        * Giá vé U22 áp dụng tại quầy khi xuất trình Thẻ HSSV hoặc CCCD (từ 22 tuổi trở xuống).
+        * Bảng giá đồng bộ trực tiếp với hệ thống đặt vé trực tuyến. Ưu đãi U22 / CineG áp dụng thêm khi xuất trình Thẻ HSSV hoặc CCCD tại quầy.
       </p>
     </section>
   );

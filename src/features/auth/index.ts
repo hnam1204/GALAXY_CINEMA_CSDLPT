@@ -1,4 +1,5 @@
 export { useAuthStore } from './model/authStore';
+export { confirmLogoutDialog } from './model/confirmLogout';
 export {
   authKeys,
   useCurrentUser,

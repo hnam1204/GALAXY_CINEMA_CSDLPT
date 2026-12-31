@@ -18,8 +18,9 @@ export function StarsRedeemPanel({ user, vouchers }: StarsRedeemPanelProps) {
   const redeemMutation = useRedeemStarsMutation();
 
   const expiryMs = user.starsExpiresAt ? Date.parse(user.starsExpiresAt.replace(' ', 'T') + 'Z') : NaN;
-  const daysLeft = Number.isFinite(expiryMs) ? Math.ceil((expiryMs - Date.now()) / 86_400_000) : 999;
-  const showExpiryWarning = user.stars > 0 && daysLeft <= 7 && daysLeft >= 0;
+  const expiryYear = user.starsExpiresAt ? user.starsExpiresAt.slice(0, 4) : String(new Date().getFullYear());
+  const daysLeft = Number.isFinite(expiryMs) ? Math.max(0, Math.floor((expiryMs - Date.now()) / 86_400_000)) : 999;
+  const showExpiryWarning = user.stars > 0 && Number.isFinite(expiryMs) && expiryMs > Date.now() && daysLeft <= 7;
 
   const copyCode = async (code: string) => {
     try {
@@ -45,16 +46,10 @@ export function StarsRedeemPanel({ user, vouchers }: StarsRedeemPanelProps) {
           const result = await redeemMutation.mutateAsync(stars);
           window.setTimeout(() => {
             useFeedbackStore.getState().openDialog({
-              dedupeKey: `REDEEM_OK_${result.voucherCode}`,
-              priority: 2,
-              tone: 'success',
-              title: 'Đổi E-Voucher thành công!',
+              dedupeKey: `REDEEM_OK_${result.voucherCode}`, priority: 2, tone: 'success',
+              title: 'Đổi E-Voucher thành công!', confirmLabel: 'Sao chép mã', secondaryLabel: 'Đặt vé ngay', cancelLabel: 'Đóng',
               message: `Mã ưu đãi của bạn là ${result.voucherCode} (giảm ${formatCurrency(result.discountValue)}, còn lại ${result.remainingStars} Stars).`,
-              confirmLabel: 'Sao chép mã',
-              secondaryLabel: 'Đặt vé ngay',
-              cancelLabel: 'Đóng',
-              onConfirm: () => copyCode(result.voucherCode),
-              onSecondary: () => { navigate(ROUTES.showing); },
+              onConfirm: () => copyCode(result.voucherCode), onSecondary: () => { navigate(ROUTES.showing); },
             });
           }, 0);
         } catch (error) {
@@ -79,7 +74,11 @@ export function StarsRedeemPanel({ user, vouchers }: StarsRedeemPanelProps) {
       {showExpiryWarning && (
         <div className="flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-800">
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-          <span>Còn {daysLeft} ngày nữa điểm Stars ({user.stars} ★) sẽ hết hạn vào 31/12. Hãy đổi ngay!</span>
+          <span>
+            {daysLeft === 0
+              ? `Hết hạn hôm nay (31/12/${expiryYear}) — điểm Stars (${user.stars} ★) sẽ hết hiệu lực lúc 23:59. Hãy đổi ngay!`
+              : `Còn ${daysLeft} ngày nữa điểm Stars (${user.stars} ★) sẽ hết hạn vào 31/12/${expiryYear}. Hãy đổi ngay!`}
+          </span>
         </div>
       )}
 

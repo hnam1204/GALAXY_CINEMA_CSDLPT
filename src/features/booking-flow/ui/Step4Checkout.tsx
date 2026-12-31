@@ -66,7 +66,8 @@ export function Step4Checkout() {
         useFeedbackStore.getState().pushToast({ tone: 'success', message: `Đã áp dụng mã ${quote.voucherCode}.` });
       }
     } catch (error) {
-      if (nextVoucher) setVoucher('', 0);
+      setVoucher('', 0);
+      setServerTotalAmount(null);
       setPromoMsg(mapApiErrorToFeedback(error).message);
     }
   };

@@ -11,12 +11,12 @@ import { useDocumentMeta } from '@/shared/lib/useDocumentMeta';
 
 export default function HomePage() {
   useDocumentMeta(
-    'Galaxy Cinema: Hệ Thống Rạp Chiếu Phim Hiện Đại',
-    'Đặt vé xem phim trực tuyến nhanh chóng tại hệ thống rạp Galaxy Cinema toàn quốc.',
+    'CINEMAVERSE — Hệ Thống Rạp Chiếu Phim Hiện Đại',
+    'Đặt vé xem phim trực tuyến nhanh chóng tại hệ thống rạp CINEMAVERSE toàn quốc.',
   );
   return (
     <>
-      <h1 className="sr-only">Galaxy Cinema</h1>
+      <h1 className="sr-only">CINEMAVERSE</h1>
       <HeroCarousel />
       <QuickBookingBar />
       <MovieCatalogSection limit={8} showMoreButton />

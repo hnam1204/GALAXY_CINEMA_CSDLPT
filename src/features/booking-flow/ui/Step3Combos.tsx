@@ -1,4 +1,5 @@
 import { Minus, Plus, Popcorn } from 'lucide-react';
+import { useFeedbackStore } from '@/shared/feedback';
 import { formatCurrency } from '@/shared/lib/format';
 import { useBookingStore } from '../model/bookingStore';
 import { useCombos } from '../model/useCombos';
@@ -6,6 +7,14 @@ import { useCombos } from '../model/useCombos';
 export function Step3Combos() {
   const { combos, setComboQty } = useBookingStore();
   const { data: comboCatalog = [] } = useCombos();
+
+  const handleIncrease = (comboId: string, qty: number) => {
+    if (qty >= 10) {
+      useFeedbackStore.getState().pushToast({ tone: 'info', message: 'Mỗi loại combo chỉ được đặt tối đa 10 phần.' });
+      return;
+    }
+    setComboQty(comboId, qty + 1);
+  };
 
   return (
     <div className="rounded-md bg-white p-5 shadow-xs border border-neutral-100 space-y-4">
@@ -40,7 +49,7 @@ export function Step3Combos() {
                 <span className="w-6 text-center text-sm font-bold">{qty}</span>
                 <button
                   type="button"
-                  onClick={() => setComboQty(item.id, qty + 1)}
+                  onClick={() => handleIncrease(item.id, qty)}
                   className="flex h-7 w-7 items-center justify-center rounded border border-neutral-300 hover:bg-neutral-100"
                   aria-label="Tăng"
                 >

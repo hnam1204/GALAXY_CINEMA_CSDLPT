@@ -13,6 +13,7 @@ import { useBookingStore } from './bookingStore';
 import { useBookingFlowActions } from './useBookingFlowActions';
 import type { ActivePendingBooking } from './bookingFlowTypes';
 import { useBookingFlowSync } from './useBookingFlowSync';
+import { useBookingStepUrlSync } from './useBookingStepUrlSync';
 
 export function useBookingFlowController() {
   const [params, setParams] = useSearchParams();
@@ -55,8 +56,9 @@ export function useBookingFlowController() {
 
   const holdTimer = useBookingFlowSync({
     showtimeIdParam, movieParam, cinemaParam, dateParam, timeParam, requestedStep,
-    fallbackShowtimeId: fallbackMatch?.id || '', fallbackLoading: fallback.isLoading,
-    restored: restored.data, navigate, release: releaseMutation.mutate, setFlowError,
+    fallbackShowtimeId: fallbackMatch?.id || '', fallbackFormat: fallbackMatch?.format || '',
+    fallbackLoading: fallback.isLoading, codeParam, restored: restored.data, restoredError: restored.isError,
+    navigate, release: releaseMutation.mutate, setFlowError,
   });
 
   const actions = useBookingFlowActions({
@@ -68,16 +70,7 @@ export function useBookingFlowController() {
     setServerTotalAmount: store.setServerTotalAmount, setFlowError, setHoldMessage, setActivePending, openAuthModal, navigate,
   });
 
-  useEffect(() => {
-    if (codeParam || store.step >= 5) return;
-    const expected = String(store.step);
-    if (stepQuery === expected || (!stepQuery && store.step === 1)) return;
-    setParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.set('step', expected);
-      return next;
-    }, { replace: true });
-  }, [codeParam, stepQuery, store.step, setParams]);
+  useBookingStepUrlSync(codeParam, stepQuery, store.step, store.selectedSeats.length, setParams);
 
   useEffect(() => {
     if (!user.data || pendingAction !== 'HOLD_AND_CONTINUE') return;

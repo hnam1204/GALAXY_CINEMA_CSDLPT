@@ -52,7 +52,7 @@ export default function ArticleDetailPage() {
         <div className="space-y-4 text-sm leading-relaxed text-[#4a4a4a]">
           <p>
             Tác phẩm mang đến nhịp phim lôi cuốn ngay từ những phút đầu tiên, kết hợp giữa phần hình
-            ảnh hoành tráng và âm thanh sống động chuẩn phòng chiếu Galaxy Cinema.
+            ảnh hoành tráng và âm thanh sống động chuẩn phòng chiếu CINEMAVERSE.
           </p>
           <p>
             Đặt vé sớm để chọn vị trí ghế đẹp nhất cùng nhiều ưu đãi bắp nước dành cho thành viên.

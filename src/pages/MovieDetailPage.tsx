@@ -15,38 +15,46 @@ import { SectionHeading } from '@/shared/ui/SectionHeading';
 import { formatDateShort } from '@/shared/lib/format';
 import { sanitizeHtml } from '@/shared/lib/sanitizeHtml';
 import { useDocumentMeta } from '@/shared/lib/useDocumentMeta';
+import { ApiError } from '@/shared/api/httpClient';
 import { ROUTES } from '@/shared/config/constants';
 import { QueryErrorState } from '@/shared/ui/QueryState';
 export default function MovieDetailPage() {
   const { slug = 'jumanji-open-world' } = useParams();
   const [trailerMovie, setTrailerMovie] = useState<MovieSummary | null>(null);
 
-  const { data: movie, isLoading, isError, refetch } = useMovieDetail(slug);
+  const { data: movie, isLoading, isError, error, refetch } = useMovieDetail(slug);
   const { data: sidebarMovies = [] } = useMoviesByTab('showing');
   useDocumentMeta(
-    movie ? `${movie.name} | Lịch Chiếu & Đặt Vé | Galaxy Cinema` : 'Chi Tiết Phim | Galaxy Cinema',
-    movie ? `Xem lịch chiếu, trailer và đặt vé phim ${movie.name} tại Galaxy Cinema.` : 'Thông tin phim tại Galaxy Cinema.',
+    movie ? `${movie.name} | Lịch Chiếu & Đặt Vé | CINEMAVERSE` : 'Chi Tiết Phim | CINEMAVERSE',
+    movie ? `Xem lịch chiếu, trailer và đặt vé phim ${movie.name} tại CINEMAVERSE.` : 'Thông tin phim tại CINEMAVERSE.',
   );
 
   if (isLoading) {
     return <div className="min-h-[1200px]"><div className="h-[500px] glx-skeleton" /><div className="mx-auto mt-8 h-[600px] max-w-7xl rounded glx-skeleton" /></div>;
   }
 
-  if (isError)
+  const isNotFound = (isError && error instanceof ApiError && error.status === 404) || (!isError && !movie);
+  if (isNotFound) {
     return (
-      <QueryErrorState onRetry={() => void refetch()} message="Không thể tải thông tin phim." />
-    );
-
-  if (!movie) {
-    return (
-      <div className="mx-auto max-w-7xl px-4 py-16 text-center">
-        <p className="text-lg font-bold">Không tìm thấy phim</p>
-        <Link to={ROUTES.home} className="mt-3 inline-block text-sm text-[#034ea2] hover:underline">
-          Quay về trang chủ
-        </Link>
+      <div className="mx-auto max-w-xl px-4 py-20 text-center">
+        <div className="space-y-3 rounded-lg border border-neutral-200 bg-white p-8 shadow-xs">
+          <h1 className="text-xl font-extrabold text-[#333333]">Không tìm thấy bộ phim này</h1>
+          <p className="text-sm text-neutral-500">Đường dẫn phim không tồn tại hoặc phim đã ngừng chiếu.</p>
+          <div className="flex justify-center gap-3 pt-2">
+            <Link to={ROUTES.showing} className="rounded bg-[#F58020] px-4 py-2 text-sm font-bold text-white hover:bg-[#df6d12]">
+              Xem phim đang chiếu
+            </Link>
+            <Link to={ROUTES.home} className="rounded border border-neutral-300 px-4 py-2 text-sm font-semibold text-[#333333] hover:bg-neutral-50">
+              Về trang chủ
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
+
+  if (isError || !movie)
+    return <QueryErrorState onRetry={() => void refetch()} message="Không thể tải thông tin phim." />;
 
   return (
     <div className="min-h-[1200px]">
@@ -104,21 +112,11 @@ export default function MovieDetailPage() {
                 </span>
               </div>
 
-              <div className="space-y-1.5 text-sm pt-2">
-                <p>
-                  <span className="text-neutral-500">Quốc gia:</span> {movie.country}
-                </p>
-                <p>
-                  <span className="text-neutral-500">Thể loại:</span> {movie.categories.join(', ')}
-                </p>
-                <p>
-                  <span className="text-neutral-500">Đạo diễn:</span>{' '}
-                  {movie.directors.map((d) => d.name).join(', ')}
-                </p>
-                <p>
-                  <span className="text-neutral-500">Diễn viên:</span>{' '}
-                  {movie.actors.map((a) => a.name).join(', ')}
-                </p>
+              <div className="space-y-1.5 pt-2 text-sm">
+                <p><span className="text-neutral-500">Quốc gia:</span> {movie.country}</p>
+                <p><span className="text-neutral-500">Thể loại:</span> {movie.categories.join(', ')}</p>
+                <p><span className="text-neutral-500">Đạo diễn:</span> {movie.directors.map((d) => d.name).join(', ')}</p>
+                <p><span className="text-neutral-500">Diễn viên:</span> {movie.actors.map((a) => a.name).join(', ')}</p>
               </div>
             </div>
           </div>

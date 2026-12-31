@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMoviesByTab } from '@/features/movie-catalog';
 import { useBanners } from '@/features/hero-banner';
@@ -12,6 +12,7 @@ import {
   useCinemaGroups,
 } from '@/features/showtime';
 import { ROUTES } from '@/shared/config/constants';
+import { useFeedbackStore } from '@/shared/feedback';
 import { sortCinemasByDistance, type GeoCoords } from '@/shared/lib/geo';
 import { useLocationStore } from '@/shared/model/useLocationStore';
 import { QueryEmptyState, QueryErrorState } from '@/shared/ui/QueryState';
@@ -62,18 +63,27 @@ export default function CinemasPage() {
     return allEntries[0] ?? null;
   }, [allEntries, queryCinema, slug]);
 
+  const notifiedSlugRef = useRef('');
+
   useEffect(() => {
     if (!matched) return;
+    if (slug && slug !== matched.cinema.slug && notifiedSlugRef.current !== slug) {
+      notifiedSlugRef.current = slug;
+      const exact = allEntries.some((e) => e.cinema.slug === slug || e.cinema.id === slug);
+      if (!exact) {
+        useFeedbackStore.getState().pushToast({ tone: 'info', message: `Không tìm thấy rạp "${slug}", đang hiển thị ${matched.cinema.name}.` });
+      }
+    }
     if (slug !== matched.cinema.slug) {
       navigate(`${ROUTES.cinemas}/${matched.cinema.slug}`, { replace: true });
     }
-  }, [matched, navigate, slug]);
+  }, [allEntries, matched, navigate, slug]);
 
   useDocumentMeta(
-    matched ? `${matched.cinema.name} | Lịch Chiếu & Giá Vé | Galaxy Cinema` : 'Rạp & Giá Vé | Galaxy Cinema',
+    matched ? `${matched.cinema.name} | Lịch Chiếu & Giá Vé | CINEMAVERSE` : 'Rạp & Giá Vé | CINEMAVERSE',
     matched
       ? `Xem lịch chiếu, bảng giá vé 2D/IMAX và bản đồ đường đi tới ${matched.cinema.name} (${matched.cinema.address}).`
-      : 'Tra cứu lịch chiếu, địa chỉ và bảng giá vé hệ thống rạp Galaxy Cinema trên toàn quốc.',
+      : 'Tra cứu lịch chiếu, địa chỉ và bảng giá vé hệ thống rạp CINEMAVERSE trên toàn quốc.',
   );
 
   if (isLoading) return <CinemaPageSkeleton />;

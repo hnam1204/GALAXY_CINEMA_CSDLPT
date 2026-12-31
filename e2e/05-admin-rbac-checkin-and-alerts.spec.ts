@@ -68,7 +68,7 @@ test('05 - Admin RBAC, dashboard KPI, voucher CRUD, SePay UNDERPAID alert & QR c
   const moviesJson = (await moviesRes.json()) as { data: { id: string }[] };
   const cinemasRes = await page.request.get('/api/cinemas');
   const cinemasJson = (await cinemasRes.json()) as { data: { cinemas: { id: string }[] }[] };
-  const { date, time } = getVnNowDateTime(30);
+  const { date, time } = getVnNowDateTime(37);
 
   const stRes = await page.request.post('/api/admin/showtimes', {
     data: {

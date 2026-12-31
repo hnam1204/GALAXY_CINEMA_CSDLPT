@@ -10,8 +10,8 @@ import { useDocumentMeta } from '@/shared/lib/useDocumentMeta';
 
 export default function ReviewsPage() {
   useDocumentMeta(
-    'Bình Luận Phim & Góc Điện Ảnh | Galaxy Cinema',
-    'Review phim chiếu rạp, phân tích điện ảnh và tin tức mới nhất tại Galaxy Cinema.',
+    'Bình Luận Phim & Góc Điện Ảnh | CINEMAVERSE',
+    'Review phim chiếu rạp, phân tích điện ảnh và tin tức mới nhất tại CINEMAVERSE.',
   );
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
@@ -36,7 +36,10 @@ export default function ReviewsPage() {
     <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-10 lg:grid-cols-12">
       <div className="space-y-6 lg:col-span-8">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-4">
-          <SectionHeading title="BÌNH LUẬN PHIM" as="h1" />
+          <SectionHeading
+            title={category === 'blogs' ? 'BLOG ĐIỆN ẢNH' : category === 'reviews' ? 'BÌNH LUẬN PHIM' : 'GÓC ĐIỆN ẢNH'}
+            as="h1"
+          />
           <select
             value={category}
             onChange={(e) => {
@@ -91,7 +94,7 @@ export default function ReviewsPage() {
                   </div>
                   <p className="line-clamp-2 text-xs text-neutral-500">
                     Phân tích chi tiết nội dung, diễn xuất, kỹ xảo và trải nghiệm âm thanh hình ảnh
-                    tại rạp Galaxy Cinema...
+                    tại rạp CINEMAVERSE...
                   </p>
                 </div>
               </article>

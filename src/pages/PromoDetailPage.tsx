@@ -34,12 +34,12 @@ export default function PromoDetailPage() {
         />
         <div className="space-y-3 text-sm leading-relaxed text-[#4a4a4a]">
           <p>
-            <strong>Đối tượng áp dụng:</strong> Tất cả thành viên Galaxy Cinema đặt vé trực tuyến
-            qua website hoặc ứng dụng Galaxy Cinema.
+            <strong>Đối tượng áp dụng:</strong> Tất cả thành viên CINEMAVERSE đặt vé trực tuyến
+            qua website hoặc ứng dụng CINEMAVERSE.
           </p>
           <p>
             <strong>Điều kiện áp dụng:</strong> Áp dụng cho các suất chiếu 2D, 3D và IMAX tại hệ
-            thống rạp Galaxy trên toàn quốc.
+            thống rạp CINEMAVERSE trên toàn quốc.
           </p>
         </div>
       </article>

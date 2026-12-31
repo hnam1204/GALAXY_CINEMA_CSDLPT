@@ -33,7 +33,7 @@ export default function BookingPage() {
         canNavigateBack={flow.step < 5 && !flow.pendingBooking}
         onSelectStep={flow.setStep}
       />
-      {flow.step >= 3 && flow.step <= 4 && (
+      {flow.step >= 2 && flow.step <= 4 && Boolean(flow.holdExpiresAt || flow.pendingBooking?.expiresAt) && (
         <div className="mx-auto mt-4 flex max-w-6xl items-center justify-between rounded border border-orange-100 bg-orange-50 px-4 py-2 text-xs font-semibold text-[#f58020]">
           <span>Thời gian giữ ghế</span><strong>{flow.holdTimer.formattedTime}</strong>
         </div>

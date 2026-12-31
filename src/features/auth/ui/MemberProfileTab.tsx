@@ -5,6 +5,7 @@ import { formatDisplayName, splitDisplayName } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/Button';
 import { SectionHeading } from '@/shared/ui/SectionHeading';
 import type { MemberUser, UserGender } from '../model/auth.types';
+import { confirmLogoutDialog } from '../model/confirmLogout';
 import { useUpdateProfileMutation } from '../model/useAuthQueries';
 import { BirthDateSelect } from './BirthDateSelect';
 import { MemberPasswordForm } from './MemberPasswordForm';
@@ -70,17 +71,7 @@ export function MemberProfileTab({ user, onLogout }: MemberProfileTabProps) {
     }
   };
 
-  const confirmLogout = () => {
-    useFeedbackStore.getState().openDialog({
-      dedupeKey: 'CONFIRM_LOGOUT',
-      tone: 'warning',
-      title: 'Đăng xuất tài khoản?',
-      message: 'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản thành viên CINEMAVERSE?',
-      confirmLabel: 'Đăng xuất',
-      cancelLabel: 'Ở lại',
-      onConfirm: () => { onLogout(); },
-    });
-  };
+  const confirmLogout = () => confirmLogoutDialog(onLogout);
 
   const inputClass =
     'mt-1 w-full rounded border border-neutral-300 px-3 py-2 text-sm font-semibold text-[#333333] outline-none focus:border-[#f58020]';

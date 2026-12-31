@@ -109,7 +109,6 @@ export function useBookingFlowActions(options: ActionOptions) {
   const handleBack = () => {
     options.setFlowError('');
     if (options.step === 4 && options.pendingBooking) { options.setPendingBooking(null); options.navigate('/booking', { replace: true }); return; }
-    if (options.step === 3 && options.holdToken) { options.release({ showtimeId: options.showtimeId, holdToken: options.holdToken }); options.setHold('', null); }
     if (options.step > 1) options.setStep((options.step - 1) as BookingStep); else options.navigate(ROUTES.home);
   };
 

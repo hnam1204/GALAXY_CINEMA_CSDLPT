@@ -78,7 +78,7 @@ export function CinemaMovieSchedule({
                   {slots.map((showtime) => (
                     <Link
                       key={showtime.id}
-                      to={`${ROUTES.booking}?showtimeId=${showtime.id}&movie=${movie.slug}&cinema=${cinema.id}&time=${showtime.time}&date=${selectedDate}&step=2`}
+                      to={`${ROUTES.booking}?showtimeId=${showtime.id}&movie=${movie.slug}&cinema=${cinema.slug}&time=${showtime.time}&date=${selectedDate}&step=2`}
                       className="rounded border border-neutral-300 px-2.5 py-1 text-xs font-semibold transition hover:border-[#f58020] hover:bg-[#f58020] hover:text-white"
                     >
                       {showtime.time}

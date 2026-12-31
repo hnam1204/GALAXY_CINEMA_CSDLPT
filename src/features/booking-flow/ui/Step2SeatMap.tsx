@@ -1,22 +1,52 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getSweetboxPair, hasOrphanSeat } from '@/shared/lib/seatRules';
 import { QueryErrorState, QueryLoadingState } from '@/shared/ui/QueryState';
 import { useBookingStore } from '../model/bookingStore';
+import { loadShowtimeHold } from '../model/holdStorage';
 import { useShowtimeSeats } from '../model/useBookingQueries';
 
-function getSeatMeta(
-  row: string,
-  prices: { basePrice: number; vipPrice: number; sweetboxPrice: number },
-) {
-  if (row === 'I') return { type: 'couple' as const, price: Math.round(prices.sweetboxPrice / 2) };
-  if (row >= 'D' && row <= 'H') return { type: 'vip' as const, price: prices.vipPrice };
-  return { type: 'standard' as const, price: prices.basePrice };
+function getSeatMeta(row: string, p: { basePrice: number; vipPrice: number; sweetboxPrice: number }) {
+  if (row === 'I') return { type: 'couple' as const, price: Math.round(p.sweetboxPrice / 2) };
+  if (row >= 'D' && row <= 'H') return { type: 'vip' as const, price: p.vipPrice };
+  return { type: 'standard' as const, price: p.basePrice };
+}
+
+function getSeatStyle(isSold: boolean, isHeld: boolean, isSelected: boolean, type: 'standard' | 'vip' | 'couple') {
+  if (isSold) return 'cursor-not-allowed border-neutral-300 bg-neutral-300 text-neutral-500';
+  if (isHeld) return 'cursor-not-allowed border-amber-300 bg-amber-100 text-amber-700';
+  if (isSelected) return 'border-[#f58020] bg-[#f58020] font-bold text-white';
+  if (type === 'vip') return 'border-[#034ea2] bg-blue-50 text-[#034ea2] hover:bg-blue-100';
+  if (type === 'couple') return 'border-pink-400 bg-pink-50 text-pink-700 hover:bg-pink-100';
+  return 'border-neutral-300 bg-white text-neutral-700 hover:border-[#f58020]';
 }
 
 export function Step2SeatMap() {
-  const { showtimeId, holdToken, selectedSeats, toggleSeat } = useBookingStore();
+  const { showtimeId, holdToken, format, selectedSeats, toggleSeat, setHold, setSelection } = useBookingStore();
   const { data: seatMap, isLoading, isError, refetch } = useShowtimeSeats(showtimeId, holdToken);
   const [seatError, setSeatError] = useState('');
+
+  useEffect(() => {
+    if (!showtimeId || holdToken) return;
+    const stored = loadShowtimeHold(showtimeId);
+    if (stored) setHold(stored.holdToken, stored.expiresAt);
+  }, [showtimeId, holdToken, setHold]);
+
+  useEffect(() => {
+    if (seatMap?.format && seatMap.format !== format) {
+      setSelection({ format: seatMap.format });
+    }
+  }, [seatMap?.format, format, setSelection]);
+
+  useEffect(() => {
+    if (!seatMap || seatMap.myHeldSeats.length === 0 || selectedSeats.length > 0) return;
+    for (const id of seatMap.myHeldSeats) {
+      const row = id.charAt(0);
+      const col = Number(id.slice(1)) || 1;
+      if (!useBookingStore.getState().selectedSeats.some((s) => s.id === id)) {
+        toggleSeat({ id, row, col, ...getSeatMeta(row, seatMap) });
+      }
+    }
+  }, [seatMap, selectedSeats.length, toggleSeat]);
 
   if (isLoading) return <QueryLoadingState />;
   if (isError || !seatMap) {
@@ -78,27 +108,13 @@ export function Step2SeatMap() {
                   const isHeld = heldSet.has(id) || pairBlocked;
                   const isSelected = selectedSeats.some((seat) => seat.id === id);
                   const meta = getSeatMeta(row, seatMap);
-                  let seatClass =
-                    'border-neutral-300 bg-white text-neutral-700 hover:border-[#f58020]';
-                  if (isSold)
-                    seatClass =
-                      'cursor-not-allowed border-neutral-300 bg-neutral-300 text-neutral-500';
-                  else if (isHeld)
-                    seatClass =
-                      'cursor-not-allowed border-amber-300 bg-amber-100 text-amber-700';
-                  else if (isSelected)
-                    seatClass = 'border-[#f58020] bg-[#f58020] font-bold text-white';
-                  else if (meta.type === 'vip')
-                    seatClass = 'border-[#034ea2] bg-blue-50 text-[#034ea2] hover:bg-blue-100';
-                  else if (meta.type === 'couple')
-                    seatClass = 'border-pink-400 bg-pink-50 text-pink-700 hover:bg-pink-100';
                   return (
                     <button
                       key={id}
                       type="button"
                       disabled={isSold || isHeld}
                       onClick={() => handleSeatClick(row, col)}
-                      className={`h-7 w-7 rounded border text-[11px] transition ${seatClass}`}
+                      className={`h-7 w-7 rounded border text-[11px] transition ${getSeatStyle(isSold, isHeld, isSelected, meta.type)}`}
                     >
                       {col}
                     </button>

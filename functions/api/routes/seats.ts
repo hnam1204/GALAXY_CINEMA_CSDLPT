@@ -4,7 +4,7 @@ import { hasIncompleteSweetboxPair, hasOrphanSeat } from '../../../src/shared/li
 import type { AppEnv } from '../lib/db';
 import { ApiError, success } from '../lib/response';
 import { assertSeatCodesExist } from '../lib/seatValidation';
-import { requireAuth } from '../middleware/auth';
+import { optionalAuth, requireAuth } from '../middleware/auth';
 import { findActivePendingBooking, throwActivePendingBooking } from '../repositories/bookingLifecycleRepository';
 import { assertBookableShowtime } from '../repositories/bookingRepository';
 import {
@@ -26,10 +26,11 @@ const releaseSchema = z.object({
 });
 
 export function registerSeatRoutes(app: Hono<AppEnv>) {
-  app.get('/showtimes/:id/seats', async (context) => {
+  app.get('/showtimes/:id/seats', optionalAuth, async (context) => {
     const showtimeId = context.req.param('id');
     const holdToken = context.req.query('holdToken') || undefined;
-    const seatMap = await getShowtimeSeatMap(context.env.DB, showtimeId, holdToken);
+    const userId = context.get('user')?.id;
+    const seatMap = await getShowtimeSeatMap(context.env.DB, showtimeId, holdToken, userId);
     if (!seatMap) {
       throw new ApiError(404, 'SHOWTIME_NOT_FOUND', 'Không tìm thấy suất chiếu');
     }

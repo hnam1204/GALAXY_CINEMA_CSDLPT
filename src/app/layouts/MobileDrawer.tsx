@@ -2,7 +2,7 @@ import { SafeImage } from '@/shared/ui/SafeImage';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LogOut, Search, User, X } from 'lucide-react';
-import { useAuthStore, useCurrentUser, useLogoutMutation } from '@/features/auth';
+import { confirmLogoutDialog, useAuthStore, useCurrentUser, useLogoutMutation } from '@/features/auth';
 import { useSearchMovies } from '@/features/movie-catalog';
 import { useCinemaGroups } from '@/features/showtime';
 import { GALAXY_ASSETS, ROUTES } from '@/shared/config/constants';
@@ -115,7 +115,7 @@ export function MobileDrawer({ open, onClose }: MobileDrawerProps) {
 
         <div className="border-t border-neutral-100 p-4">
           {user ? (
-            <button type="button" onClick={() => { logoutMutation.mutate(); onClose(); }} className="flex w-full items-center justify-center gap-2 rounded border border-red-200 py-2.5 text-sm font-bold text-red-600">
+            <button type="button" onClick={() => { onClose(); confirmLogoutDialog(() => logoutMutation.mutate()); }} className="flex w-full items-center justify-center gap-2 rounded border border-red-200 py-2.5 text-sm font-bold text-red-600">
               <LogOut className="h-4 w-4" /> Đăng xuất
             </button>
           ) : (

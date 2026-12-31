@@ -26,7 +26,7 @@ export default function FaqPage() {
         <SectionHeading title="CÂU HỎI THƯỜNG GẶP (FAQ)" as="h1" />
         <p className="text-sm text-[#777777]">
           Tổng hợp quy định đặt vé trực tuyến, thành viên Star / G-Star / X-Star và chính sách sử
-          dụng tại Galaxy Cinema.
+          dụng tại CINEMAVERSE.
         </p>
 
         <div className="flex flex-wrap gap-2 pt-1">
