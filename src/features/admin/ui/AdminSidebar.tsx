@@ -1,6 +1,6 @@
 import { NavLink, Link } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowLeft, FileSearch, LayoutDashboard, QrCode, Sliders, Webhook, X,
+  AlertTriangle, ArrowLeft, BarChart3, FileSearch, LayoutDashboard, QrCode, ReceiptText, Sliders, Webhook, X,
 } from 'lucide-react';
 import { ROUTES } from '@/shared/config/constants';
 
@@ -14,8 +14,15 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Vận hành',
     items: [
       { to: '/admin/dashboard', label: 'Tổng quan KPI', icon: LayoutDashboard },
+      { to: '/admin/orders', label: 'Đơn hàng', icon: ReceiptText },
       { to: '/admin/checkin', label: 'Soát vé QR', icon: QrCode },
       { to: '/admin/alerts', label: 'Cảnh báo thanh toán', icon: AlertTriangle },
+    ],
+  },
+  {
+    label: 'Tài chính',
+    items: [
+      { to: '/admin/revenue', label: 'Doanh thu', icon: BarChart3, adminOnly: true },
     ],
   },
   {

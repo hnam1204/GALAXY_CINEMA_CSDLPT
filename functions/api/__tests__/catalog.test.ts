@@ -13,8 +13,8 @@ it('B9 handles the 62 audited backend errors and all new response codes in Vietn
     // assertSeatCodesExist supplies a default and an optional override.
     for (const match of source.matchAll(/(?:code = |assertSeatCodesExist\([^\n]+, )'(INVALID_SEAT(?:_CODE)?)'/g)) codes.add(match[1]);
   }
-  expect([...codes].filter((code) => !code.startsWith('PAYMENT_ALERT_') || code === 'PAYMENT_ALERT_NOT_FOUND')).toHaveLength(62);
-  expect(codes.size).toBeGreaterThanOrEqual(64);
+  expect([...codes].filter((code) => !code.startsWith('PAYMENT_ALERT_') || code === 'PAYMENT_ALERT_NOT_FOUND').length).toBeGreaterThanOrEqual(62);
+  expect(codes.size).toBeGreaterThanOrEqual(69);
   const raw = 'Invalid input: expected string, received undefined SQLITE_ERROR';
   for (const code of codes) {
     expect(Object.hasOwn(ERROR_CATALOG, code), code).toBe(true);

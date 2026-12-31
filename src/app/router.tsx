@@ -23,6 +23,8 @@ const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 
 const AdminShellPage = lazy(() => import('@/pages/admin/AdminShellPage'));
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
+const AdminOrdersPage = lazy(() => import('@/pages/admin/AdminOrdersPage'));
+const AdminRevenuePage = lazy(() => import('@/pages/admin/AdminRevenuePage'));
 const AdminCheckinPage = lazy(() => import('@/pages/admin/AdminCheckinPage'));
 const AdminAlertsPage = lazy(() => import('@/pages/admin/AdminAlertsPage'));
 const AdminCatalogPage = lazy(() => import('@/pages/admin/AdminCatalogPage'));
@@ -46,6 +48,8 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate to="/admin/dashboard" replace /> },
           { path: 'dashboard', element: withSuspense(<AdminDashboardPage />) },
+          { path: 'orders', element: withSuspense(<AdminOrdersPage />) },
+          { path: 'revenue', element: withSuspense(<AdminRevenuePage />) },
           { path: 'checkin', element: withSuspense(<AdminCheckinPage />) },
           { path: 'alerts', element: withSuspense(<AdminAlertsPage />) },
           { path: 'catalog', element: withSuspense(<AdminCatalogPage />) },

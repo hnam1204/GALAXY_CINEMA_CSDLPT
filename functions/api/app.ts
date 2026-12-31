@@ -6,7 +6,9 @@ import {
   registerAdminCatalogRoutes,
   registerAdminCheckinRoutes,
   registerAdminDashboardRoutes,
+  registerAdminOrderRoutes,
   registerAdminPaymentRoutes,
+  registerAdminRevenueRoutes,
 } from './routes/admin';
 import { registerAuthRoutes } from './routes/auth';
 import { registerBookingRoutes } from './routes/bookings';
@@ -36,6 +38,8 @@ registerAdminCheckinRoutes(apiApp);
 registerAdminCatalogRoutes(apiApp);
 registerAdminPaymentRoutes(apiApp);
 registerAdminAuditRoutes(apiApp);
+registerAdminOrderRoutes(apiApp);
+registerAdminRevenueRoutes(apiApp);
 
 apiApp.notFound((context) => failure(context, new ApiError(404, 'NOT_FOUND', 'Endpoint không tồn tại')));
 apiApp.onError((error, context) => {

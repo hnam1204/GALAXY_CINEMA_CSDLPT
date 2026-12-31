@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import { expectRejection, test } from './helpers/browser';
 import { fillRegisterForm, setupUser } from './helpers/testUtils';
 import { createCheckinShowtime, bookForCheckin, verifyTicketRefund } from './helpers/checkin';
+import { verifyAdminOrdersCsvCancelAndRevenue, verifyStaffOrdersAndRevenueBlocked } from './helpers/adminOrders';
 import { postHeaders } from './helpers/target';
 
 test('05 - Admin RBAC, AdminLayout, KPI, voucher, alerts, webhooks, audit & QR check-in', async ({
@@ -40,6 +41,7 @@ test('05 - Admin RBAC, AdminLayout, KPI, voucher, alerts, webhooks, audit & QR c
   await expect(adminNav.getByRole('link', { name: 'Suất chiếu & Voucher' })).toHaveCount(0);
   await page.goto('/admin/audit');
   await expect(page.getByText('Không Có Quyền Truy Cập')).toBeVisible();
+  await verifyStaffOrdersAndRevenueBlocked(page);
 
   // 2. Promote to ADMIN -> UserMenuDropdown -> /admin -> /admin/dashboard
   setupUser('admin', email);
@@ -123,6 +125,9 @@ test('05 - Admin RBAC, AdminLayout, KPI, voucher, alerts, webhooks, audit & QR c
   await qrInput.fill(qrToken);
   await expectRejection(page, 'POST', '/api/admin/checkin', 409, () => submitBtn.click());
   await expect(page.getByText('VÉ ĐÃ ĐƯỢC SOÁT TRƯỚC ĐÓ')).toBeVisible();
+
+  // 4b. Orders list, CSV export, PENDING cancel & Revenue summary
+  await verifyAdminOrdersCsvCancelAndRevenue(page, showtimeId, paidCode);
 
   // 5. Audit & Webhooks routes (including direct reload + JSON diff modal)
   await adminNav.getByRole('link', { name: 'Nhật ký Audit' }).click();

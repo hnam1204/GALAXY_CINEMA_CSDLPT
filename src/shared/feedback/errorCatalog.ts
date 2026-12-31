@@ -74,4 +74,9 @@ export const ERROR_CATALOG: Readonly<Record<string, MappedFeedback>> = {
   VOUCHER_EXHAUSTED: warning('Mã ưu đãi đã hết lượt sử dụng.'),
   VOUCHER_MIN_ORDER: warning('Giá trị đơn hàng chưa đạt mức tối thiểu để dùng mã này.'),
   PAYLOAD_TOO_LARGE: warning('Dữ liệu gửi lên vượt quá dung lượng cho phép.'),
+  ADMIN_REASON_REQUIRED: warning('Vui lòng nhập lý do thao tác tối thiểu 5 ký tự.'),
+  BOOKING_NOT_PAID: warning('Đơn hàng không ở trạng thái đã thanh toán nên không thể hoàn vé.'),
+  BOOKING_ALREADY_CHECKED_IN: warning('Vé đã được soát vào rạp nên không thể hoàn tiền.'),
+  INVALID_DATE_RANGE: warning('Khoảng thời gian không hợp lệ hoặc vượt quá 90 ngày.'),
+  EXPORT_LIMIT_EXCEEDED: warning('Vượt quá giới hạn 2.000 dòng xuất CSV. Vui lòng thu hẹp khoảng ngày.'),
 };

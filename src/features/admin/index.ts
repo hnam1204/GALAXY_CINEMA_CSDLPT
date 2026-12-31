@@ -6,3 +6,5 @@ export { AdminCatalogTab } from './ui/AdminCatalogTab';
 export { AdminPaymentAlertsPanel } from './ui/AdminPaymentAlertsPanel';
 export { AdminWebhooksView } from './ui/AdminWebhooksView';
 export { AdminAuditView } from './ui/AdminAuditView';
+export { AdminOrdersView } from './ui/orders/AdminOrdersView';
+export { AdminRevenueView } from './ui/revenue/AdminRevenueView';
