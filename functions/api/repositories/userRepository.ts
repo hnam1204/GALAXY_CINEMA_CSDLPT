@@ -5,23 +5,12 @@ import { getUserAnnualSpend, getUserStarsBalance } from './userStarsRepository';
 export { getAvailableStarsBalance, getUserAnnualSpend, getUserStarsBalance } from './userStarsRepository';
 
 export interface UserRecord {
-  id: string;
-  email: string;
-  phone: string;
-  name: string;
-  password_hash: string;
-  role: string;
-  tier: string;
+  id: string; email: string; phone: string; name: string; password_hash: string; role: string; tier: string;
 }
 
 interface UserPublicRow {
-  id: string;
-  email: string;
-  phone: string;
-  name: string;
-  gender: UserGender | null;
-  birth_date: string | null;
-  role: string;
+  id: string; email: string; phone: string; name: string;
+  gender: UserGender | null; birth_date: string | null; role: string;
 }
 
 async function toAuthUser(db: D1Database, row: UserPublicRow): Promise<AuthUser> {
@@ -31,19 +20,10 @@ async function toAuthUser(db: D1Database, row: UserPublicRow): Promise<AuthUser>
   ]);
   const policy = getTierPolicy(annualSpend);
   return {
-    id: row.id,
-    email: row.email,
-    name: row.name,
-    phone: row.phone,
-    gender: row.gender,
-    birthDate: row.birth_date,
-    role: row.role,
-    stars,
-    annualSpend,
-    tier: policy.tier,
-    earnRate: policy.earnRate,
-    nextTierSpend: policy.nextTierSpend,
-    starsExpiresAt: getVnYearRangeUtc().endUtc,
+    id: row.id, email: row.email, name: row.name, phone: row.phone,
+    gender: row.gender, birthDate: row.birth_date, role: row.role,
+    stars, annualSpend, tier: policy.tier, earnRate: policy.earnRate,
+    nextTierSpend: policy.nextTierSpend, starsExpiresAt: getVnYearRangeUtc().endUtc,
   };
 }
 
@@ -55,15 +35,24 @@ export async function findUserByEmail(db: D1Database, email: string): Promise<Us
   );
 }
 
+export async function findUserPasswordHashById(db: D1Database, userId: string): Promise<string | null> {
+  const row = await queryFirst<{ password_hash: string }>(
+    db, 'SELECT password_hash FROM users WHERE id = ? LIMIT 1', userId,
+  );
+  return row?.password_hash ?? null;
+}
+
+export async function updateUserPasswordHash(db: D1Database, userId: string, passwordHash: string): Promise<void> {
+  await db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(passwordHash, userId).run();
+}
+
 export async function findUserByPhone(db: D1Database, phone: string): Promise<{ id: string } | null> {
   return queryFirst<{ id: string }>(db, 'SELECT id FROM users WHERE phone = ? LIMIT 1', phone);
 }
 
 export async function findUserById(db: D1Database, userId: string): Promise<AuthUser | null> {
   const row = await queryFirst<UserPublicRow>(
-    db,
-    'SELECT id, email, phone, name, gender, birth_date, role FROM users WHERE id = ? LIMIT 1',
-    userId,
+    db, 'SELECT id, email, phone, name, gender, birth_date, role FROM users WHERE id = ? LIMIT 1', userId,
   );
   return row ? toAuthUser(db, row) : null;
 }
@@ -96,8 +85,7 @@ export async function createSession(
 ): Promise<void> {
   await db.batch([
     db.prepare("DELETE FROM sessions WHERE expires_at <= datetime('now')"),
-    db
-      .prepare("INSERT INTO sessions (id, user_id, token_hash, expires_at) VALUES (?, ?, ?, datetime('now', '+7 days'))")
+    db.prepare("INSERT INTO sessions (id, user_id, token_hash, expires_at) VALUES (?, ?, ?, datetime('now', '+7 days'))")
       .bind(payload.id, payload.userId, payload.tokenHash),
   ]);
 }

@@ -26,4 +26,10 @@ describe('errorMapper', () => {
     expect(formatBookingStatusVi('CANCELLED')).toBe('Đã hủy');
     expect(formatBookingStatusVi('PAID')).toBe('Đã thanh toán');
   });
+
+  it('maps member password, voucher ownership, and stars errors', () => {
+    expect(mapApiErrorToFeedback(new ApiError(400, 'bad', 'INVALID_CURRENT_PASSWORD')).tone).toBe('danger');
+    expect(mapApiErrorToFeedback(new ApiError(403, 'bad', 'VOUCHER_NOT_OWNED')).message).toContain('tài khoản khác');
+    expect(mapApiErrorToFeedback(new ApiError(400, 'bad', 'INSUFFICIENT_STARS')).title).toContain('Stars');
+  });
 });

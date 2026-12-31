@@ -21,6 +21,9 @@ const CODE_DEFAULTS: Record<string, MappedFeedback> = {
   ACTIVE_PENDING_BOOKING: { title: 'Bạn đang có đơn chờ thanh toán', message: 'Mỗi tài khoản chỉ giữ 1 đơn chờ thanh toán tại một thời điểm.', tone: 'warning' },
   PHONE_EXISTS: { title: 'Số điện thoại đã tồn tại', message: 'Số điện thoại này đã được đăng ký cho tài khoản khác.', tone: 'warning' },
   EMAIL_EXISTS: { title: 'Email đã được đăng ký', message: 'Địa chỉ email này đã tồn tại trên hệ thống. Vui lòng đăng nhập hoặc dùng email khác.', tone: 'warning' },
+  INVALID_CURRENT_PASSWORD: { title: 'Mật khẩu hiện tại không đúng', message: 'Mật khẩu hiện tại bạn nhập chưa chính xác. Vui lòng kiểm tra lại.', tone: 'danger' },
+  VOUCHER_NOT_OWNED: { title: 'Không thể áp dụng mã ưu đãi', message: 'Mã ưu đãi cá nhân này thuộc tài khoản khác.', tone: 'warning' },
+  INSUFFICIENT_STARS: { title: 'Không đủ điểm Stars', message: 'Số dư Stars khả dụng của bạn chưa đủ để thực hiện giao dịch này.', tone: 'warning' },
   NETWORK_ERROR: { title: 'Mất kết nối mạng', message: 'Không thể kết nối tới máy chủ. Vui lòng kiểm tra đường truyền và thử lại.', tone: 'warning' },
 };
 

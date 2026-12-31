@@ -11,8 +11,8 @@ const cleanupSql = [
   "DELETE FROM seat_holds WHERE user_id IN (SELECT id FROM users WHERE email LIKE 'e2e_%@galaxy.vn');",
   "DELETE FROM stars_ledger WHERE user_id IN (SELECT id FROM users WHERE email LIKE 'e2e_%@galaxy.vn');",
   "DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE 'e2e_%@galaxy.vn');",
+  "DELETE FROM vouchers WHERE code LIKE 'E2E%' OR owner_user_id IN (SELECT id FROM users WHERE email LIKE 'e2e_%@galaxy.vn');",
   "DELETE FROM users WHERE email LIKE 'e2e_%@galaxy.vn';",
-  "DELETE FROM vouchers WHERE code LIKE 'E2E%';",
   "DELETE FROM showtimes WHERE length(id) = 11 AND id LIKE 'st-%';",
   'DELETE FROM auth_rate_limits;',
 ].join(' ');

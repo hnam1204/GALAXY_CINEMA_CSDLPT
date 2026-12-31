@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { normalizeDisplayName } from '../lib/nameNormalizer';
 import { getVnNowDate } from '../lib/time';
 
 function normalizePhone(value: string): string {
@@ -24,6 +25,11 @@ function isValidBirthDate(value: string): boolean {
   return realDate && value <= todayVn;
 }
 
+export const nameSchema = z
+  .string()
+  .transform(normalizeDisplayName)
+  .refine((val) => val.length >= 2 && val.length <= 80, 'Họ và tên phải có từ 2 đến 80 ký tự');
+
 export const phoneSchema = z
   .string()
   .transform(normalizePhone)
@@ -40,7 +46,7 @@ export const birthDateSchema = z
 
 export const registerSchema = z
   .object({
-    name: z.string().trim().min(2, 'Họ và tên phải có ít nhất 2 ký tự').max(80),
+    name: nameSchema,
     email: z.string().trim().email('Email không hợp lệ').toLowerCase(),
     phone: phoneSchema,
     gender: genderSchema,
@@ -57,10 +63,31 @@ export const registerSchema = z
   });
 
 export const updateProfileSchema = z.object({
-  name: z.string().trim().min(2, 'Họ và tên phải có ít nhất 2 ký tự').max(80),
+  name: nameSchema,
   phone: phoneSchema,
   gender: genderSchema.nullable().optional(),
   birthDate: birthDateSchema.nullable().optional(),
+});
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Vui lòng nhập mật khẩu hiện tại').max(128),
+    newPassword: z.string().min(6, 'Mật khẩu mới phải có ít nhất 6 ký tự').max(128),
+    confirmPassword: z.string().min(1, 'Vui lòng xác nhận mật khẩu mới').max(128),
+  })
+  .refine((data) => data.newPassword !== data.currentPassword, {
+    message: 'Mật khẩu mới phải khác mật khẩu hiện tại',
+    path: ['newPassword'],
+  })
+  .refine((data) => data.confirmPassword === data.newPassword, {
+    message: 'Mật khẩu xác nhận không khớp',
+    path: ['confirmPassword'],
+  });
+
+export const redeemStarsSchema = z.object({
+  stars: z.union([z.literal(20), z.literal(40), z.literal(60), z.literal(100)], {
+    message: 'Chỉ hỗ trợ đổi các gói 20, 40, 60 hoặc 100 Stars',
+  }),
 });
 
 export const loginSchema = z.object({

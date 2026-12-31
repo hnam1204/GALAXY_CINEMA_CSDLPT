@@ -41,7 +41,7 @@ export function FeedbackDialogHost() {
   }, [dialog]);
 
   if (!dialog) return null;
-  const isAlert = dialog.tone === 'danger' || dialog.tone === 'warning' || Boolean(dialog.onConfirm);
+  const isAlert = dialog.tone === 'danger' || dialog.tone === 'warning';
   const inputTooShort = Boolean(dialog.inputConfig) && inputValue.trim().length < (dialog.inputConfig?.minLength ?? 0);
   const isBusy = submitting !== null;
 

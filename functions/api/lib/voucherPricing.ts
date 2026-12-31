@@ -2,7 +2,8 @@ import { ApiError } from './response';
 
 export interface VoucherRecord {
   code: string; discount_type: 'FIXED' | 'PERCENT'; value: number; min_order: number;
-  max_usage: number; used_count: number; valid_from: string | null; valid_to: string | null; is_active: number;
+  max_usage: number; used_count: number; valid_from: string | null; valid_to: string | null;
+  is_active: number; owner_user_id?: string | null;
 }
 
 export function computeVoucherDiscount(voucher: VoucherRecord | null, subtotal: number, nowMs = Date.now()): number {

@@ -2,7 +2,8 @@ import { QueryEmptyState, QueryErrorState, QueryLoadingState } from '@/shared/ui
 import { SectionHeading } from '@/shared/ui/SectionHeading';
 import { formatCurrency, formatDateShort } from '@/shared/lib/format';
 import type { MemberUser } from '../model/auth.types';
-import { useStarsHistory } from '../model/useAuthQueries';
+import { useMemberStars } from '../model/useAuthQueries';
+import { StarsRedeemPanel } from './StarsRedeemPanel';
 
 const TYPE_LABELS: Record<'EARN' | 'REDEEM' | 'REFUND', string> = {
   EARN: 'Tích điểm',
@@ -12,18 +13,20 @@ const TYPE_LABELS: Record<'EARN' | 'REDEEM' | 'REFUND', string> = {
 
 function formatVnExpiry(isoUtc: string | null | undefined): string {
   if (!isoUtc) return '—';
-  const year = isoUtc.slice(0, 4);
-  return `31/12/${year}`;
+  return `31/12/${isoUtc.slice(0, 4)}`;
 }
 
 export function MemberRewardsTab({ user }: { user: MemberUser }) {
-  const { data: history = [], isLoading, isError, refetch } = useStarsHistory(true);
+  const { data, isLoading, isError, refetch } = useMemberStars(true);
+  const history = data?.history ?? [];
+  const redeemedVouchers = data?.redeemedVouchers ?? [];
   const progressTarget = user.nextTierSpend ?? 4_000_000;
   const progressPct = Math.min(100, Math.round((user.annualSpend / progressTarget) * 100));
-  const nextTierLabel = user.tier === 'Star' ? 'G-Star (2.000.000 đ)' : user.tier === 'G-Star' ? 'X-Star (4.000.000 đ)' : 'Hạng cao nhất X-Star';
+  const nextTierLabel =
+    user.tier === 'Star' ? 'G-Star (2.000.000 đ)' : user.tier === 'G-Star' ? 'X-Star (4.000.000 đ)' : 'Hạng cao nhất X-Star';
 
   return (
-    <div className="space-y-5 rounded-lg border border-neutral-200 bg-white p-6">
+    <div className="space-y-6 rounded-lg border border-neutral-200 bg-white p-6">
       <SectionHeading title="ĐỔI QUÀ & LỊCH SỬ STARS" />
       <div className="grid grid-cols-1 gap-4 rounded-md border border-blue-100 bg-blue-50/50 p-4 text-xs sm:grid-cols-3">
         <div>
@@ -53,6 +56,8 @@ export function MemberRewardsTab({ user }: { user: MemberUser }) {
         </div>
       </div>
 
+      <StarsRedeemPanel user={user} vouchers={redeemedVouchers} />
+
       <div className="space-y-3 pt-1">
         <h3 className="text-sm font-bold text-[#333333]">Lịch sử điểm Stars</h3>
         {isLoading ? (
@@ -78,9 +83,7 @@ export function MemberRewardsTab({ user }: { user: MemberUser }) {
                   <tr key={entry.id}>
                     <td className="px-3 py-2.5 text-neutral-600">{formatDateShort(entry.createdAt)}</td>
                     <td className="px-3 py-2.5 font-semibold text-[#333333]">{TYPE_LABELS[entry.type]}</td>
-                    <td className="px-3 py-2.5 text-neutral-500">
-                      {entry.idempotencyKey.startsWith('welcome:') ? 'Quà chào mừng thành viên' : entry.bookingId || entry.idempotencyKey}
-                    </td>
+                    <td className="px-3 py-2.5 text-neutral-600">{entry.displayRef}</td>
                     <td className="px-3 py-2.5 text-neutral-500">{formatVnExpiry(entry.expiresAt)}</td>
                     <td className={`px-3 py-2.5 text-right font-bold ${entry.delta >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
                       {entry.delta >= 0 ? `+${entry.delta}` : entry.delta} ★

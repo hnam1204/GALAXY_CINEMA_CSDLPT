@@ -11,14 +11,16 @@ import {
   useMemberTickets,
 } from '@/features/auth';
 import { Button } from '@/shared/ui/Button';
+import { formatDisplayName, getAvatarInitials } from '@/shared/lib/format';
 import { QueryLoadingState } from '@/shared/ui/QueryState';
 
 type MemberTab = 'profile' | 'tickets' | 'rewards';
 
 export default function MemberPage() {
   const [params] = useSearchParams();
+  const initialTab = params.get('tab');
   const [tab, setTab] = useState<MemberTab>(
-    params.get('tab') === 'tickets' ? 'tickets' : 'profile',
+    initialTab === 'tickets' ? 'tickets' : initialTab === 'rewards' ? 'rewards' : 'profile',
   );
   const openAuthModal = useAuthStore((state) => state.openAuthModal);
   const { data: user, isLoading } = useCurrentUser();
@@ -56,10 +58,10 @@ export default function MemberPage() {
       <aside className="space-y-4 lg:col-span-4">
         <div className="space-y-3 rounded-lg border border-neutral-200 bg-white p-6 text-center shadow-xs">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#f58020] text-2xl font-extrabold text-white">
-            {user.name.charAt(0).toUpperCase()}
+            {getAvatarInitials(user.name)}
           </div>
           <div>
-            <h2 className="text-lg font-bold text-[#333333]">{user.name}</h2>
+            <h2 className="text-lg font-bold text-[#333333]">{formatDisplayName(user.name)}</h2>
             <p className="text-xs text-neutral-500">{user.email}</p>
           </div>
           <div className="flex items-center justify-center gap-2 pt-1">

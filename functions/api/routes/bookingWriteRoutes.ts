@@ -39,6 +39,9 @@ async function buildQuote(db: D1Database, userId: string, input: QuoteInput) {
     input.voucherCode ? findVoucherByCode(db, input.voucherCode) : Promise.resolve(null),
     getAvailableStarsBalance(db, userId),
   ]);
+  if (voucher?.owner_user_id && voucher.owner_user_id !== userId) {
+    throw new ApiError(403, 'VOUCHER_NOT_OWNED', 'Mã ưu đãi này thuộc tài khoản khác');
+  }
   if (input.voucherCode) await assertVoucherNotUsedByUser(db, userId, input.voucherCode);
   return calculateBookingQuote({
     seats,

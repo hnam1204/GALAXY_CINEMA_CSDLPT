@@ -2,6 +2,32 @@ export function formatCurrency(amount: number): string {
   return new Intl.NumberFormat('vi-VN').format(amount) + ' đ';
 }
 
+export function formatDisplayName(raw: string): string {
+  return raw
+    .trim()
+    .replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2')
+    .replace(/\s+/g, ' ');
+}
+
+export function splitDisplayName(raw: string): { lastAndMiddle: string; firstName: string } {
+  const normalized = formatDisplayName(raw);
+  if (!normalized) return { lastAndMiddle: '', firstName: '' };
+  const parts = normalized.split(' ');
+  if (parts.length === 1) return { lastAndMiddle: '', firstName: parts[0] };
+  return {
+    lastAndMiddle: parts.slice(0, -1).join(' '),
+    firstName: parts[parts.length - 1],
+  };
+}
+
+export function getAvatarInitials(raw: string): string {
+  const normalized = formatDisplayName(raw);
+  if (!normalized) return 'CV';
+  const parts = normalized.split(' ').filter(Boolean);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[parts.length - 2].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
+}
+
 export function parseDateSafe(raw: string): Date | null {
   const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
   const sqliteDateTime = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?$/.exec(raw);
