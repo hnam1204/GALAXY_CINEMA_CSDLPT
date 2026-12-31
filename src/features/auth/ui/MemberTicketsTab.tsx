@@ -4,7 +4,7 @@ import { QrCode } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { ROUTES } from '@/shared/config/constants';
 import { formatBookingStatusVi } from '@/shared/feedback';
-import { formatCurrency, formatDateShort } from '@/shared/lib/format';
+import { formatCurrency, formatDateShort, sortSeatCodes } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/Button';
 import { QueryErrorState, QueryLoadingState } from '@/shared/ui/QueryState';
 import { SafeImage } from '@/shared/ui/SafeImage';
@@ -96,14 +96,17 @@ export function MemberTicketsTab() {
                   Ghế:{' '}
                   <strong>
                     {ticket.seats.length > 0
-                      ? ticket.seats.join(', ')
+                      ? sortSeatCodes(ticket.seats).join(', ')
                       : ['CANCELLED', 'EXPIRED', 'REFUNDED'].includes(ticket.status)
                         ? 'Đã nhả ghế'
                         : '—'}
                   </strong>
                 </p>
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                  <span className="font-bold text-[#f58020]">{formatCurrency(ticket.totalAmount)}</span>
+                  <span className={`font-bold ${['CANCELLED', 'EXPIRED'].includes(ticket.status) ? 'text-neutral-500' : 'text-[#f58020]'}`}>
+                    {ticket.status === 'CANCELLED' ? 'Giá trị đơn (đã hủy): ' : ticket.status === 'EXPIRED' ? 'Giá trị đơn (hết hạn): ' : ''}
+                    {formatCurrency(ticket.totalAmount)}
+                  </span>
                   <span className={`rounded border px-2 py-0.5 text-[11px] font-bold ${STATUS_BADGE[ticket.status] || 'bg-neutral-100 text-neutral-600'}`}>
                     {formatBookingStatusVi(ticket.status)}
                   </span>

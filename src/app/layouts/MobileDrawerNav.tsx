@@ -61,7 +61,7 @@ export function MobileDrawerNav({ cinemaGroups, user, onNavigate }: MobileDrawer
       <AccordionSection label="Góc Điện Ảnh" open={openGroup === 'corner'} onToggle={() => toggle('corner')}>
         <Link to={ROUTES.showing} onClick={onNavigate} className={subLinkClass}>Thể Loại Phim</Link>
         <Link to={`${ROUTES.reviews}?tab=reviews`} onClick={onNavigate} className={subLinkClass}>Bình Luận Phim</Link>
-        <Link to={`${ROUTES.reviews}?tab=blogs`} onClick={onNavigate} className={subLinkClass}>Blog Điện Ảnh</Link>
+        <Link to={`${ROUTES.reviews}?tab=blog`} onClick={onNavigate} className={subLinkClass}>Blog Điện Ảnh</Link>
       </AccordionSection>
 
       <AccordionSection label="Sự Kiện" open={openGroup === 'event'} onToggle={() => toggle('event')}>

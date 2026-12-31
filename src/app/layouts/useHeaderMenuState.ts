@@ -5,9 +5,10 @@ export type HeaderMenuId = 'movies' | 'cinemaCorner' | 'events' | 'cinemas';
 
 export function useHeaderMenuState(headerRef: RefObject<HTMLElement | null>) {
   const location = useLocation();
+  const routeKey = `${location.pathname}${location.search}`;
   const [openMenu, setOpenMenu] = useState<HeaderMenuId | null>(null);
   const closeTimerRef = useRef<number | null>(null);
-  const closedBySelectRef = useRef(false);
+  const openedAtRouteRef = useRef('');
 
   const clearTimer = useCallback(() => {
     if (closeTimerRef.current !== null) {
@@ -19,9 +20,10 @@ export function useHeaderMenuState(headerRef: RefObject<HTMLElement | null>) {
   const openMenuNow = useCallback(
     (menu: HeaderMenuId) => {
       clearTimer();
+      openedAtRouteRef.current = routeKey;
       setOpenMenu(menu);
     },
-    [clearTimer],
+    [clearTimer, routeKey],
   );
 
   const scheduleClose = useCallback(() => {
@@ -33,8 +35,8 @@ export function useHeaderMenuState(headerRef: RefObject<HTMLElement | null>) {
   }, [clearTimer]);
 
   const closeMenuAndBlur = useCallback(() => {
-    closedBySelectRef.current = true;
     clearTimer();
+    openedAtRouteRef.current = '';
     setOpenMenu(null);
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
@@ -42,14 +44,12 @@ export function useHeaderMenuState(headerRef: RefObject<HTMLElement | null>) {
   }, [clearTimer]);
 
   useEffect(() => {
-    if (closedBySelectRef.current) {
-      closedBySelectRef.current = false;
-    } else {
+    if (openedAtRouteRef.current && openedAtRouteRef.current !== routeKey) {
       clearTimer();
       setOpenMenu(null);
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [location.pathname, location.search, clearTimer]);
+  }, [routeKey, clearTimer]);
 
   useEffect(() => {
     if (!openMenu) return;

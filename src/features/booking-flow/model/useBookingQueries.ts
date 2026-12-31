@@ -59,5 +59,6 @@ export function useBookingDetail(bookingCode: string, enabled: boolean) {
     queryKey: ['booking-detail', bookingCode],
     queryFn: () => fetchBookingDetail(bookingCode),
     enabled: Boolean(bookingCode) && enabled,
+    retry: false,
   });
 }

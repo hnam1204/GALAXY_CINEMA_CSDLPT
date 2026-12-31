@@ -76,7 +76,7 @@ export const POLICY_SECTIONS: PolicySection[] = [
   {
     id: 'gioi-thieu',
     title: 'Về Chúng Tôi',
-    content: 'Galaxy Cinema vận hành hệ thống rạp chiếu phim tiêu chuẩn Hollywood với công nghệ IMAX, Dolby Atmos, phòng chiếu đặc biệt và dịch vụ đặt vé trực tuyến nhanh chóng.',
+    content: 'CINEMAVERSE vận hành hệ thống rạp chiếu phim tiêu chuẩn Hollywood với công nghệ IMAX, Dolby Atmos, 4DX, phòng chiếu đặc biệt và dịch vụ đặt vé trực tuyến nhanh chóng.',
   },
   {
     id: 'thoa-thuan',

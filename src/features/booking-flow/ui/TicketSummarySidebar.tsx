@@ -2,7 +2,7 @@ import { SafeImage } from '@/shared/ui/SafeImage';
 import { useMoviesByTab } from '@/features/movie-catalog';
 import { useCinemaGroups } from '@/features/showtime';
 import { AgeBadge } from '@/shared/ui/AgeBadge';
-import { formatCurrency, formatDateShort } from '@/shared/lib/format';
+import { formatCurrency, formatDateShort, sortSeatCodes } from '@/shared/lib/format';
 import { useBookingStore } from '../model/bookingStore';
 import { useCombos } from '../model/useCombos';
 
@@ -85,7 +85,7 @@ export function TicketSummarySidebar({
         <div className="flex justify-between gap-2 border-t border-dashed border-[#999999] pt-3 text-xs">
           <div>
             <p className="font-semibold text-[#333333]">{selectedSeats.length}x Ghế</p>
-            <p className="text-neutral-500">{selectedSeats.map((seat) => seat.id).join(', ')}</p>
+            <p className="text-neutral-500">{sortSeatCodes(selectedSeats.map((seat) => seat.id)).join(', ')}</p>
           </div>
           <span className="shrink-0 font-bold text-[#333333]">{formatCurrency(seatTotal)}</span>
         </div>
@@ -95,7 +95,7 @@ export function TicketSummarySidebar({
           {comboList.map((combo) => (
             <div key={combo.id} className="flex justify-between gap-2">
               <span>
-                {combo.qty}x {combo.name}
+                {combo.qty}x {combo.name}{' '}
               </span>
               <span className="shrink-0 font-bold">{formatCurrency(combo.price * combo.qty)}</span>
             </div>
@@ -106,7 +106,7 @@ export function TicketSummarySidebar({
         <div className="space-y-1 border-t border-dashed border-[#999999] pt-3 text-xs font-semibold text-emerald-600">
           {voucherDiscount > 0 && (
             <div className="flex justify-between">
-              <span>Voucher {formatCurrency(voucherDiscount)}</span>
+              <span>Voucher {formatCurrency(voucherDiscount)}{' '}</span>
               <span>-{formatCurrency(voucherDiscount)}</span>
             </div>
           )}

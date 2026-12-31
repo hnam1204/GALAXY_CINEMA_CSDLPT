@@ -1,7 +1,7 @@
 import { SafeImage } from '@/shared/ui/SafeImage';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Calendar, Clock, Play, Star } from 'lucide-react';
+import { Calendar, Clock, Film, Play, Star } from 'lucide-react';
 import {
   MovieCard,
   TrailerModal,
@@ -15,14 +15,12 @@ import { SectionHeading } from '@/shared/ui/SectionHeading';
 import { formatDateShort } from '@/shared/lib/format';
 import { sanitizeHtml } from '@/shared/lib/sanitizeHtml';
 import { useDocumentMeta } from '@/shared/lib/useDocumentMeta';
-import { ApiError } from '@/shared/api/httpClient';
 import { ROUTES } from '@/shared/config/constants';
-import { QueryErrorState } from '@/shared/ui/QueryState';
 export default function MovieDetailPage() {
   const { slug = 'jumanji-open-world' } = useParams();
   const [trailerMovie, setTrailerMovie] = useState<MovieSummary | null>(null);
 
-  const { data: movie, isLoading, isError, error, refetch } = useMovieDetail(slug);
+  const { data: movie, isLoading, isError } = useMovieDetail(slug);
   const { data: sidebarMovies = [] } = useMoviesByTab('showing');
   useDocumentMeta(
     movie ? `${movie.name} | Lịch Chiếu & Đặt Vé | CINEMAVERSE` : 'Chi Tiết Phim | CINEMAVERSE',
@@ -33,13 +31,13 @@ export default function MovieDetailPage() {
     return <div className="min-h-[1200px]"><div className="h-[500px] glx-skeleton" /><div className="mx-auto mt-8 h-[600px] max-w-7xl rounded glx-skeleton" /></div>;
   }
 
-  const isNotFound = (isError && error instanceof ApiError && error.status === 404) || (!isError && !movie);
-  if (isNotFound) {
+  if (isError || !movie) {
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
         <div className="space-y-3 rounded-lg border border-neutral-200 bg-white p-8 shadow-xs">
+          <Film className="mx-auto h-10 w-10 text-[#F58020]" />
           <h1 className="text-xl font-extrabold text-[#333333]">Không tìm thấy bộ phim này</h1>
-          <p className="text-sm text-neutral-500">Đường dẫn phim không tồn tại hoặc phim đã ngừng chiếu.</p>
+          <p className="text-sm text-neutral-500">Bộ phim có thể đã ngừng chiếu hoặc đường dẫn không chính xác.</p>
           <div className="flex justify-center gap-3 pt-2">
             <Link to={ROUTES.showing} className="rounded bg-[#F58020] px-4 py-2 text-sm font-bold text-white hover:bg-[#df6d12]">
               Xem phim đang chiếu
@@ -52,9 +50,6 @@ export default function MovieDetailPage() {
       </div>
     );
   }
-
-  if (isError || !movie)
-    return <QueryErrorState onRetry={() => void refetch()} message="Không thể tải thông tin phim." />;
 
   return (
     <div className="min-h-[1200px]">
@@ -107,7 +102,7 @@ export default function MovieDetailPage() {
                 <span className="inline-flex items-center gap-1 font-bold text-[#333333]">
                   <Star className="h-4 w-4 fill-[#f5c518] text-[#f5c518]" /> {movie.rate.toFixed(1)}{' '}
                   <span className="font-normal text-xs text-neutral-500">
-                    ({movie.totalVotes} votes)
+                    ({movie.totalVotes} lượt đánh giá)
                   </span>
                 </span>
               </div>

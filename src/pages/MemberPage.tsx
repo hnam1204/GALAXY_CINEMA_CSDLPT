@@ -67,7 +67,7 @@ export default function MemberPage() {
           <div className="flex items-center justify-center gap-2 pt-1">
             <span className="rounded bg-[#034ea2] px-2.5 py-1 text-xs font-bold text-white">
               Hạng {user.tier}
-            </span>
+            </span>{' '}
             <span className="rounded bg-orange-50 px-2.5 py-1 text-xs font-bold text-[#f58020]">
               {user.stars} Stars
             </span>

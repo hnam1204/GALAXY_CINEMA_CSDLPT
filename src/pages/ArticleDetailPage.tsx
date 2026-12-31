@@ -51,11 +51,12 @@ export default function ArticleDetailPage() {
         />
         <div className="space-y-4 text-sm leading-relaxed text-[#4a4a4a]">
           <p>
-            Tác phẩm mang đến nhịp phim lôi cuốn ngay từ những phút đầu tiên, kết hợp giữa phần hình
-            ảnh hoành tráng và âm thanh sống động chuẩn phòng chiếu CINEMAVERSE.
+            Chuyên mục <strong>{article.category === 'blogs' ? 'Blog Điện Ảnh' : 'Bình Luận Phim'}</strong>{' '}
+            tại CINEMAVERSE tổng hợp góc nhìn chuyên sâu về <strong>{article.title}</strong>, từ nhịp
+            dựng phim, diễn xuất cho tới trải nghiệm hình ảnh và âm thanh phòng chiếu.
           </p>
           <p>
-            Đặt vé sớm để chọn vị trí ghế đẹp nhất cùng nhiều ưu đãi bắp nước dành cho thành viên.
+            Đặt vé sớm trực tuyến trên CINEMAVERSE để chọn vị trí ghế đẹp và tích điểm thưởng Stars.
           </p>
         </div>
         <div className="border-t border-neutral-200 pt-6">

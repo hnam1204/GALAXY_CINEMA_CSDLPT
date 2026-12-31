@@ -57,7 +57,7 @@ export function AppDownloadSection() {
             Đặt Vé Online - Không Lo Trễ Nải
           </h2>
           <p className="text-sm md:text-base text-blue-100 max-w-md mx-auto md:mx-0">
-            Ghét đông đúc ồn ào? Lười xếp hàng mua vé? Hãy tải ngay ứng dụng Galaxy Cinema để chọn
+            Ghét đông đúc ồn ào? Lười xếp hàng mua vé? Hãy tải ngay ứng dụng CINEMAVERSE để chọn
             ghế đẹp và bắp nước chỉ trong vài giây.
           </p>
 
@@ -65,7 +65,7 @@ export function AppDownloadSection() {
             <div className="rounded bg-white p-1.5 shadow">
               <SafeImage
                 src={GALAXY_ASSETS.qrCode}
-                alt="QR Tải App Galaxy Cinema"
+                alt="QR Tải App CINEMAVERSE"
                 loading="lazy"
                 className="h-20 w-20"
               />

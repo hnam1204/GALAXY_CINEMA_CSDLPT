@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { ApiError } from '@/shared/api/httpClient';
 import { fetchMovieDetailBySlug, fetchMoviesByTab, searchMovies } from '../api/movieApi';
 import type { MovieTab } from './movie.types';
 
@@ -23,5 +24,6 @@ export function useMovieDetail(slug: string) {
     queryKey: ['movie-detail', slug],
     queryFn: ({ signal }) => fetchMovieDetailBySlug(slug, signal),
     enabled: Boolean(slug),
+    retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 1,
   });
 }

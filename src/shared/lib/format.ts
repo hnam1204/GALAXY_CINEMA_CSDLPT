@@ -59,3 +59,7 @@ export function formatDateShort(dateStr: string): string {
     year: 'numeric',
   });
 }
+
+export function sortSeatCodes(seats: readonly string[]): string[] {
+  return [...seats].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+}

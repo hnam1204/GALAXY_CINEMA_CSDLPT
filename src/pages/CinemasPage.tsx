@@ -41,6 +41,7 @@ export default function CinemasPage() {
   const { data: groups = [], isLoading, isError, refetch } = useCinemaGroups();
   const { data: movies = [] } = useMoviesByTab('showing');
   const { data: banners = [] } = useBanners();
+  const coords = useLocationStore((s) => s.coords);
   const initEdgeLocation = useLocationStore((s) => s.initEdgeLocation);
   const setPreferredCity = useLocationStore((s) => s.setPreferredCity);
   const setPreferredCinemaId = useLocationStore((s) => s.setPreferredCinemaId);
@@ -60,8 +61,13 @@ export default function CinemasPage() {
       const found = allEntries.find((e) => e.cinema.slug === key || e.cinema.id === key);
       if (found) return found;
     }
+    if (coords && allEntries.length > 0) {
+      const nearest = sortCinemasByDistance(allEntries.map((e) => e.cinema), coords)[0];
+      const found = allEntries.find((e) => e.cinema.id === nearest?.id);
+      if (found) return found;
+    }
     return allEntries[0] ?? null;
-  }, [allEntries, queryCinema, slug]);
+  }, [allEntries, coords, queryCinema, slug]);
 
   const notifiedSlugRef = useRef('');
 
@@ -91,21 +97,12 @@ export default function CinemasPage() {
   if (!matched) return <QueryEmptyState message="Chưa có dữ liệu rạp chiếu." />;
 
   const { region, cinema: activeCinema } = matched;
-  const gallerySlides = banners.slice(0, 4).map((b) => ({
-    id: b.id,
-    image: b.image || b.imageLandscape,
-    title: b.name,
-  }));
-
+  const gallerySlides = banners.slice(0, 4).map((b) => ({ id: b.id, image: b.image || b.imageLandscape, title: b.name }));
   const handleRegionChange = (nextRegion: string) => {
     setPreferredCity(nextRegion);
     const first = groups.find((g) => g.region === nextRegion)?.cinemas[0];
-    if (first) {
-      setPreferredCinemaId(first.id);
-      navigate(`${ROUTES.cinemas}/${first.slug}`);
-    }
+    if (first) { setPreferredCinemaId(first.id); navigate(`${ROUTES.cinemas}/${first.slug}`); }
   };
-
   const handleLocated = (nextCoords: GeoCoords) => {
     const nearest = sortCinemasByDistance(allEntries.map((e) => e.cinema), nextCoords)[0];
     if (nearest) {

@@ -15,7 +15,7 @@ import { useHeaderMenuState } from './useHeaderMenuState';
 const CORNER_ITEMS: SimpleDropdownItem[] = [
   { label: 'Thể Loại Phim', to: ROUTES.showing },
   { label: 'Bình Luận Phim', to: `${ROUTES.reviews}?tab=reviews` },
-  { label: 'Blog Điện Ảnh', to: `${ROUTES.reviews}?tab=blogs` },
+  { label: 'Blog Điện Ảnh', to: `${ROUTES.reviews}?tab=blog` },
 ];
 
 const EVENT_ITEMS: SimpleDropdownItem[] = [

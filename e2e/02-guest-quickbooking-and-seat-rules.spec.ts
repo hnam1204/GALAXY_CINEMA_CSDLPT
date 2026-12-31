@@ -133,6 +133,12 @@ test('02 - Guest QuickBooking, orphan seat, sweetbox pair & auth gate preservati
   await expect(geoPage).toHaveURL(/\/rap-gia-ve\/galaxy-nguyen-du$/);
   await expect(geoPage.getByTestId('active-cinema-distance')).toContainText(/(m|km)$/);
 
+  // P2-3: /u22 "Xem Rạp Gần Nhất" uses HCMC coords -> navigates to HCMC nearest cinema (not Ha Dong)
+  await geoPage.locator('header a[href="/u22"]').first().click();
+  await expect(geoPage).toHaveURL(/\/u22$/);
+  await geoPage.getByRole('button', { name: 'Xem Rạp Gần Nhất' }).click();
+  await expect(geoPage).toHaveURL(/\/rap-gia-ve\/galaxy-nguyen-du$/);
+
   // Far cinema warning (> 30 km) when selecting Hanoi cinema while in HCMC (SPA navigation keeps GPS coords)
   await geoPage.locator('header a[href="/booking"]').first().click();
   await expect(geoPage).toHaveURL(/\/booking$/);

@@ -9,7 +9,7 @@ export function SeoAboutSection() {
       <div className="space-y-3">
         <p>
           <Link to={ROUTES.home} className="font-semibold text-[#034ea2] hover:underline">
-            Galaxy Cinema
+            CINEMAVERSE
           </Link>{' '}
           là một trong những hệ thống rạp chiếu phim hiện đại hàng đầu Việt Nam, mang đến trải
           nghiệm điện ảnh chuẩn quốc tế với công nghệ{' '}

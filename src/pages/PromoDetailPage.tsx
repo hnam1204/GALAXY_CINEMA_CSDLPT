@@ -34,12 +34,12 @@ export default function PromoDetailPage() {
         />
         <div className="space-y-3 text-sm leading-relaxed text-[#4a4a4a]">
           <p>
-            <strong>Đối tượng áp dụng:</strong> Tất cả thành viên CINEMAVERSE đặt vé trực tuyến
-            qua website hoặc ứng dụng CINEMAVERSE.
+            Chương trình <strong>{promo.name}</strong> dành cho khách hàng thành viên CINEMAVERSE
+            khi đặt vé trực tuyến hoặc mua vé tại quầy trên toàn hệ thống.
           </p>
           <p>
-            <strong>Điều kiện áp dụng:</strong> Áp dụng cho các suất chiếu 2D, 3D và IMAX tại hệ
-            thống rạp CINEMAVERSE trên toàn quốc.
+            <strong>Điều kiện áp dụng:</strong> Áp dụng cho các suất chiếu 2D, Dolby Atmos và IMAX
+            trong thời gian diễn ra ưu đãi (không cộng dồn nhiều mã giảm giá trong cùng 01 giao dịch).
           </p>
         </div>
       </article>

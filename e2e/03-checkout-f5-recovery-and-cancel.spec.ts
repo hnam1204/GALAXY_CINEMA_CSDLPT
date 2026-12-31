@@ -29,8 +29,15 @@ test('03 - Combo, single bank transfer, VietQR F5 recovery & cancel release', as
   await page.getByRole('button', { name: 'Mua vé nhanh' }).click();
   await expect(page.getByText('Màn hình')).toBeVisible();
 
-  // Select 2 seats in row B (row 1: B1, B2)
+  // P3: Select D5 then D4 -> natural seat sort must render "D4, D5" (not "D5, D4")
   const seatRows = page.locator('div[class*="min-w-[480px]"] > div');
+  await seatRows.nth(3).locator('button').nth(4).click();
+  await seatRows.nth(3).locator('button').nth(3).click();
+  await expect(page.locator('aside')).toContainText('D4, D5');
+  await seatRows.nth(3).locator('button').nth(3).click();
+  await seatRows.nth(3).locator('button').nth(4).click();
+
+  // Select 2 seats in row B (row 1: B1, B2)
   await seatRows.nth(1).locator('button').nth(0).click();
   await seatRows.nth(1).locator('button').nth(1).click();
   await page.getByRole('button', { name: 'Tiếp tục' }).click();

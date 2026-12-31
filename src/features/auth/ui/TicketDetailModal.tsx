@@ -1,7 +1,7 @@
 import { CheckCircle2, Copy, MapPin, Ticket } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { formatBookingStatusVi, useFeedbackStore } from '@/shared/feedback';
-import { formatCurrency, formatDateShort } from '@/shared/lib/format';
+import { formatCurrency, formatDateShort, sortSeatCodes } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/Button';
 import { Modal } from '@/shared/ui/Modal';
 import { useTicketDetailQuery } from '../model/useAuthQueries';
@@ -10,6 +10,14 @@ interface TicketDetailModalProps {
   bookingCode: string | null;
   onClose: () => void;
 }
+
+const DETAIL_STATUS_BADGE: Record<string, string> = {
+  PAID: 'bg-emerald-50 text-emerald-700',
+  PENDING: 'bg-amber-50 text-amber-700',
+  CANCELLED: 'bg-red-50 text-red-600',
+  REFUNDED: 'bg-purple-50 text-purple-700',
+  EXPIRED: 'bg-neutral-100 text-neutral-600',
+};
 
 function formatRoomWithFormat(roomName: string, format: string): string {
   if (!format) return roomName;
@@ -65,7 +73,7 @@ export function TicketDetailModal({ bookingCode, onClose }: TicketDetailModalPro
                   <Copy className="h-3.5 w-3.5" /> Sao chép mã vé
                 </button>
               </div>
-              <span className="rounded bg-emerald-50 px-2.5 py-0.5 font-bold text-emerald-700">
+              <span className={`rounded px-2.5 py-0.5 font-bold ${DETAIL_STATUS_BADGE[data.status] || 'bg-neutral-100 text-neutral-600'}`}>
                 {formatBookingStatusVi(data.status)}
               </span>
             </div>
@@ -85,7 +93,7 @@ export function TicketDetailModal({ bookingCode, onClose }: TicketDetailModalPro
                 Ghế đã đặt:{' '}
                 <strong className="text-[#034EA2]">
                   {data.seats.length > 0
-                    ? data.seats.join(', ')
+                    ? sortSeatCodes(data.seats).join(', ')
                     : ['CANCELLED', 'EXPIRED', 'REFUNDED'].includes(data.status)
                       ? 'Đã nhả ghế'
                       : '—'}
@@ -107,13 +115,7 @@ export function TicketDetailModal({ bookingCode, onClose }: TicketDetailModalPro
               <p className="font-bold uppercase text-[#333333]">Chi tiết thanh toán</p>
               <div className="flex justify-between">
                 <span>{data.seats.length > 0 ? `Tiền vé ghế (${data.seats.length} ghế)` : 'Tiền vé ghế (đã nhả ghế)'}</span>
-                <strong>
-                  {formatCurrency(
-                    data.seats.length > 0
-                      ? data.seatTotal
-                      : Math.max(0, data.totalAmount + data.discountAmount - data.comboTotal),
-                  )}
-                </strong>
+                <strong>{formatCurrency(data.seats.length > 0 ? data.seatTotal : Math.max(0, data.totalAmount + data.discountAmount - data.comboTotal))}</strong>
               </div>
               {data.combos.length > 0 && (
                 <div className="flex justify-between gap-2">
@@ -127,8 +129,10 @@ export function TicketDetailModal({ bookingCode, onClose }: TicketDetailModalPro
                   <strong>-{formatCurrency(data.discountAmount)}</strong>
                 </div>
               )}
-              <div className="flex justify-between border-t border-neutral-200 pt-2 text-sm font-extrabold text-[#f58020]">
-                <span>Tổng thanh toán</span>
+              <div className={`flex justify-between border-t border-neutral-200 pt-2 text-sm font-extrabold ${['CANCELLED', 'EXPIRED'].includes(data.status) ? 'text-neutral-500' : 'text-[#f58020]'}`}>
+                <span>
+                  {data.status === 'CANCELLED' ? 'Giá trị đơn (đã hủy)' : data.status === 'EXPIRED' ? 'Giá trị đơn (hết hạn)' : 'Tổng thanh toán'}
+                </span>
                 <span>{formatCurrency(data.totalAmount)}</span>
               </div>
               <p className="pt-1 text-[11px] text-neutral-500">

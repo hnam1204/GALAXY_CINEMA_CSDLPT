@@ -31,10 +31,10 @@ export const U22_OFFERS: U22Offer[] = [
 ];
 
 export const U22_RULES: string[] = [
-  'Đối tượng áp dụng: Thành viên Galaxy Cinema từ 22 tuổi trở xuống (Combo U22 áp dụng độ tuổi từ 13 đến 22 tuổi).',
+  'Đối tượng áp dụng: Thành viên CINEMAVERSE từ 22 tuổi trở xuống (Combo U22 áp dụng độ tuổi từ 13 đến 22 tuổi).',
   'Khách hàng bắt buộc xuất trình Thẻ Học sinh / Sinh viên hoặc CCCD / giấy tờ tùy thân hợp lệ khi mua vé và nhận vé tại quầy.',
   'Mỗi Thẻ HSSV / CCCD chỉ được áp dụng ưu đãi tối đa 01 vé/suất chiếu.',
-  'Vé ưu đãi U22 chủ yếu bán trực tiếp tại quầy vé của hệ thống rạp Galaxy Cinema trên toàn quốc.',
+  'Vé ưu đãi U22 chủ yếu bán trực tiếp tại quầy vé của hệ thống rạp CINEMAVERSE trên toàn quốc.',
   'Giao dịch mua vé U22 vẫn được tích điểm thưởng Stars theo hạng thành viên (tối thiểu 3% trên tổng chi tiêu hợp lệ).',
   'Không áp dụng cộng dồn với các chương trình khuyến mãi, mã giảm giá hoặc ngày lễ Tết đặc biệt (trừ khi có thông báo riêng).',
 ];

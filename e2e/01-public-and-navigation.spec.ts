@@ -72,9 +72,9 @@ test('01 - Public pages, Header dropdowns, Premium Hall, Search 0-shift, Active 
 
   await nav.getByRole('link', { name: 'Góc Điện Ảnh', exact: true }).hover();
   await nav.getByRole('menuitem', { name: 'Blog Điện Ảnh' }).click();
-  await expect(page).toHaveURL(/\/binh-luan-phim\?tab=blogs$/);
+  await expect(page).toHaveURL(/\/binh-luan-phim\?tab=blog$/);
   await expect(nav.getByRole('link', { name: 'Góc Điện Ảnh', exact: true })).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.locator('main select').first()).toHaveValue('blogs');
+  await expect(page.locator('main select').first()).toHaveValue('blog');
 
   await nav.getByRole('link', { name: 'Sự Kiện', exact: true }).hover();
   await nav.getByRole('menuitem', { name: 'Ưu đãi' }).click();
@@ -113,6 +113,8 @@ test('01 - Public pages, Header dropdowns, Premium Hall, Search 0-shift, Active 
   await expect(resultLink).toBeVisible();
   await resultLink.click();
   await expect(page).toHaveURL(/\/dat-ve\/david/);
+  await expect(page.getByText(/lượt đánh giá/)).toBeVisible();
+  await expect(page.locator('main')).not.toContainText(/\bvotes\b/i);
 
   await expect(page.locator('iframe[src*="youtube"]')).toHaveCount(0);
   const playBtn = page.locator('button[aria-label="Xem trailer"]');
@@ -123,19 +125,22 @@ test('01 - Public pages, Header dropdowns, Premium Hall, Search 0-shift, Active 
     await expect(page.locator('iframe[src*="youtube"]')).toHaveCount(0);
   }
 
-  // Rạp Đặc Biệt -> /rap-gia-ve/premium-hall + Active state #F58020
+  // Rạp Đặc Biệt -> /rap-gia-ve/premium-hall + 4 formats (IMAX, Dolby Atmos, 4DX, IMAX Laser) + Active state #F58020
   await nav.getByRole('link', { name: 'Rạp Đặc Biệt', exact: true }).click();
   await expect(page).toHaveURL(/\/rap-gia-ve\/premium-hall$/);
   await expect(page.getByRole('heading', { name: 'RẠP ĐẶC BIỆT' })).toBeVisible();
+  for (const fmt of ['IMAX', 'Dolby Atmos', '4DX', 'IMAX Laser']) {
+    await expect(page.locator('main').getByText(fmt, { exact: true }).first()).toBeVisible();
+  }
   await expect(nav.getByRole('link', { name: 'Rạp Đặc Biệt', exact: true })).toHaveCSS('color', 'rgb(245, 128, 32)');
 
-  // Active states on Sự Kiện (/khuyen-mai) & Góc Điện Ảnh (/binh-luan-phim)
+  // Active states on Sự Kiện (/khuyen-mai) & Góc Điện Ảnh (/binh-luan-phim?tab=blog)
   await page.goto('/khuyen-mai');
   await expect(nav.getByRole('link', { name: 'Sự Kiện', exact: true })).toHaveCSS('color', 'rgb(245, 128, 32)');
 
-  await page.goto('/binh-luan-phim?tab=blogs');
+  await page.goto('/binh-luan-phim?tab=blog');
   await expect(nav.getByRole('link', { name: 'Góc Điện Ảnh', exact: true })).toHaveCSS('color', 'rgb(245, 128, 32)');
-  await expect(page.locator('main select').first()).toHaveValue('blogs');
+  await expect(page.locator('main select').first()).toHaveValue('blog');
   await expect(page.getByRole('heading', { name: 'BLOG ĐIỆN ẢNH' })).toBeVisible();
 
   // Footer Tier 2 cinema -> /rap-gia-ve/:slug + Synced Price tabs (P1-1) + Google Maps + Dropdown switch
@@ -171,14 +176,20 @@ test('01 - Public pages, Header dropdowns, Premium Hall, Search 0-shift, Active 
   await page.goto('/khong-ton-tai');
   await expect(page.getByText('404')).toBeVisible();
 
-  // P2-3: Invalid movie slug shows friendly 404 card (not blank/error)
+  // P2-1: Invalid movie slug shows friendly 404 card (not blank/error)
   await page.goto('/dat-ve/phim-khong-ton-tai-xyz');
   await expect(page.getByRole('heading', { name: 'Không tìm thấy bộ phim này' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Xem phim đang chiếu' })).toBeVisible();
 
-  // P3: Brand title is CINEMAVERSE
+  // P2-2: Invalid booking code shows Toast & resets cleanly to Step 1
+  await page.goto('/booking?code=GLXKHONGTONTAI99');
+  await expect(page.getByTestId('feedback-toast').first()).toContainText(/không tồn tại/);
+  await expect(page).toHaveURL(/\/booking$/);
+
+  // P3: Brand title & Footer copyright spacing
   await page.goto('/');
   await expect(page).toHaveTitle(/CINEMAVERSE/);
+  await expect(page.locator('footer')).toContainText('© 2026 CINEMAVERSE');
 
   for (const path of ['/', '/phim-dang-chieu', '/phim-sap-chieu', '/khuyen-mai', '/binh-luan-phim', '/hoi-dap', '/booking']) {
     await page.goto(path);

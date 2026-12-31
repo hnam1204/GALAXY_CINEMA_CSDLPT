@@ -15,35 +15,30 @@ export default function ReviewsPage() {
   );
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
-  const initialTab: 'all' | 'reviews' | 'blogs' =
-    tabParam === 'reviews' || tabParam === 'blogs' ? tabParam : 'all';
-  const [category, setCategory] = useState<'all' | 'reviews' | 'blogs'>(initialTab);
+  const normalizeTab = (raw: string | null): 'all' | 'reviews' | 'blog' => {
+    if (raw === 'reviews') return 'reviews';
+    if (raw === 'blog' || raw === 'blogs') return 'blog';
+    return 'all';
+  };
+  const [category, setCategory] = useState<'all' | 'reviews' | 'blog'>(() => normalizeTab(tabParam));
 
   useEffect(() => {
-    if (tabParam === 'reviews' || tabParam === 'blogs') {
-      setCategory(tabParam);
-    } else if (!tabParam) {
-      setCategory('all');
-    }
+    setCategory(normalizeTab(tabParam));
   }, [tabParam]);
-  const {
-    data: items = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useArticles(category === 'all' ? undefined : category);
+  const apiCategory = category === 'blog' ? 'blogs' : category === 'reviews' ? 'reviews' : undefined;
+  const { data: items = [], isLoading, isError, refetch } = useArticles(apiCategory);
   return (
     <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-10 lg:grid-cols-12">
       <div className="space-y-6 lg:col-span-8">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-4">
           <SectionHeading
-            title={category === 'blogs' ? 'BLOG ĐIỆN ẢNH' : category === 'reviews' ? 'BÌNH LUẬN PHIM' : 'GÓC ĐIỆN ẢNH'}
+            title={category === 'blog' ? 'BLOG ĐIỆN ẢNH' : category === 'reviews' ? 'BÌNH LUẬN PHIM' : 'GÓC ĐIỆN ẢNH'}
             as="h1"
           />
           <select
             value={category}
             onChange={(e) => {
-              const next = e.target.value as 'all' | 'reviews' | 'blogs';
+              const next = e.target.value as 'all' | 'reviews' | 'blog';
               setCategory(next);
               if (next === 'all') setSearchParams({});
               else setSearchParams({ tab: next });
@@ -52,7 +47,7 @@ export default function ReviewsPage() {
           >
             <option value="all">Tất Cả</option>
             <option value="reviews">Bình Luận Phim</option>
-            <option value="blogs">Blog Điện Ảnh</option>
+            <option value="blog">Blog Điện Ảnh</option>
           </select>
         </div>
         {isLoading ? (
