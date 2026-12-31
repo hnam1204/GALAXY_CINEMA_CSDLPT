@@ -16,6 +16,7 @@ import {
   createMovieSchema,
   createShowtimeSchema,
   createVoucherSchema,
+  getAuditActorMeta,
   parseJson,
   toggleVoucherSchema,
 } from './adminRouteShared';
@@ -23,7 +24,11 @@ import {
 export function registerAdminCatalogRoutes(app: Hono<AppEnv>) {
   const guard = [requireAuth, requireRole(['ADMIN'])] as const;
   app.get('/admin/movies', ...guard, async (context) => success(context, await listAdminMovies(context.env.DB)));
-  app.post('/admin/movies', ...guard, async (context) => success(context, await createAdminMovie(context.env.DB, await parseJson(context.req.raw, createMovieSchema)), undefined, 201));
+  app.post('/admin/movies', ...guard, async (context) => success(
+    context,
+    await createAdminMovie(context.env.DB, await parseJson(context.req.raw, createMovieSchema), getAuditActorMeta(context)),
+    undefined, 201,
+  ));
   app.get('/admin/rooms', ...guard, async (context) => {
     const cinemaId = context.req.query('cinemaId')?.trim();
     if (!cinemaId || cinemaId.length > 128) throw new ApiError(400, 'INVALID_QUERY', 'Vui lòng chọn rạp');
@@ -34,7 +39,7 @@ export function registerAdminCatalogRoutes(app: Hono<AppEnv>) {
   app.post('/admin/showtimes', ...guard, async (context) => {
     const input = await parseJson(context.req.raw, createShowtimeSchema);
     assertShowtimeDateIsValid(input.showDate);
-    return success(context, await createAdminShowtime(context.env.DB, input), undefined, 201);
+    return success(context, await createAdminShowtime(context.env.DB, input, getAuditActorMeta(context)), undefined, 201);
   });
   app.get('/admin/vouchers', ...guard, async (context) => success(context, await listAdminVouchers(context.env.DB)));
   app.post('/admin/vouchers', ...guard, async (context) => {
@@ -46,10 +51,10 @@ export function registerAdminCatalogRoutes(app: Hono<AppEnv>) {
     if (input.discountType === 'FIXED' && input.value < 1000) {
       throw new ApiError(400, 'INVALID_VOUCHER_VALUE', 'Mức giảm cố định tối thiểu 1.000đ');
     }
-    return success(context, await createAdminVoucher(context.env.DB, input), undefined, 201);
+    return success(context, await createAdminVoucher(context.env.DB, input, getAuditActorMeta(context)), undefined, 201);
   });
   app.patch('/admin/vouchers/:code', ...guard, async (context) => success(
     context,
-    await toggleAdminVoucher(context.env.DB, context.req.param('code'), (await parseJson(context.req.raw, toggleVoucherSchema)).isActive),
+    await toggleAdminVoucher(context.env.DB, context.req.param('code'), (await parseJson(context.req.raw, toggleVoucherSchema)).isActive, getAuditActorMeta(context)),
   ));
 }

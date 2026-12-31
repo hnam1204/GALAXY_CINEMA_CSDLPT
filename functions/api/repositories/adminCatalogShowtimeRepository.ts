@@ -1,5 +1,7 @@
 import { queryFirst } from '../lib/db';
 import { ApiError } from '../lib/response';
+import { buildAuditLogStatement } from './auditLogRepository';
+import type { AuditActorMeta } from '../routes/adminRouteShared';
 
 export interface CreateShowtimeInput {
   movieId: string;
@@ -13,7 +15,11 @@ export interface CreateShowtimeInput {
   sweetboxPrice: number;
 }
 
-export async function createAdminShowtime(db: D1Database, input: CreateShowtimeInput): Promise<{ id: string }> {
+export async function createAdminShowtime(
+  db: D1Database,
+  input: CreateShowtimeInput,
+  audit?: AuditActorMeta,
+): Promise<{ id: string }> {
   const movie = await queryFirst<{ id: string }>(db, 'SELECT id FROM movies WHERE id = ? LIMIT 1', input.movieId);
   if (!movie) throw new ApiError(400, 'MOVIE_NOT_FOUND', 'Không tìm thấy phim');
   const { roomId } = input;
@@ -45,6 +51,12 @@ export async function createAdminShowtime(db: D1Database, input: CreateShowtimeI
       throw new ApiError(409, 'SHOWTIME_CONFLICT', 'Phòng đã có suất chiếu trùng thời gian');
     }
     throw error;
+  }
+  if (audit) {
+    await buildAuditLogStatement(db, {
+      ...audit, action: 'SHOWTIME_CREATED', targetType: 'showtime', targetId: id,
+      after: { id, movieId: input.movieId, cinemaId: input.cinemaId, roomId: input.roomId, showDate: input.showDate, showTime: input.showTime, format: input.format },
+    }).run();
   }
   return { id };
 }

@@ -33,6 +33,7 @@ export interface AppEnv {
     user: AuthUser | null;
     sessionHash: string;
     errorCode?: string;
+    requestId?: string;
   };
 }
 

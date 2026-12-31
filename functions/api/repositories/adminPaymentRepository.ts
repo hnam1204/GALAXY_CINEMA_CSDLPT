@@ -1,7 +1,15 @@
 import { queryAll, queryFirst } from '../lib/db';
 import { ApiError } from '../lib/response';
+import { buildAuditLogStatement } from './auditLogRepository';
 import { SEAT_SNAPSHOT_SQL } from './bookingLifecycleRepository';
 import type { PaymentAlert } from './adminTypes';
+
+export interface PaymentAuditMeta {
+  actorUserId: string;
+  actorRole: 'ADMIN' | 'STAFF';
+  ip: string | null;
+  requestId: string | null;
+}
 
 const ALERT_STATUSES = "'LATE_PAYMENT_NEEDS_REFUND', 'UNDERPAID', 'OVERPAID_MATCHED', 'UNMATCHED'";
 const CAN_REFUND = `p.status = 'OVERPAID_MATCHED' AND b.status = 'PAID' AND b.checked_in_at IS NULL
@@ -41,19 +49,29 @@ export async function resolvePaymentAlert(
   userId: string,
   note: string,
   markRefunded: boolean,
+  audit?: PaymentAuditMeta,
 ): Promise<{ id: string; resolved: true; refunded: boolean }> {
+  const before = await queryFirst<{ id: string; status: string; booking_id: string | null; resolved_at: string | null }>(
+    db, 'SELECT id, status, booking_id, resolved_at FROM payment_transactions WHERE id = ? LIMIT 1', transactionId,
+  );
+  const auditMeta = audit ?? { actorUserId: userId, actorRole: 'ADMIN' as const, ip: null, requestId: null };
   if (!markRefunded) {
-    const result = await db.prepare(
-      `UPDATE payment_transactions SET resolved_at = datetime('now'), resolved_by = ?,
-         resolution_note = ?, updated_at = datetime('now')
-       WHERE id = ? AND resolved_at IS NULL AND status IN (${ALERT_STATUSES})`,
-    ).bind(userId, note, transactionId).run();
+    const [result] = await db.batch([
+      db.prepare(
+        `UPDATE payment_transactions SET resolved_at = datetime('now'), resolved_by = ?,
+           resolution_note = ?, updated_at = datetime('now')
+         WHERE id = ? AND resolved_at IS NULL AND status IN (${ALERT_STATUSES})`,
+      ).bind(userId, note, transactionId),
+      ...(before && before.resolved_at === null ? [buildAuditLogStatement(db, {
+        ...auditMeta, action: 'PAYMENT_ALERT_RESOLVED', targetType: 'payment_alert', targetId: transactionId,
+        before, after: { id: transactionId, resolved: true, refunded: false, note },
+      })] : []),
+    ]);
     if (result.meta.changes !== 1) return resolutionConflict(db, transactionId);
     return { id: transactionId, resolved: true, refunded: false };
   }
 
   // Scope every effect to this claim, even when a competing close left the ticket PAID.
-  // The note is replaced before commit. No intermediate claim is visible outside the batch.
   const claim = crypto.randomUUID();
   const claimedBooking = 'SELECT booking_id FROM payment_transactions WHERE id = ? AND resolution_note = ?';
   const [lock, refunded] = await db.batch([
@@ -78,5 +96,11 @@ export async function resolvePaymentAlert(
       .bind(note, transactionId, claim),
   ]);
   if (lock.meta.changes !== 1) return resolutionConflict(db, transactionId);
+  await buildAuditLogStatement(db, {
+    ...auditMeta, action: refunded.meta.changes === 1 ? 'BOOKING_REFUNDED' : 'PAYMENT_ALERT_RESOLVED',
+    targetType: refunded.meta.changes === 1 ? 'booking' : 'payment_alert',
+    targetId: (refunded.meta.changes === 1 && before?.booking_id) ? before.booking_id : transactionId,
+    before, after: { transactionId, bookingId: before?.booking_id ?? null, refunded: refunded.meta.changes === 1, note },
+  }).run();
   return { id: transactionId, resolved: true, refunded: refunded.meta.changes === 1 };
 }

@@ -11,12 +11,61 @@ export interface AdminRecentBooking {
   createdAt: string;
 }
 
+export interface DailyRevenuePoint {
+  date: string;
+  paidRevenue: number;
+  paidCount: number;
+  refundedCount: number;
+}
+
 export interface AdminStatsResponse {
   totalRevenue?: number;
   paidBookingsCount: number;
   todayBookingsCount: number;
   checkedInCount: number;
+  todayPaidRevenue?: number;
+  todayPaidBookings?: number;
+  todayCheckins?: number;
+  openAlertsCount?: number;
+  stuckReceivedCount?: number;
+  recentWebhooksErrorCount?: number;
+  dailyRevenue7d?: DailyRevenuePoint[];
   recentBookings: AdminRecentBooking[];
+}
+
+export interface PaginatedAdminList<T> {
+  items: T[];
+  page: number;
+  limit: number;
+  total: number;
+}
+
+export interface AdminAuditLogItem {
+  id: string;
+  actorUserId: string;
+  actorRole: 'ADMIN' | 'STAFF';
+  action: string;
+  targetType: string;
+  targetId: string;
+  beforeJson: string | null;
+  afterJson: string | null;
+  ipPrefix: string | null;
+  requestId: string | null;
+  createdAt: string;
+}
+
+export interface AdminWebhookLogItem {
+  id: string;
+  provider: string;
+  eventId: string | null;
+  transactionId: string | null;
+  bookingCode: string | null;
+  outcome: string;
+  attempt: number;
+  httpStatus: number;
+  errorCode: string | null;
+  requestId: string | null;
+  receivedAt: string;
 }
 
 export interface CheckinSuccessResponse {

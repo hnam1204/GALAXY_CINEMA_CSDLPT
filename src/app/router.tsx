@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { MainLayout } from './layouts/MainLayout';
+import { RootShell } from './layouts/RootShell';
 import { GalaxyLoader } from '@/shared/ui/GalaxyLoader';
 import { RouteErrorFallback } from '@/shared/ui/RouteErrorFallback';
 import { ROUTES } from '@/shared/config/constants';
@@ -16,10 +17,17 @@ const ReviewsPage = lazy(() => import('@/pages/ReviewsPage'));
 const ArticleDetailPage = lazy(() => import('@/pages/ArticleDetailPage'));
 const BookingPage = lazy(() => import('@/pages/BookingPage'));
 const MemberPage = lazy(() => import('@/pages/MemberPage'));
-const AdminPage = lazy(() => import('@/pages/AdminPage'));
 const U22Page = lazy(() => import('@/pages/U22Page'));
 const FaqPage = lazy(() => import('@/pages/FaqPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
+
+const AdminShellPage = lazy(() => import('@/pages/admin/AdminShellPage'));
+const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
+const AdminCheckinPage = lazy(() => import('@/pages/admin/AdminCheckinPage'));
+const AdminAlertsPage = lazy(() => import('@/pages/admin/AdminAlertsPage'));
+const AdminCatalogPage = lazy(() => import('@/pages/admin/AdminCatalogPage'));
+const AdminWebhooksPage = lazy(() => import('@/pages/admin/AdminWebhooksPage'));
+const AdminAuditPage = lazy(() => import('@/pages/admin/AdminAuditPage'));
 
 function PageFallback() {
   return <GalaxyLoader />;
@@ -29,29 +37,44 @@ const withSuspense = (el: React.ReactNode) => <Suspense fallback={<PageFallback 
 
 export const router = createBrowserRouter([
   {
-    element: <MainLayout />,
+    element: <RootShell />,
     errorElement: <RouteErrorFallback />,
     children: [
-      { path: ROUTES.home, element: withSuspense(<HomePage />) },
-      { path: ROUTES.showing, element: withSuspense(<MoviesListPage defaultTab="showing" />) },
       {
-        path: ROUTES.comingSoon,
-        element: withSuspense(<MoviesListPage defaultTab="comingSoon" />),
+        path: ROUTES.admin,
+        element: withSuspense(<AdminShellPage />),
+        children: [
+          { index: true, element: <Navigate to="/admin/dashboard" replace /> },
+          { path: 'dashboard', element: withSuspense(<AdminDashboardPage />) },
+          { path: 'checkin', element: withSuspense(<AdminCheckinPage />) },
+          { path: 'alerts', element: withSuspense(<AdminAlertsPage />) },
+          { path: 'catalog', element: withSuspense(<AdminCatalogPage />) },
+          { path: 'webhooks', element: withSuspense(<AdminWebhooksPage />) },
+          { path: 'audit', element: withSuspense(<AdminAuditPage />) },
+          { path: '*', element: <Navigate to="/admin/dashboard" replace /> },
+        ],
       },
-      { path: `${ROUTES.movieDetail}/:slug`, element: withSuspense(<MovieDetailPage />) },
-      { path: ROUTES.cinemas, element: withSuspense(<CinemasPage />) },
-      { path: ROUTES.premiumHall, element: withSuspense(<PremiumHallPage />) },
-      { path: `${ROUTES.cinemas}/:slug`, element: withSuspense(<CinemasPage />) },
-      { path: ROUTES.u22, element: withSuspense(<U22Page />) },
-      { path: ROUTES.faq, element: withSuspense(<FaqPage />) },
-      { path: ROUTES.promotions, element: withSuspense(<PromotionsPage />) },
-      { path: `${ROUTES.promotions}/:slug`, element: withSuspense(<PromoDetailPage />) },
-      { path: ROUTES.reviews, element: withSuspense(<ReviewsPage />) },
-      { path: `${ROUTES.reviews}/:slug`, element: withSuspense(<ArticleDetailPage />) },
-      { path: ROUTES.booking, element: withSuspense(<BookingPage />) },
-      { path: ROUTES.member, element: withSuspense(<MemberPage />) },
-      { path: ROUTES.admin, element: withSuspense(<AdminPage />) },
-      { path: '*', element: withSuspense(<NotFoundPage />) },
+      {
+        element: <MainLayout />,
+        children: [
+          { path: ROUTES.home, element: withSuspense(<HomePage />) },
+          { path: ROUTES.showing, element: withSuspense(<MoviesListPage defaultTab="showing" />) },
+          { path: ROUTES.comingSoon, element: withSuspense(<MoviesListPage defaultTab="comingSoon" />) },
+          { path: `${ROUTES.movieDetail}/:slug`, element: withSuspense(<MovieDetailPage />) },
+          { path: ROUTES.cinemas, element: withSuspense(<CinemasPage />) },
+          { path: ROUTES.premiumHall, element: withSuspense(<PremiumHallPage />) },
+          { path: `${ROUTES.cinemas}/:slug`, element: withSuspense(<CinemasPage />) },
+          { path: ROUTES.u22, element: withSuspense(<U22Page />) },
+          { path: ROUTES.faq, element: withSuspense(<FaqPage />) },
+          { path: ROUTES.promotions, element: withSuspense(<PromotionsPage />) },
+          { path: `${ROUTES.promotions}/:slug`, element: withSuspense(<PromoDetailPage />) },
+          { path: ROUTES.reviews, element: withSuspense(<ReviewsPage />) },
+          { path: `${ROUTES.reviews}/:slug`, element: withSuspense(<ArticleDetailPage />) },
+          { path: ROUTES.booking, element: withSuspense(<BookingPage />) },
+          { path: ROUTES.member, element: withSuspense(<MemberPage />) },
+          { path: '*', element: withSuspense(<NotFoundPage />) },
+        ],
+      },
     ],
   },
 ]);

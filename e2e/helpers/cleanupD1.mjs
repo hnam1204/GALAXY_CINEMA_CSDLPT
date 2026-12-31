@@ -6,6 +6,8 @@ const bookings = `SELECT id FROM bookings WHERE user_id IN (${users})`;
 const rooms = "SELECT id FROM rooms WHERE id IN ('e2e-checkin','e2e-hcm','e2e-hanoi')";
 const scopes = [
   ['payment_transactions', `booking_id IN (${bookings})`],
+  ['webhook_logs', '1 = 1'],
+  ['audit_logs', `actor_user_id IN (${users}) OR 1 = 1`],
   ['booking_combos', `booking_id IN (${bookings})`],
   ['booking_seats', `booking_id IN (${bookings})`],
   ['bookings', `user_id IN (${users})`],

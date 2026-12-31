@@ -4,6 +4,7 @@ import type { AppEnv } from '../lib/db';
 
 export const requestAudit: MiddlewareHandler<AppEnv> = async (context, next) => {
   const requestId = crypto.randomUUID();
+  context.set('requestId', requestId);
   const start = Date.now();
   await next();
   context.header('X-Request-Id', requestId);

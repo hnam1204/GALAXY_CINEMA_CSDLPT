@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { AppEnv } from './lib/db';
 import { ApiError, failure } from './lib/response';
 import {
+  registerAdminAuditRoutes,
   registerAdminCatalogRoutes,
   registerAdminCheckinRoutes,
   registerAdminDashboardRoutes,
@@ -34,6 +35,7 @@ registerAdminDashboardRoutes(apiApp);
 registerAdminCheckinRoutes(apiApp);
 registerAdminCatalogRoutes(apiApp);
 registerAdminPaymentRoutes(apiApp);
+registerAdminAuditRoutes(apiApp);
 
 apiApp.notFound((context) => failure(context, new ApiError(404, 'NOT_FOUND', 'Endpoint không tồn tại')));
 apiApp.onError((error, context) => {

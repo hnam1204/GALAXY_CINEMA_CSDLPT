@@ -1,6 +1,26 @@
 import { z } from 'zod';
+import type { AppContext } from '../lib/db';
 import { getVnNowDate } from '../lib/time';
 import { ApiError } from '../lib/response';
+
+export interface AuditActorMeta {
+  actorUserId: string;
+  actorRole: 'ADMIN' | 'STAFF';
+  ip: string | null;
+  requestId: string | null;
+}
+
+export function getAuditActorMeta(context: AppContext): AuditActorMeta {
+  const user = context.get('user');
+  if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập để tiếp tục');
+  const rawIp = context.req.header('CF-Connecting-IP') || context.req.header('X-Forwarded-For')?.split(',')[0] || null;
+  return {
+    actorUserId: user.id,
+    actorRole: user.role === 'STAFF' ? 'STAFF' : 'ADMIN',
+    ip: rawIp?.trim() || null,
+    requestId: context.get('requestId') ?? null,
+  };
+}
 
 const dateSchema = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày phải có dạng YYYY-MM-DD');
 

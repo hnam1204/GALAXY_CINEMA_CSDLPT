@@ -10,7 +10,7 @@ export function readSepaySecret(): string {
   return match[1].trim();
 }
 
-export function setupUser(action: 'admin' | 'stars', email: string): void {
+export function setupUser(action: 'admin' | 'staff' | 'stars', email: string): void {
   execFileSync(process.execPath, ['e2e/helpers/testUsers.mjs', action, email], { stdio: 'pipe' });
 }
 

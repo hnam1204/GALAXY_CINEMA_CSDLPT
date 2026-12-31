@@ -31,11 +31,25 @@ export interface AdminRecentBooking {
   createdAt: string;
 }
 
+export interface DailyRevenuePoint {
+  date: string;
+  paidRevenue: number;
+  paidCount: number;
+  refundedCount: number;
+}
+
 export interface AdminStats {
   totalRevenue: number;
   paidBookingsCount: number;
   todayBookingsCount: number;
   checkedInCount: number;
+  todayPaidRevenue: number;
+  todayPaidBookings: number;
+  todayCheckins: number;
+  openAlertsCount: number;
+  stuckReceivedCount: number;
+  recentWebhooksErrorCount: number;
+  dailyRevenue7d: DailyRevenuePoint[];
   recentBookings: AdminRecentBooking[];
 }
 

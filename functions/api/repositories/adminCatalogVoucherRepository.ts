@@ -1,6 +1,8 @@
-import { queryAll } from '../lib/db';
+import { queryAll, queryFirst } from '../lib/db';
 import { ApiError } from '../lib/response';
+import { buildAuditLogStatement } from './auditLogRepository';
 import type { AdminVoucherItem } from './adminTypes';
+import type { AuditActorMeta } from '../routes/adminRouteShared';
 
 export async function listAdminVouchers(db: D1Database): Promise<AdminVoucherItem[]> {
   const rows = await queryAll<{
@@ -33,13 +35,28 @@ export interface CreateVoucherInput {
   validTo: string;
 }
 
-export async function createAdminVoucher(db: D1Database, input: CreateVoucherInput): Promise<AdminVoucherItem> {
+export async function createAdminVoucher(
+  db: D1Database,
+  input: CreateVoucherInput,
+  audit?: AuditActorMeta,
+): Promise<AdminVoucherItem> {
   const code = input.code.toUpperCase();
+  const insertStmt = db.prepare(
+    `INSERT INTO vouchers (code, discount_type, value, min_order, max_usage, used_count, valid_from, valid_to, is_active)
+     VALUES (?, ?, ?, ?, ?, 0, ?, ?, 1)`,
+  ).bind(code, input.discountType, input.value, input.minOrder, input.maxUsage, input.validFrom, input.validTo);
   try {
-    await db.prepare(
-      `INSERT INTO vouchers (code, discount_type, value, min_order, max_usage, used_count, valid_from, valid_to, is_active)
-       VALUES (?, ?, ?, ?, ?, 0, ?, ?, 1)`,
-    ).bind(code, input.discountType, input.value, input.minOrder, input.maxUsage, input.validFrom, input.validTo).run();
+    if (audit) {
+      await db.batch([
+        insertStmt,
+        buildAuditLogStatement(db, {
+          ...audit, action: 'VOUCHER_CREATED', targetType: 'voucher', targetId: code,
+          after: { code, discountType: input.discountType, value: input.value, maxUsage: input.maxUsage },
+        }),
+      ]);
+    } else {
+      await insertStmt.run();
+    }
   } catch (error) {
     if (error instanceof Error && /UNIQUE/i.test(error.message)) {
       throw new ApiError(409, 'VOUCHER_EXISTS', 'Mã voucher đã tồn tại');
@@ -49,8 +66,21 @@ export async function createAdminVoucher(db: D1Database, input: CreateVoucherInp
   return { ...input, code, usedCount: 0, isActive: true };
 }
 
-export async function toggleAdminVoucher(db: D1Database, code: string, isActive: boolean): Promise<{ code: string; isActive: boolean }> {
+export async function toggleAdminVoucher(
+  db: D1Database,
+  code: string,
+  isActive: boolean,
+  audit?: AuditActorMeta,
+): Promise<{ code: string; isActive: boolean }> {
+  const prev = await queryFirst<{ is_active: number }>(db, 'SELECT is_active FROM vouchers WHERE upper(code) = upper(?) LIMIT 1', code);
   const result = await db.prepare('UPDATE vouchers SET is_active = ? WHERE upper(code) = upper(?)').bind(isActive ? 1 : 0, code).run();
   if (!result.meta.changes) throw new ApiError(404, 'VOUCHER_NOT_FOUND', 'Không tìm thấy voucher');
+  if (audit) {
+    await buildAuditLogStatement(db, {
+      ...audit, action: 'VOUCHER_TOGGLED', targetType: 'voucher', targetId: code.toUpperCase(),
+      before: { isActive: prev?.is_active === 1 },
+      after: { isActive },
+    }).run();
+  }
   return { code: code.toUpperCase(), isActive };
 }
