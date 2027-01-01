@@ -61,6 +61,8 @@ export function registerAdminOrderRoutes(app: Hono<AppEnv>) {
   });
 
   app.get('/admin/orders/export', requireAuth, requireRole(['ADMIN']), async (context) => {
+    const audit = getAuditActorMeta(context);
+    await enforceAuthRateLimit(context.env.DB, `admin-export:${audit.actorUserId}`, 20, 15);
     const q = parseQuery(context.req.query(), orderListQuerySchema);
     const rows = await exportAdminOrdersRows(context.env.DB, { ...q, status: q.status as OrderStatusFilter });
     const headers = [
@@ -68,18 +70,14 @@ export function registerAdminOrderRoutes(app: Hono<AppEnv>) {
       'Khách hàng', 'Email', 'SĐT', 'Tổng tiền (VND)', 'Voucher', 'Giảm giá (VND)',
       'Stars dùng', 'Check-in', 'Ngày tạo (UTC)', 'Thanh toán (UTC)',
     ];
-    const csv = buildUtf8Csv(
-      headers,
-      rows.map((r) => [
-        r.bookingCode, r.status, r.movieName, r.cinemaName, r.roomName, r.showDate, r.showTime,
-        r.seats.join(' '), r.customerName ?? '', r.customerEmail ?? '', r.customerPhone ?? '',
-        r.totalAmount ?? 0, r.voucherCode ?? '', r.discountAmount ?? 0, r.starsUsed ?? 0,
-        r.checkedInAt ?? '', r.createdAt, r.paidAt ?? '',
-      ]),
-    );
+    const csv = buildUtf8Csv(headers, rows.map((r) => [
+      r.bookingCode, r.status, r.movieName, r.cinemaName, r.roomName, r.showDate, r.showTime,
+      r.seats.join(' '), r.customerName ?? '', r.customerEmail ?? '', r.customerPhone ?? '',
+      r.totalAmount ?? 0, r.voucherCode ?? '', r.discountAmount ?? 0, r.starsUsed ?? 0,
+      r.checkedInAt ?? '', r.createdAt, r.paidAt ?? '',
+    ]));
     await buildAuditLogStatement(context.env.DB, {
-      ...getAuditActorMeta(context), action: 'ORDERS_EXPORTED', targetType: 'order_export',
-      targetId: `csv:${getVnNowDate()}`,
+      ...audit, action: 'ORDERS_EXPORTED', targetType: 'order_export', targetId: `csv:${getVnNowDate()}`,
       after: { count: rows.length, status: q.status, cinemaId: q.cinemaId ?? null, dateFrom: q.dateFrom ?? null, dateTo: q.dateTo ?? null },
     }).run();
     return new Response(csv, {

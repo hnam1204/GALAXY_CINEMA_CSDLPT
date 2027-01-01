@@ -74,9 +74,10 @@ export function resolveAdminPaymentAlertRequest(id: string, payload: { note: str
   );
 }
 
-export function toggleAdminVoucherRequest(code: string, isActive: boolean) {
+export function toggleAdminVoucherRequest(code: string, patch: boolean | { isActive?: boolean; maxUsage?: number; validTo?: string }) {
+  const json = typeof patch === 'boolean' ? { isActive: patch } : patch;
   return httpClient<{ code: string; isActive: boolean }>(
     `/api/admin/vouchers/${encodeURIComponent(code)}`,
-    { method: 'PATCH', json: { isActive } },
+    { method: 'PATCH', json },
   );
 }

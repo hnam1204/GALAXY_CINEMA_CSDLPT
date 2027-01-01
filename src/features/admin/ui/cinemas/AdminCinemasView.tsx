@@ -1,39 +1,43 @@
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
 import { Button } from '@/shared/ui/Button';
 import { Modal } from '@/shared/ui/Modal';
 import { QueryErrorState, QueryLoadingState } from '@/shared/ui/QueryState';
 import { SectionHeading } from '@/shared/ui/SectionHeading';
 import type { AdminCinemaRecord } from '../../api/adminCatalogApi';
-import { useAdminCinemasList, useUpdateCinemaMutation } from '../../model/useAdminCatalogQueries';
+import { useAdminCinemasList, useCreateCinemaMutation, useUpdateCinemaMutation } from '../../model/useAdminCatalogQueries';
 import { AdminCinemaRoomsPanel } from './AdminCinemaRoomsPanel';
+
+const EMPTY_FORM = { slug: '', name: '', region: 'TP.HCM', address: '', lat: '', lng: '', isActive: true };
 
 export function AdminCinemasView() {
   const { data: cinemas = [], isLoading, isError, error, refetch } = useAdminCinemasList();
+  const createCinema = useCreateCinemaMutation();
   const updateCinema = useUpdateCinemaMutation();
   const [selected, setSelected] = useState<AdminCinemaRecord | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<AdminCinemaRecord | null>(null);
-  const [form, setForm] = useState({ name: '', region: '', address: '', lat: '', lng: '', isActive: true });
+  const [form, setForm] = useState(EMPTY_FORM);
 
+  const openCreate = () => { setEditing(null); setForm(EMPTY_FORM); setModalOpen(true); };
   const openEdit = (c: AdminCinemaRecord) => {
     setEditing(c);
-    setForm({ name: c.name, region: c.region, address: c.address, lat: c.lat != null ? String(c.lat) : '', lng: c.lng != null ? String(c.lng) : '', isActive: c.isActive });
+    setForm({ slug: c.slug, name: c.name, region: c.region, address: c.address, lat: c.lat != null ? String(c.lat) : '', lng: c.lng != null ? String(c.lng) : '', isActive: c.isActive });
+    setModalOpen(true);
   };
 
-  const saveEdit = async (e: React.FormEvent) => {
+  const saveForm = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editing) return;
+    const base = {
+      name: form.name.trim(), region: form.region.trim(), address: form.address.trim(),
+      lat: form.lat.trim() ? Number(form.lat) : null, lng: form.lng.trim() ? Number(form.lng) : null, isActive: form.isActive,
+    };
     try {
-      await updateCinema.mutateAsync({
-        id: editing.id,
-        payload: {
-          name: form.name.trim(), region: form.region.trim(), address: form.address.trim(),
-          lat: form.lat.trim() ? Number(form.lat) : null, lng: form.lng.trim() ? Number(form.lng) : null,
-          isActive: form.isActive,
-        },
-      });
-      useFeedbackStore.getState().pushToast({ tone: 'success', message: 'Đã cập nhật cụm rạp.' });
-      setEditing(null);
+      if (editing) await updateCinema.mutateAsync({ id: editing.id, payload: base });
+      else await createCinema.mutateAsync({ ...base, slug: form.slug.trim().toLowerCase() });
+      useFeedbackStore.getState().pushToast({ tone: 'success', message: editing ? 'Đã cập nhật cụm rạp.' : 'Đã thêm cụm rạp mới.' });
+      setModalOpen(false);
     } catch (err) {
       useFeedbackStore.getState().pushToast({ tone: 'danger', message: mapApiErrorToFeedback(err).message });
     }
@@ -41,12 +45,14 @@ export function AdminCinemasView() {
 
   if (isLoading) return <QueryLoadingState />;
   if (isError) return <QueryErrorState message={mapApiErrorToFeedback(error).message} onRetry={() => void refetch()} />;
-
   const activeCinema = selected ? cinemas.find((c) => c.id === selected.id) ?? selected : cinemas[0] ?? null;
 
   return (
     <div className="space-y-4">
-      <SectionHeading title="QUẢN LÝ CỤM RẠP & PHÒNG CHIẾU" as="h1" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SectionHeading title="QUẢN LÝ CỤM RẠP & PHÒNG CHIẾU" as="h1" />
+        <Button size="sm" onClick={openCreate}><Plus className="mr-1 h-4 w-4" /> Thêm rạp mới</Button>
+      </div>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="space-y-2 lg:col-span-7">
           {cinemas.map((c) => (
@@ -60,13 +66,11 @@ export function AdminCinemasView() {
             </div>
           ))}
         </div>
-        <div className="lg:col-span-5">
-          <AdminCinemaRoomsPanel cinema={activeCinema} />
-        </div>
+        <div className="lg:col-span-5"><AdminCinemaRoomsPanel cinema={activeCinema} /></div>
       </div>
-
-      <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title={editing ? `Sửa rạp: ${editing.name}` : ''}>
-        <form onSubmit={saveEdit} className="space-y-3 p-5 text-xs text-[#333333]">
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? `Sửa rạp: ${editing.name}` : 'Thêm Cụm Rạp Mới'}>
+        <form onSubmit={saveForm} className="space-y-3 p-5 text-xs text-[#333333]">
+          {!editing && <label className="block space-y-1 font-semibold">Slug rạp (a-z, 0-9, -)<input required value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase() })} placeholder="vd: galaxy-thu-duc" className="w-full rounded border border-neutral-300 px-3 py-2" /></label>}
           <label className="block space-y-1 font-semibold">Tên rạp<input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded border border-neutral-300 px-3 py-2" /></label>
           <label className="block space-y-1 font-semibold">Khu vực<input required value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} className="w-full rounded border border-neutral-300 px-3 py-2" /></label>
           <label className="block space-y-1 font-semibold">Địa chỉ đầy đủ<input required value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full rounded border border-neutral-300 px-3 py-2" /></label>
@@ -76,8 +80,8 @@ export function AdminCinemasView() {
           </div>
           <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} className="accent-[#F58020]" /> Đang hoạt động</label>
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => setEditing(null)}>Hủy</Button>
-            <Button type="submit" size="sm" disabled={updateCinema.isPending}>Lưu thay đổi</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => setModalOpen(false)}>Hủy</Button>
+            <Button type="submit" size="sm" disabled={createCinema.isPending || updateCinema.isPending}>{editing ? 'Lưu thay đổi' : 'Tạo cụm rạp'}</Button>
           </div>
         </form>
       </Modal>

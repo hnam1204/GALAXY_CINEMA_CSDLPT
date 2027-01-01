@@ -30,9 +30,10 @@ it('records audit_logs for admin writes, webhook_logs for SePay outcomes, and en
 
   // 2. Showtime create -> audit_logs
   const movieId = String(sql.prepare("SELECT id FROM movies WHERE slug = 'david'").get()?.id);
+  const futureDate = String((sql.prepare("SELECT date('now', '+3 days') AS d").get() as { d: string }).d);
   const stRes = await request('/admin/showtimes', 'admin', {
     movieId, cinemaId: 'glx-nguyen-du', roomId: 'hall',
-    showDate: '2027-01-05', showTime: '15:00', format: '2D',
+    showDate: futureDate, showTime: '15:00', format: '2D',
     basePrice: 95000, vipPrice: 115000, sweetboxPrice: 130000,
   });
   expect(stRes.status).toBe(201);

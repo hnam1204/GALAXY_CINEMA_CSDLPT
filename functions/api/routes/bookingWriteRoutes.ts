@@ -6,7 +6,9 @@ import { enforceAuthRateLimit } from '../lib/rateLimit';
 import { ApiError, success } from '../lib/response';
 import { assertSeatCodesExist } from '../lib/seatValidation';
 import { requireAuth } from '../middleware/auth';
+import { adminCancelPendingOrder } from '../repositories/adminOrderDetailRepository';
 import { cancelPendingBooking } from '../repositories/bookingLifecycleRepository';
+import { getAuditActorMeta } from './adminRouteShared';
 import {
   assertVoucherNotUsedByUser,
   assertBookableShowtime,
@@ -94,6 +96,9 @@ export function registerBookingWriteRoutes(app: Hono<AppEnv>) {
     if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập để tiếp tục');
     assertBookingCancelAccess(row.user_id, user);
     if (row.status !== 'PENDING') throw new ApiError(409, 'BOOKING_NOT_PENDING', 'Chỉ có thể hủy đơn đang chờ thanh toán');
+    if (user.role === 'ADMIN' && row.user_id !== user.id) {
+      return success(context, await adminCancelPendingOrder(context.env.DB, row.booking_code, 'Admin hủy qua endpoint đơn hàng', getAuditActorMeta(context)));
+    }
     await cancelPendingBooking(context.env.DB, row.id);
     return success(context, { bookingCode: row.booking_code, status: 'CANCELLED' });
   });

@@ -88,7 +88,8 @@ export async function getUserTickets(db: D1Database, userId: string, page = 1, l
   }));
 }
 
-export async function getUserStarsHistory(db: D1Database, userId: string): Promise<StarsLedgerEntry[]> {
+export async function getUserStarsHistory(db: D1Database, userId: string, limit = 100): Promise<StarsLedgerEntry[]> {
+  const safeLimit = Math.min(200, Math.max(1, Math.trunc(limit)));
   const rows = await queryAll<{
     id: string; booking_id: string | null; booking_code: string | null; delta: number;
     type: 'EARN' | 'REDEEM' | 'REFUND' | 'ADMIN_ADJUST'; idempotency_key: string; expires_at: string | null; created_at: string; description: string | null;
@@ -96,8 +97,8 @@ export async function getUserStarsHistory(db: D1Database, userId: string): Promi
     db,
     `SELECT sl.id, sl.booking_id, b.booking_code, sl.delta, sl.type, sl.idempotency_key, sl.expires_at, sl.created_at, sl.description
      FROM stars_ledger sl LEFT JOIN bookings b ON b.id = sl.booking_id
-     WHERE sl.user_id = ? ORDER BY sl.created_at DESC, sl.rowid DESC`,
-    userId,
+     WHERE sl.user_id = ? ORDER BY sl.created_at DESC, sl.rowid DESC LIMIT ?`,
+    userId, safeLimit,
   );
   return rows.map((r) => ({
     id: r.id, bookingId: r.booking_id, bookingCode: r.booking_code,

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CalendarPlus } from 'lucide-react';
 import { Modal } from '@/shared/ui/Modal';
-import { useFeedbackStore } from '@/shared/feedback';
+import { mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
 import {
   useAdminCinemaRoomsList,
   useAdminCinemasList,
@@ -70,7 +70,7 @@ export function AdminShowtimeBatchModal({ open, onClose }: Props) {
       setSummary(msg);
       useFeedbackStore.getState().pushToast({ tone: 'success', message: msg });
     } catch (err) {
-      useFeedbackStore.getState().pushToast({ tone: 'danger', message: (err as Error).message || 'Lỗi tạo lịch chiếu.' });
+      useFeedbackStore.getState().pushToast({ tone: 'danger', message: mapApiErrorToFeedback(err).message });
     }
   };
 

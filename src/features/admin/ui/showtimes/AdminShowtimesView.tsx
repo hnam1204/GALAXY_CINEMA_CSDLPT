@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CalendarPlus, ShieldAlert } from 'lucide-react';
 import { formatCurrency } from '@/shared/lib/format';
-import { useFeedbackStore } from '@/shared/feedback';
+import { mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
 import type { AdminShowtimeRecord } from '../../api/adminCatalogApi';
 import { useAdminCinemasList, useAdminShowtimesPaged, useUpdateShowtimeStatusMutation } from '../../model/useAdminCatalogQueries';
 import { AdminPaginationBar } from '../AdminPaginationBar';
@@ -26,7 +26,7 @@ export function AdminShowtimesView({ isAdmin }: { isAdmin: boolean }) {
         await statusMut.mutateAsync({ id: row.id, status: next, reason });
         useFeedbackStore.getState().pushToast({ tone: 'success', message: `Đã chuyển suất ${row.showTime} sang ${next}.` });
       } catch (err) {
-        useFeedbackStore.getState().pushToast({ tone: 'danger', message: (err as Error).message });
+        useFeedbackStore.getState().pushToast({ tone: 'danger', message: mapApiErrorToFeedback(err).message });
       }
     };
     if (next === 'CANCELLED') {

@@ -11,7 +11,7 @@ interface Props { userId: string | null; currentUserId: string; onClose: () => v
 
 export function AdminUserDetailModal({ userId, currentUserId, onClose }: Props) {
   const { data, isLoading } = useAdminUserDetail(userId);
-  const [tab, setTab] = useState<'stars' | 'bookings'>('stars');
+  const [tab, setTab] = useState<'stars' | 'bookings' | 'vouchers'>('stars');
   const [mode, setMode] = useState<'none' | 'role' | 'stars'>('none');
   const [nextRole, setNextRole] = useState<'MEMBER' | 'STAFF' | 'ADMIN'>('MEMBER');
   const [delta, setDelta] = useState('50');
@@ -103,11 +103,12 @@ export function AdminUserDetailModal({ userId, currentUserId, onClose }: Props) 
               </div>
             </form>
           )}
-          <div className="flex gap-2 border-b pb-2">
+          <div className="flex flex-wrap gap-2 border-b pb-2">
             <button type="button" onClick={() => setTab('stars')} className={`rounded px-3 py-1 font-bold ${tab === 'stars' ? 'bg-[#034EA2] text-white' : 'bg-neutral-100'}`}>Lịch sử Stars ({data.starsHistory.length})</button>
             <button type="button" onClick={() => setTab('bookings')} className={`rounded px-3 py-1 font-bold ${tab === 'bookings' ? 'bg-[#034EA2] text-white' : 'bg-neutral-100'}`}>Đơn gần đây ({data.recentBookings.length})</button>
+            <button type="button" onClick={() => setTab('vouchers')} className={`rounded px-3 py-1 font-bold ${tab === 'vouchers' ? 'bg-[#034EA2] text-white' : 'bg-neutral-100'}`}>E-Voucher ({data.redeemedVouchers.length})</button>
           </div>
-          {tab === 'stars' ? (
+          {tab === 'stars' && (
             <div className="max-h-48 space-y-1.5 overflow-y-auto">
               {data.starsHistory.map((s) => (
                 <div key={s.id} className="flex items-center justify-between rounded border px-2.5 py-1.5">
@@ -116,12 +117,24 @@ export function AdminUserDetailModal({ userId, currentUserId, onClose }: Props) 
                 </div>
               ))}
             </div>
-          ) : (
+          )}
+          {tab === 'bookings' && (
             <div className="max-h-48 space-y-1.5 overflow-y-auto">
               {data.recentBookings.map((b) => (
                 <div key={b.id} className="flex items-center justify-between rounded border px-2.5 py-1.5">
                   <div><p className="font-bold">{b.bookingCode} • {b.movieName}</p><p className="text-[10px] text-neutral-400">{b.date} {b.time} • {b.status}</p></div>
                   <span className="font-bold">{formatCurrency(b.totalAmount)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {tab === 'vouchers' && (
+            <div className="max-h-48 space-y-1.5 overflow-y-auto">
+              {data.redeemedVouchers.length === 0 && <p className="text-center text-neutral-400 py-3">Chưa có E-Voucher cá nhân.</p>}
+              {data.redeemedVouchers.map((v) => (
+                <div key={v.code} className="flex items-center justify-between rounded border px-2.5 py-1.5">
+                  <div><p className="font-bold">{v.code} (-{formatCurrency(v.discountValue)})</p><p className="text-[10px] text-neutral-400">Đơn tối thiểu {formatCurrency(v.minOrder)} • HSD {v.expiresAt?.slice(0, 10)}</p></div>
+                  <span className={`rounded px-2 py-0.5 text-[10px] font-bold ${v.isUsed ? 'bg-neutral-100 text-neutral-500' : v.isExpired ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'}`}>{v.isUsed ? 'Đã dùng' : v.isExpired ? 'Hết hạn' : 'Khả dụng'}</span>
                 </div>
               ))}
             </div>

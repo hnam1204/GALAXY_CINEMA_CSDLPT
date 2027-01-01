@@ -54,20 +54,20 @@ export function useAdminBannersList() {
 }
 export function useCreateBannerMutation() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: createAdminBannerReq, onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'cms', 'banners'] }), qc.invalidateQueries({ queryKey: ['banners'] })]) });
+  return useMutation({ mutationFn: createAdminBannerReq, onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['banners'] })]) });
 }
 export function useUpdateBannerMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { id: string; payload: Record<string, unknown> }) => updateAdminBannerReq(v.id, v.payload),
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'cms', 'banners'] }), qc.invalidateQueries({ queryKey: ['banners'] })]),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['banners'] })]),
   });
 }
 export function useDeleteBannerMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: deleteAdminBannerReq,
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'cms', 'banners'] }), qc.invalidateQueries({ queryKey: ['banners'] })]),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['banners'] })]),
   });
 }
 
@@ -76,13 +76,13 @@ export function useAdminPromotionsList(params: { page: number; isActive?: boolea
 }
 export function useCreatePromotionMutation() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: createAdminPromotionReq, onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'cms', 'promotions'] }), qc.invalidateQueries({ queryKey: ['promotions'] })]) });
+  return useMutation({ mutationFn: createAdminPromotionReq, onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['promotions'] })]) });
 }
 export function useUpdatePromotionMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { id: string; payload: Record<string, unknown> }) => updateAdminPromotionReq(v.id, v.payload),
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'cms', 'promotions'] }), qc.invalidateQueries({ queryKey: ['promotions'] })]),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['promotions'] })]),
   });
 }
 
@@ -91,12 +91,12 @@ export function useAdminArticlesList(params: { page: number; category?: string; 
 }
 export function useCreateArticleMutation() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: createAdminArticleReq, onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'cms', 'articles'] }), qc.invalidateQueries({ queryKey: ['articles'] })]) });
+  return useMutation({ mutationFn: createAdminArticleReq, onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['articles'] })]) });
 }
 export function useUpdateArticleMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { id: string; payload: Record<string, unknown> }) => updateAdminArticleReq(v.id, v.payload),
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'cms', 'articles'] }), qc.invalidateQueries({ queryKey: ['articles'] })]),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['articles'] })]),
   });
 }

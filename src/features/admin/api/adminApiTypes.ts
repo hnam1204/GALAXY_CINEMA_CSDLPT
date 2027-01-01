@@ -109,11 +109,7 @@ export interface AdminRoom {
 }
 
 export interface AdminVoucherItem {
-  code: string;
-  discountType: 'FIXED' | 'PERCENT';
-  value: number;
-  minOrder: number;
-  maxUsage: number;
-  usedCount: number;
-  isActive: boolean;
+  code: string; discountType: 'FIXED' | 'PERCENT'; value: number; minOrder: number;
+  maxUsage: number; usedCount: number; isActive: boolean;
+  validFrom?: string | null; validTo?: string | null; ownerUserId?: string | null;
 }

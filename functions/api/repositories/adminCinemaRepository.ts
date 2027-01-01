@@ -13,7 +13,8 @@ export interface AdminRoomItem {
 
 const ACTIVE_BOOKING_SQL = (col: 'cinema_id' | 'room_id') =>
   `SELECT COUNT(*) AS n FROM bookings b INNER JOIN showtimes s ON s.id = b.showtime_id
-   WHERE s.${col} = ? AND s.status = 'OPEN' AND (b.status = 'PAID' OR (b.status = 'PENDING' AND b.expires_at > datetime('now')))`;
+   WHERE s.${col} = ? AND s.status IN ('OPEN', 'CLOSED') AND s.show_date >= date('now', '+7 hours')
+     AND (b.status = 'PAID' OR (b.status = 'PENDING' AND b.expires_at > datetime('now')))`;
 
 export async function listAdminCinemas(db: D1Database): Promise<AdminCinemaItem[]> {
   const rows = await queryAll<{

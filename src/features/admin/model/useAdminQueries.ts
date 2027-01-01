@@ -44,8 +44,7 @@ export function useCheckinMutation() {
   return useMutation({
     mutationFn: checkinTicketRequest,
     onSuccess: () => Promise.all([
-      qc.invalidateQueries({ queryKey: adminKeys.stats }),
-      qc.invalidateQueries({ queryKey: adminKeys.paymentAlerts }),
+      qc.invalidateQueries({ queryKey: ['admin'] }),
       qc.invalidateQueries({ queryKey: ['member'] }),
     ]),
   });
@@ -55,7 +54,7 @@ export function useCreateShowtimeMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: createAdminShowtimeRequest,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['showtimes'] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['showtimes'] })]),
   });
 }
 
@@ -63,16 +62,16 @@ export function useCreateVoucherMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: createAdminVoucherRequest,
-    onSuccess: () => qc.invalidateQueries({ queryKey: adminKeys.vouchers }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin'] }),
   });
 }
 
 export function useToggleVoucherMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (vars: { code: string; isActive: boolean }) =>
-      toggleAdminVoucherRequest(vars.code, vars.isActive),
-    onSuccess: () => qc.invalidateQueries({ queryKey: adminKeys.vouchers }),
+    mutationFn: (vars: { code: string; isActive?: boolean; maxUsage?: number; validTo?: string }) =>
+      toggleAdminVoucherRequest(vars.code, { isActive: vars.isActive, maxUsage: vars.maxUsage, validTo: vars.validTo }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin'] }),
   });
 }
 
@@ -86,8 +85,8 @@ export function useResolveAdminPaymentAlertMutation() {
     mutationFn: (vars: { id: string; note: string; markRefunded: boolean }) =>
       resolveAdminPaymentAlertRequest(vars.id, { note: vars.note, markRefunded: vars.markRefunded }),
     onSettled: (result) => Promise.all([
-      qc.invalidateQueries({ queryKey: adminKeys.paymentAlerts }),
-      ...(result?.refunded ? ['admin', 'member', 'booking-detail', 'booking-status', 'showtimes', 'showtime-seats', 'auth']
+      qc.invalidateQueries({ queryKey: ['admin'] }),
+      ...(result?.refunded ? ['member', 'booking-detail', 'booking-status', 'showtimes', 'showtime-seats', 'auth']
         .map((key) => qc.invalidateQueries({ queryKey: [key] })) : []),
     ]),
   });

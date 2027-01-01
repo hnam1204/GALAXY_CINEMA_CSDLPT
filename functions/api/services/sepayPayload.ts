@@ -3,7 +3,7 @@ import { ApiError } from '../lib/response';
 
 const MAX_BYTES = 32_768;
 const payloadSchema = z.object({
-  id: z.union([z.number().int().positive(), z.string().trim().min(1).max(120)]),
+  id: z.union([z.number().int().positive(), z.string().trim().regex(/^[A-Za-z0-9._-]{1,64}$/)]),
   content: z.string().max(500).default(''),
   transferType: z.enum(['in', 'out']),
   transferAmount: z.number().int().positive().max(500_000_000),

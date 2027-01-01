@@ -1,7 +1,7 @@
 import { queryAll, queryFirst } from '../lib/db';
 import { ApiError } from '../lib/response';
 import type { AuditActorMeta } from '../routes/adminRouteShared';
-import { buildAuditLogStatement } from './auditLogRepository';
+import { buildAuditLogStatement, buildConditionalAuditLogStatement } from './auditLogRepository';
 
 export interface AdminShowtimeListFilters {
   page: number; limit: number; cinemaId?: string; roomId?: string; movieId?: string;
@@ -16,10 +16,8 @@ export interface AdminShowtimeListItem {
 }
 
 export async function listAdminShowtimes(db: D1Database, filters: AdminShowtimeListFilters, isAdmin: boolean) {
-  const page = Math.max(1, filters.page);
-  const limit = Math.min(50, Math.max(1, filters.limit));
-  const clauses: string[] = [];
-  const params: unknown[] = [];
+  const page = Math.max(1, filters.page), limit = Math.min(50, Math.max(1, filters.limit));
+  const clauses: string[] = [], params: unknown[] = [];
   if (filters.cinemaId) { clauses.push('s.cinema_id = ?'); params.push(filters.cinemaId); }
   if (filters.roomId) { clauses.push('s.room_id = ?'); params.push(filters.roomId); }
   if (filters.movieId) { clauses.push('s.movie_id = ?'); params.push(filters.movieId); }
@@ -27,8 +25,6 @@ export async function listAdminShowtimes(db: D1Database, filters: AdminShowtimeL
   if (filters.dateTo) { clauses.push('s.show_date <= ?'); params.push(filters.dateTo); }
   if (filters.status && filters.status !== 'ALL') { clauses.push('s.status = ?'); params.push(filters.status); }
   const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
-  const offset = (page - 1) * limit;
-
   const [countRow, rows] = await Promise.all([
     queryFirst<{ total: number }>(db, `SELECT COUNT(*) AS total FROM showtimes s ${where}`, ...params),
     queryAll<{
@@ -45,10 +41,9 @@ export async function listAdminShowtimes(db: D1Database, filters: AdminShowtimeL
          (SELECT COUNT(*) FROM booking_seats bs INNER JOIN bookings b ON b.id = bs.booking_id WHERE bs.showtime_id = s.id AND b.status = 'PENDING' AND b.expires_at > datetime('now')) AS pending_seats
        FROM showtimes s INNER JOIN movies m ON m.id = s.movie_id INNER JOIN cinemas c ON c.id = s.cinema_id INNER JOIN rooms r ON r.id = s.room_id
        ${where} ORDER BY s.show_date DESC, s.show_time DESC, s.id DESC LIMIT ? OFFSET ?`,
-      ...params, limit, offset,
+      ...params, limit, (page - 1) * limit,
     ),
   ]);
-
   return {
     items: rows.map((r): AdminShowtimeListItem => {
       const base: AdminShowtimeListItem = {
@@ -64,33 +59,43 @@ export async function listAdminShowtimes(db: D1Database, filters: AdminShowtimeL
 }
 
 export async function updateAdminShowtimeStatus(
-  db: D1Database,
-  id: string,
-  status: 'OPEN' | 'CLOSED' | 'CANCELLED',
-  reason: string | undefined,
-  audit: AuditActorMeta,
+  db: D1Database, id: string, status: 'OPEN' | 'CLOSED' | 'CANCELLED', reason: string | undefined, audit: AuditActorMeta,
 ): Promise<{ id: string; status: string }> {
-  const prev = await queryFirst<{ id: string; status: string; show_date: string; show_time: string }>(
-    db, 'SELECT id, status, show_date, show_time FROM showtimes WHERE id = ? LIMIT 1', id,
+  const prev = await queryFirst<{ id: string; status: string; room_id: string; movie_id: string; show_date: string; show_time: string }>(
+    db, 'SELECT id, status, room_id, movie_id, show_date, show_time FROM showtimes WHERE id = ? LIMIT 1', id,
   );
   if (!prev) throw new ApiError(404, 'SHOWTIME_NOT_FOUND', 'Không tìm thấy suất chiếu');
   if (status === 'CANCELLED') {
     if (!reason || reason.trim().length < 5) throw new ApiError(400, 'ADMIN_REASON_REQUIRED', 'Vui lòng nhập lý do hủy suất tối thiểu 5 ký tự');
     const active = await queryFirst<{ n: number }>(
-      db,
-      `SELECT COUNT(*) AS n FROM bookings WHERE showtime_id = ? AND (status = 'PAID' OR (status = 'PENDING' AND expires_at > datetime('now')))`,
-      id,
+      db, `SELECT COUNT(*) AS n FROM bookings WHERE showtime_id = ? AND (status = 'PAID' OR (status = 'PENDING' AND expires_at > datetime('now')))`, id,
     );
-    if (Number(active?.n ?? 0) > 0) {
-      throw new ApiError(409, 'SHOWTIME_HAS_ACTIVE_BOOKINGS', 'Suất chiếu đang có vé đã thanh toán hoặc chờ thanh toán. Vui lòng xử lý tại trang Đơn hàng trước.');
-    }
+    if (Number(active?.n ?? 0) > 0) throw new ApiError(409, 'SHOWTIME_HAS_ACTIVE_BOOKINGS', 'Suất chiếu đang có vé đã thanh toán hoặc chờ thanh toán.');
+  }
+  if (status === 'OPEN' && prev.status !== 'OPEN') {
+    const slotTs = `${prev.show_date} ${prev.show_time}`;
+    const [updated] = await db.batch([
+      db.prepare(
+        `UPDATE showtimes SET status = 'OPEN'
+         WHERE id = ? AND status <> 'OPEN' AND NOT EXISTS (
+           SELECT 1 FROM showtimes s JOIN movies other ON other.id = s.movie_id JOIN movies cur ON cur.id = ?
+           WHERE s.room_id = ? AND s.id <> ? AND s.status = 'OPEN'
+             AND unixepoch(s.show_date || ' ' || s.show_time) < unixepoch(?) + (cur.duration + 15) * 60
+             AND unixepoch(?) < unixepoch(s.show_date || ' ' || s.show_time) + (other.duration + 15) * 60
+         )`,
+      ).bind(id, prev.movie_id, prev.room_id, id, slotTs, slotTs),
+      buildConditionalAuditLogStatement(
+        db, { ...audit, action: 'SHOWTIME_STATUS_UPDATED', targetType: 'showtime', targetId: id, before: { status: prev.status }, after: { status: 'OPEN', reason: reason ?? null } },
+        "EXISTS (SELECT 1 FROM showtimes WHERE id = ? AND status = 'OPEN')",
+        [id],
+      ),
+    ]);
+    if (Number(updated.meta.changes ?? 0) !== 1) throw new ApiError(409, 'SHOWTIME_CONFLICT', 'Không thể mở lại vì suất chiếu bị chồng giờ với suất OPEN khác.');
+    return { id, status: 'OPEN' };
   }
   await db.batch([
     db.prepare('UPDATE showtimes SET status = ? WHERE id = ?').bind(status, id),
-    buildAuditLogStatement(db, {
-      ...audit, action: 'SHOWTIME_STATUS_UPDATED', targetType: 'showtime', targetId: id,
-      before: { status: prev.status }, after: { status, reason: reason ?? null },
-    }),
+    buildAuditLogStatement(db, { ...audit, action: 'SHOWTIME_STATUS_UPDATED', targetType: 'showtime', targetId: id, before: { status: prev.status }, after: { status, reason: reason ?? null } }),
   ]);
   return { id, status };
 }

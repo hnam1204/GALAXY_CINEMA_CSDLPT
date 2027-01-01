@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
 import { Modal } from '@/shared/ui/Modal';
 import { formatCurrency } from '@/shared/lib/format';
-import { useFeedbackStore } from '@/shared/feedback';
+import { mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
 import type { AdminComboRecord } from '../api/adminCatalogApi';
 import { useAdminCombosList, useCreateComboMutation, useUpdateComboMutation } from '../model/useAdminCatalogQueries';
 
@@ -35,7 +35,7 @@ export function AdminComboPanel() {
       useFeedbackStore.getState().pushToast({ tone: 'success', message: editing ? 'Đã cập nhật combo.' : 'Đã tạo combo mới.' });
       setModalOpen(false);
     } catch (err) {
-      useFeedbackStore.getState().pushToast({ tone: 'danger', message: (err as Error).message });
+      useFeedbackStore.getState().pushToast({ tone: 'danger', message: mapApiErrorToFeedback(err).message });
     }
   };
 
@@ -44,7 +44,7 @@ export function AdminComboPanel() {
       await updateMut.mutateAsync({ id: c.id, payload: { isActive: !c.isActive } });
       useFeedbackStore.getState().pushToast({ tone: 'success', message: c.isActive ? `Đã tạm ẩn ${c.name}.` : `Đã mở bán ${c.name}.` });
     } catch (err) {
-      useFeedbackStore.getState().pushToast({ tone: 'danger', message: (err as Error).message });
+      useFeedbackStore.getState().pushToast({ tone: 'danger', message: mapApiErrorToFeedback(err).message });
     }
   };
 

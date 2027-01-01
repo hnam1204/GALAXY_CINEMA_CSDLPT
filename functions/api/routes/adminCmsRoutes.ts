@@ -25,15 +25,29 @@ const bannerCreate = z.object({
   title: z.string().trim().min(2).max(180), imageUrl: z.string().trim().min(1).max(500),
   linkUrl: z.string().trim().max(500).default(''), sortOrder: z.number().int().min(0).max(999).default(0), isActive: z.boolean().default(true),
 });
+const bannerUpdate = z.object({
+  title: z.string().trim().min(2).max(180).optional(), imageUrl: z.string().trim().min(1).max(500).optional(),
+  linkUrl: z.string().trim().max(500).optional(), sortOrder: z.number().int().min(0).max(999).optional(), isActive: z.boolean().optional(),
+});
 const promoCreate = z.object({
   slug: z.string().trim().min(2).max(120).regex(slugRe), title: z.string().trim().min(2).max(200),
   imageUrl: z.string().trim().min(1).max(500).default('/fallback-banner.svg'), summary: z.string().trim().max(500).default(''),
   content: z.string().max(10000).default(''), validFrom: z.string().nullable().optional(), validTo: z.string().nullable().optional(), isActive: z.boolean().default(true),
 });
+const promoUpdate = z.object({
+  title: z.string().trim().min(2).max(200).optional(), imageUrl: z.string().trim().min(1).max(500).optional(),
+  summary: z.string().trim().max(500).optional(), content: z.string().max(10000).optional(),
+  validFrom: z.string().nullable().optional(), validTo: z.string().nullable().optional(), isActive: z.boolean().optional(),
+});
 const articleCreate = z.object({
   slug: z.string().trim().min(2).max(120).regex(slugRe), category: z.enum(['reviews', 'blog']).default('reviews'),
   title: z.string().trim().min(2).max(200), thumbnailUrl: z.string().trim().min(1).max(500).default('/fallback-banner.svg'),
   summary: z.string().trim().max(500).default(''), content: z.string().max(15000).default(''), isActive: z.boolean().default(true),
+});
+const articleUpdate = z.object({
+  category: z.enum(['reviews', 'blog']).optional(), title: z.string().trim().min(2).max(200).optional(),
+  thumbnailUrl: z.string().trim().min(1).max(500).optional(), summary: z.string().trim().max(500).optional(),
+  content: z.string().max(15000).optional(), isActive: z.boolean().optional(),
 });
 const listQuery = z.object({
   page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(50).default(20),
@@ -43,7 +57,9 @@ const listQuery = z.object({
 export function registerAdminCmsRoutes(app: Hono<AppEnv>) {
   const adminOnly = [requireAuth, requireRole(['ADMIN'])] as const;
   const parseList = (raw: Record<string, string>) => {
-    const q = listQuery.parse(Object.fromEntries(Object.entries(raw).filter(([, v]) => v.trim() !== '')));
+    const parsed = listQuery.safeParse(Object.fromEntries(Object.entries(raw).filter(([, v]) => v.trim() !== '')));
+    if (!parsed.success) throw new ApiError(400, 'INVALID_QUERY', 'Tham số phân trang hoặc bộ lọc CMS không hợp lệ.');
+    const q = parsed.data;
     return { ...q, isActive: q.isActive === undefined ? undefined : q.isActive === 'true' || q.isActive === '1' };
   };
 
@@ -52,14 +68,13 @@ export function registerAdminCmsRoutes(app: Hono<AppEnv>) {
     const audit = getAuditActorMeta(c);
     await enforceAuthRateLimit(c.env.DB, `admin-cms:${audit.actorUserId}`, 60, 15);
     const input = await parseJson(c.req.raw, bannerCreate);
-    input.imageUrl = assertSafeUrl(input.imageUrl);
-    input.linkUrl = assertSafeUrl(input.linkUrl, true);
+    input.imageUrl = assertSafeUrl(input.imageUrl); input.linkUrl = assertSafeUrl(input.linkUrl, true);
     return success(c, await createAdminBanner(c.env.DB, input, audit), undefined, 201);
   });
   app.patch('/admin/cms/banners/:id', ...adminOnly, async (c) => {
     const audit = getAuditActorMeta(c);
     await enforceAuthRateLimit(c.env.DB, `admin-cms:${audit.actorUserId}`, 60, 15);
-    const input = await parseJson(c.req.raw, bannerCreate.partial());
+    const input = await parseJson(c.req.raw, bannerUpdate);
     if (input.imageUrl !== undefined) input.imageUrl = assertSafeUrl(input.imageUrl);
     if (input.linkUrl !== undefined) input.linkUrl = assertSafeUrl(input.linkUrl, true);
     return success(c, await updateAdminBanner(c.env.DB, c.req.param('id'), input, audit));
@@ -69,7 +84,6 @@ export function registerAdminCmsRoutes(app: Hono<AppEnv>) {
     await enforceAuthRateLimit(c.env.DB, `admin-cms:${audit.actorUserId}`, 60, 15);
     return success(c, await deleteAdminBanner(c.env.DB, c.req.param('id'), audit));
   });
-
   app.get('/admin/cms/promotions', ...adminOnly, async (c) => success(c, await listAdminPromotions(c.env.DB, parseList(c.req.query()))));
   app.post('/admin/cms/promotions', ...adminOnly, async (c) => {
     const audit = getAuditActorMeta(c);
@@ -81,11 +95,10 @@ export function registerAdminCmsRoutes(app: Hono<AppEnv>) {
   app.patch('/admin/cms/promotions/:id', ...adminOnly, async (c) => {
     const audit = getAuditActorMeta(c);
     await enforceAuthRateLimit(c.env.DB, `admin-cms:${audit.actorUserId}`, 60, 15);
-    const input = await parseJson(c.req.raw, promoCreate.omit({ slug: true }).partial());
+    const input = await parseJson(c.req.raw, promoUpdate);
     if (input.imageUrl !== undefined) input.imageUrl = assertSafeUrl(input.imageUrl);
     return success(c, await updateAdminPromotion(c.env.DB, c.req.param('id'), input, audit));
   });
-
   app.get('/admin/cms/articles', ...adminOnly, async (c) => success(c, await listAdminArticles(c.env.DB, parseList(c.req.query()))));
   app.post('/admin/cms/articles', ...adminOnly, async (c) => {
     const audit = getAuditActorMeta(c);
@@ -97,7 +110,7 @@ export function registerAdminCmsRoutes(app: Hono<AppEnv>) {
   app.patch('/admin/cms/articles/:id', ...adminOnly, async (c) => {
     const audit = getAuditActorMeta(c);
     await enforceAuthRateLimit(c.env.DB, `admin-cms:${audit.actorUserId}`, 60, 15);
-    const input = await parseJson(c.req.raw, articleCreate.omit({ slug: true }).partial());
+    const input = await parseJson(c.req.raw, articleUpdate);
     if (input.thumbnailUrl !== undefined) input.thumbnailUrl = assertSafeUrl(input.thumbnailUrl);
     return success(c, await updateAdminArticle(c.env.DB, c.req.param('id'), input, audit));
   });

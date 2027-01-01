@@ -89,7 +89,7 @@ export async function getAdminUserDetail(db: D1Database, userId: string) {
   if (!row) throw new ApiError(404, 'USER_NOT_FOUND', 'Không tìm thấy tài khoản người dùng');
   const [starsBalance, availableStars, annualSpend, recentBookings, starsHistory, redeemedVouchers] = await Promise.all([
     getUserStarsBalance(db, userId), getAvailableStarsBalance(db, userId), getUserAnnualSpend(db, userId),
-    getUserTickets(db, userId, 1, 20), getUserStarsHistory(db, userId), getUserRedeemedVouchers(db, userId),
+    getUserTickets(db, userId, 1, 20), getUserStarsHistory(db, userId, 50), getUserRedeemedVouchers(db, userId),
   ]);
   const policy = getTierPolicy(annualSpend);
   return {
@@ -97,7 +97,7 @@ export async function getAdminUserDetail(db: D1Database, userId: string) {
     role: row.role, isActive: row.is_active === 1, disabledAt: row.disabled_at, disabledReason: row.disabled_reason,
     createdAt: row.created_at, starsBalance, availableStars, annualSpend, tier: policy.tier,
     recentBookings: recentBookings.map((b) => ({ ...b, qrToken: null })),
-    starsHistory: starsHistory.slice(0, 50),
+    starsHistory,
     redeemedVouchers,
   };
 }

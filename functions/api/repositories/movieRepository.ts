@@ -69,8 +69,8 @@ function mapDetail(row: MovieRow): MovieDetailRecord {
 const movieColumns = 'id, name, slug, age, rate, image_portrait, trailer, start_date, status, is_imax, duration, image_landscape, total_votes, description, country, producers_json, directors_json, actors_json, categories_json';
 
 export async function listMovies(db: D1Database, tab: string | undefined): Promise<MovieSummaryRecord[]> {
-  const filter = tab === 'imax' ? 'WHERE is_imax = 1' : tab === 'comingSoon' ? "WHERE status = 'comingSoon'" : "WHERE status = 'showing'";
-  const rows = await queryAll<MovieRow>(db, `SELECT ${movieColumns} FROM movies ${filter} ORDER BY start_date DESC, name`);
+  const filter = tab === 'imax' ? 'WHERE is_ended = 0 AND is_imax = 1' : tab === 'comingSoon' ? "WHERE is_ended = 0 AND status = 'comingSoon'" : "WHERE is_ended = 0 AND status = 'showing'";
+  const rows = await queryAll<MovieRow>(db, `SELECT ${movieColumns} FROM movies ${filter} ORDER BY is_featured DESC, start_date DESC, name`);
   return rows.map(mapSummary);
 }
 
@@ -88,8 +88,8 @@ export async function searchMovies(db: D1Database, query: string): Promise<Movie
   if (!needle) return [];
   const rows = await queryAll<MovieRow>(
     db,
-    `SELECT ${movieColumns} FROM movies
-     ORDER BY CASE WHEN status = 'showing' THEN 0 ELSE 1 END, start_date DESC, name`,
+    `SELECT ${movieColumns} FROM movies WHERE is_ended = 0
+     ORDER BY CASE WHEN status = 'showing' THEN 0 ELSE 1 END, is_featured DESC, start_date DESC, name`,
   );
   return rows
     .filter((row) => {
@@ -104,6 +104,6 @@ export async function searchMovies(db: D1Database, query: string): Promise<Movie
 }
 
 export async function findMovieBySlug(db: D1Database, slug: string): Promise<MovieDetailRecord | null> {
-  const row = await queryFirst<MovieRow>(db, `SELECT ${movieColumns} FROM movies WHERE slug = ?1`, slug);
+  const row = await queryFirst<MovieRow>(db, `SELECT ${movieColumns} FROM movies WHERE slug = ?1 AND is_ended = 0`, slug);
   return row ? mapDetail(row) : null;
 }

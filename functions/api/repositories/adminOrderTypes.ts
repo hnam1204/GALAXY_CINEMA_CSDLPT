@@ -46,8 +46,8 @@ export interface AdminOrderListItem {
 export interface AdminOrderDetail extends AdminOrderListItem {
   ticketSubtotal?: number;
   comboSubtotal?: number;
-  combos: { name: string; quantity: number; unitPrice: number }[];
-  checkinNote: string | null;
+  combos: { name: string; quantity: number; unitPrice?: number }[];
+  checkinNote?: string | null;
   paymentTransactions?: {
     id: string;
     sepayTxId: string | null;

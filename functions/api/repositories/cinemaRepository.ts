@@ -19,7 +19,7 @@ export interface CinemaGroupRecord {
 export async function listCinemaGroups(db: D1Database): Promise<CinemaGroupRecord[]> {
   const rows = await queryAll<CinemaRecord>(
     db,
-    'SELECT id, name, slug, address, phone, region, lat, lng FROM cinemas ORDER BY region, name',
+    'SELECT id, name, slug, address, phone, region, lat, lng FROM cinemas WHERE is_active = 1 ORDER BY region, name',
   );
   const groups = new Map<string, CinemaRecord[]>();
   for (const row of rows) {

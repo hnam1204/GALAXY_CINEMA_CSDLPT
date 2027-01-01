@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ShieldAlert, Sparkles } from 'lucide-react';
 import { Modal } from '@/shared/ui/Modal';
-import { useFeedbackStore } from '@/shared/feedback';
+import { mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
 import type { OverlapScanResult } from '../../api/adminCatalogApi';
 import { useCleanupOverlapsMutation, useScanOverlapsMutation } from '../../model/useAdminCatalogQueries';
 
@@ -21,7 +21,7 @@ export function AdminOverlapCleanupModal({ open, cinemaId, onClose }: Props) {
       const res = await scanMut.mutateAsync({ cinemaId: cinemaId || undefined });
       setScan(res);
     } catch (err) {
-      useFeedbackStore.getState().pushToast({ tone: 'danger', message: (err as Error).message });
+      useFeedbackStore.getState().pushToast({ tone: 'danger', message: mapApiErrorToFeedback(err).message });
     }
   };
 

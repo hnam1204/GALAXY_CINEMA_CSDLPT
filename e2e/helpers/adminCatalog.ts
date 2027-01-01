@@ -41,6 +41,9 @@ export async function verifyAdminPhase3CatalogFlow(page: Page) {
   const roomSelect = batchDialog.getByLabel('Chọn phòng');
   await expect(roomSelect.locator('option')).not.toHaveCount(1);
   await roomSelect.selectOption({ index: 1 });
+  await batchDialog.getByRole('button', { name: '19:00', exact: true }).click();
+  await batchDialog.getByPlaceholder('HH:mm').fill('06:00');
+  await batchDialog.getByRole('button', { name: '+', exact: true }).click();
   await batchDialog.getByRole('button', { name: /Tạo \d+ suất/ }).click();
   await expect(batchDialog.getByText(/Đã tạo 1 suất/)).toBeVisible();
   await batchDialog.locator('button[aria-label="Đóng"]').click();

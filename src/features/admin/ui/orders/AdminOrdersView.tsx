@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { useCinemaGroups } from '@/features/showtime';
+import { ApiError } from '@/shared/api/httpClient';
 import { formatBookingStatusVi, mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
 import { formatCurrency, formatDateShort } from '@/shared/lib/format';
 import { QueryEmptyState, QueryErrorState, QueryLoadingState } from '@/shared/ui/QueryState';
@@ -43,15 +44,15 @@ export function AdminOrdersView({ isAdmin }: { isAdmin: boolean }) {
       const url = buildAdminOrdersExportUrl({ status, cinemaId: cinemaId || undefined, movieId: movieId || undefined, dateFrom: dateFrom || undefined, dateTo: dateTo || undefined, q: q.trim() || undefined });
       const res = await fetch(url, { credentials: 'include' });
       if (!res.ok) {
-        const json = await res.json().catch(() => null) as { error?: { message?: string } } | null;
-        throw new Error(json?.error?.message || 'Không thể xuất file CSV.');
+        const json = await res.json().catch(() => null) as { error?: { code?: string; message?: string } } | null;
+        throw new ApiError(res.status, json?.error?.code || 'INTERNAL_ERROR', json?.error?.message || 'Không thể xuất file CSV.');
       }
       const objUrl = URL.createObjectURL(await res.blob());
       const a = document.createElement('a');
       a.href = objUrl; a.download = 'cinemaverse-orders.csv'; a.click(); URL.revokeObjectURL(objUrl);
       useFeedbackStore.getState().pushToast({ tone: 'success', message: 'Đã tải xuống file CSV đối soát.' });
     } catch (err) {
-      useFeedbackStore.getState().pushToast({ tone: 'danger', message: err instanceof Error ? err.message : 'Lỗi xuất CSV.' });
+      useFeedbackStore.getState().pushToast({ tone: 'danger', message: mapApiErrorToFeedback(err).message });
     } finally { setExporting(false); }
   };
 

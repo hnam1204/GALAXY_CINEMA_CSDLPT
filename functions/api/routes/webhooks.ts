@@ -45,39 +45,47 @@ export function registerWebhookRoutes(app: Hono<AppEnv>) {
     const { transferAmount: amount, content } = payload;
     const eventId = String(payload.id);
     const code = content.match(/GLX[A-Z0-9]{6}/i)?.[0]?.toUpperCase() ?? null;
-    const transactionId = await insertReceivedTransaction(db, {
-      transactionId: eventId, amount, content, rawPayload: JSON.stringify(payload),
-    });
-    if (!transactionId) {
-      await safeLogWebhook(db, { eventId, bookingCode: code, outcome: 'DUPLICATE', httpStatus: 200, requestId });
-      return context.json({ success: true, duplicate: true }, 200, noStore);
-    }
-    if (payload.transferType !== 'in') {
-      await closeUnmatchedPayment(db, transactionId, 'IGNORED');
-      await safeLogWebhook(db, { eventId, transactionId, bookingCode: code, outcome: 'UNMATCHED', httpStatus: 200, errorCode: 'IGNORED_OUTBOUND', requestId });
-      return context.json({ success: true, ignored: true }, 200, noStore);
-    }
-
-    const booking = code ? await queryFirst<SePayBooking>(db,
-      `SELECT id, booking_code, user_id, showtime_id, voucher_code, stars_used, total_amount, status, expires_at
-       FROM bookings WHERE booking_code = ? LIMIT 1`, code,
-    ) : null;
-    let outcome: WebhookOutcome = 'UNMATCHED';
-    if (!booking) {
-      await closeUnmatchedPayment(db, transactionId, 'UNMATCHED');
-    } else if (amount < booking.total_amount) {
-      await recordShortPayment(db, transactionId, booking.id);
-      outcome = 'UNDERPAID_NEEDS_REFUND';
-    } else {
-      await processMatchedSePayPayment(db, booking, transactionId, amount, qrSecret);
+    let transactionId: string | null = null;
+    try {
+      transactionId = await insertReceivedTransaction(db, {
+        transactionId: eventId, amount, content, rawPayload: JSON.stringify(payload),
+      });
+      if (!transactionId) {
+        await safeLogWebhook(db, { eventId, bookingCode: code, outcome: 'DUPLICATE', httpStatus: 200, requestId });
+        return context.json({ success: true, duplicate: true }, 200, noStore);
+      }
+      if (payload.transferType !== 'in') {
+        await closeUnmatchedPayment(db, transactionId, 'IGNORED');
+        await safeLogWebhook(db, { eventId, transactionId, bookingCode: code, outcome: 'UNMATCHED', httpStatus: 200, errorCode: 'IGNORED_OUTBOUND', requestId });
+        return context.json({ success: true, ignored: true }, 200, noStore);
+      }
+      const booking = code ? await queryFirst<SePayBooking>(db,
+        `SELECT id, booking_code, user_id, showtime_id, voucher_code, stars_used, total_amount, status, expires_at
+         FROM bookings WHERE booking_code = ? LIMIT 1`, code,
+      ) : null;
+      if (!booking) {
+        await closeUnmatchedPayment(db, transactionId, 'UNMATCHED');
+        await safeLogWebhook(db, { eventId, transactionId, bookingCode: code, outcome: 'UNMATCHED', httpStatus: 200, requestId });
+        return context.json({ success: true }, 200, noStore);
+      }
+      if (amount < booking.total_amount) {
+        await recordShortPayment(db, transactionId, booking.id);
+      } else {
+        await processMatchedSePayPayment(db, booking, transactionId, amount, qrSecret);
+      }
       const tx = await queryFirst<{ status: string; attempt_count: number }>(
         db, 'SELECT status, attempt_count FROM payment_transactions WHERE id = ? LIMIT 1', transactionId,
       );
-      outcome = mapTxStatusToOutcome(tx?.status);
-      await safeLogWebhook(db, { eventId, transactionId, bookingCode: code, outcome, attempt: tx?.attempt_count ?? 1, httpStatus: 200, requestId });
+      await safeLogWebhook(db, {
+        eventId, transactionId, bookingCode: code, outcome: mapTxStatusToOutcome(tx?.status),
+        attempt: tx?.attempt_count ?? 1, httpStatus: 200, requestId,
+      });
       return context.json({ success: true }, 200, noStore);
+    } catch (error) {
+      const errCode = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
+      const status = error instanceof ApiError ? error.status : 500;
+      await safeLogWebhook(db, { eventId, transactionId, bookingCode: code, outcome: 'ERROR', httpStatus: status, errorCode: errCode, requestId });
+      throw error;
     }
-    await safeLogWebhook(db, { eventId, transactionId, bookingCode: code, outcome, httpStatus: 200, requestId });
-    return context.json({ success: true }, 200, noStore);
   });
 }

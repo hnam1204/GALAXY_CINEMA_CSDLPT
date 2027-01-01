@@ -75,7 +75,11 @@ export async function parseJson<T>(request: Request, schema: z.ZodType<T>): Prom
     throw new ApiError(400, 'INVALID_JSON', 'Dữ liệu JSON không hợp lệ');
   }
   const parsed = schema.safeParse(raw);
-  if (!parsed.success) throw new ApiError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message || 'Dữ liệu không hợp lệ');
+  if (!parsed.success) {
+    const rawMsg = parsed.error.issues[0]?.message || '';
+    const isEnglishDefault = /^(Invalid|Expected|Required|Too |String |Number |Array )/i.test(rawMsg);
+    throw new ApiError(400, 'VALIDATION_ERROR', !rawMsg || isEnglishDefault ? 'Dữ liệu đầu vào không hợp lệ.' : rawMsg);
+  }
   return parsed.data;
 }
 

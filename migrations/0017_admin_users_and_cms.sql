@@ -24,6 +24,9 @@ DROP TABLE stars_ledger;
 ALTER TABLE stars_ledger_new RENAME TO stars_ledger;
 
 CREATE INDEX IF NOT EXISTS idx_stars_ledger_user_created ON stars_ledger(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_stars_ledger_user_exp ON stars_ledger(user_id, expires_at);
+CREATE INDEX IF NOT EXISTS idx_stars_ledger_booking_type ON stars_ledger(booking_id, type);
+CREATE INDEX IF NOT EXISTS idx_stars_ledger_booking_created ON stars_ledger(booking_id, created_at DESC);
 
 ALTER TABLE articles ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1;
 ALTER TABLE articles ADD COLUMN created_at TEXT NULL;
@@ -32,3 +35,6 @@ UPDATE articles SET created_at = COALESCE(published_at, datetime('now')) WHERE c
 CREATE INDEX IF NOT EXISTS idx_users_role_active_created ON users(role, is_active, created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_banners_active_order ON banners(is_active, sort_order ASC, id ASC);
 CREATE INDEX IF NOT EXISTS idx_articles_cat_created ON articles(category, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_payment_tx_booking_created ON payment_transactions(booking_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_bookings_showtime_status_exp ON bookings(showtime_id, status, expires_at);
+CREATE INDEX IF NOT EXISTS idx_showtimes_status_room_date ON showtimes(status, room_id, show_date, show_time, id);

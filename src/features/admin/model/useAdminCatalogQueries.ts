@@ -24,13 +24,13 @@ export function useAdminMoviesPaged(params: { page: number; status?: string; isF
 }
 export function useCreateMovieMutation() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: createAdminMovieReq, onSuccess: () => qc.invalidateQueries({ queryKey: ['admin'] }) });
+  return useMutation({ mutationFn: createAdminMovieReq, onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['movies'] })]) });
 }
 export function useUpdateMovieMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { id: string; payload: Record<string, unknown> }) => updateAdminMovieReq(v.id, v.payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin'] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['movies'] })]),
   });
 }
 
@@ -39,13 +39,13 @@ export function useAdminCinemasList() {
 }
 export function useCreateCinemaMutation() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: createAdminCinemaReq, onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'cinemas'] }) });
+  return useMutation({ mutationFn: createAdminCinemaReq, onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['cinemas'] })]) });
 }
 export function useUpdateCinemaMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { id: string; payload: Record<string, unknown> }) => updateAdminCinemaReq(v.id, v.payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'cinemas'] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['cinemas'] })]),
   });
 }
 export function useAdminCinemaRoomsList(cinemaId: string) {
@@ -103,12 +103,12 @@ export function useAdminCombosList(enabled = true) {
 }
 export function useCreateComboMutation() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: createAdminComboReq, onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'combos'] }) });
+  return useMutation({ mutationFn: createAdminComboReq, onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['combos'] })]) });
 }
 export function useUpdateComboMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { id: string; payload: Record<string, unknown> }) => updateAdminComboReq(v.id, v.payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'combos'] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['combos'] })]),
   });
 }
