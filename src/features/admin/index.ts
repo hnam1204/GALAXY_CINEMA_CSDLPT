@@ -1,6 +1,7 @@
 export { AdminLayout, type AdminOutletContext } from './ui/AdminLayout';
 export { AdminLoginView } from './ui/AdminLoginView';
 export { AdminOnlyGuard } from './ui/AdminOnlyGuard';
+export { AdminPageHeader } from './ui/kit';
 export { AdminDashboardTab } from './ui/AdminDashboardTab';
 export { AdminCheckinTab } from './ui/AdminCheckinTab';
 export { AdminCatalogTab } from './ui/AdminCatalogTab';

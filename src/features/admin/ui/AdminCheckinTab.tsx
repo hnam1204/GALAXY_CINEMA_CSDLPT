@@ -3,20 +3,16 @@ import { AlertTriangle, CheckCircle2, QrCode, XCircle } from 'lucide-react';
 import { ApiError } from '@/shared/api/httpClient';
 import { sortSeatsNatural, formatDateTimeVn } from '@/shared/lib/format';
 import { mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
-import { Button } from '@/shared/ui/Button';
 import type { CheckinSuccessResponse } from '../api/adminApi';
 import { useCheckinMutation } from '../model/useAdminQueries';
+import { ADM_BTN_PRIMARY, ADM_INPUT_CLS, AdminPageHeader, formatDateVN, formatRoomDisplay } from './kit';
 
 type CheckinResult =
   | { kind: 'valid'; data: CheckinSuccessResponse }
   | { kind: 'already'; message: string }
   | { kind: 'invalid'; message: string };
 
-interface AdminCheckinTabProps {
-  role: string;
-}
-
-export function AdminCheckinTab({ role }: AdminCheckinTabProps) {
+export function AdminCheckinTab({ role }: { role: string }) {
   const checkinMutation = useCheckinMutation();
   const [input, setInput] = useState('');
   const [reason, setReason] = useState('');
@@ -59,74 +55,85 @@ export function AdminCheckinTab({ role }: AdminCheckinTabProps) {
   };
 
   return (
-    <div className="max-w-2xl space-y-5 rounded-lg border border-neutral-200 bg-white p-6">
-      <div className="flex items-center gap-2 text-base font-bold text-[#333333]">
-        <QrCode className="h-5 w-5 text-[#f58020]" />
-        Soát Vé QR / Mã Đặt Vé
+    <div className="space-y-4">
+      <AdminPageHeader
+        title="Soát Vé QR & Check-in Cửa Rạp"
+        description="Xác thực chữ ký HMAC-SHA256 trên vé điện tử của khách hàng."
+      />
+
+      <div className="adm-surface max-w-2xl space-y-5 rounded-xl border p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-sm font-extrabold">
+            <QrCode className="h-5 w-5 text-[#F58020]" />
+            Soát Vé QR / Mã Đặt Vé
+          </div>
+
+          {role === 'ADMIN' && (
+            <div className="adm-subtle inline-flex rounded-lg border p-0.5 text-xs font-bold">
+              <button type="button" onClick={() => setMode('qr')} className={`rounded-md px-3 py-1.5 transition-colors ${mode === 'qr' ? 'bg-[#034EA2] text-white' : 'adm-muted'}`}>Quét QR</button>
+              <button type="button" onClick={() => setMode('manual')} className={`rounded-md px-3 py-1.5 transition-colors ${mode === 'manual' ? 'bg-[#034EA2] text-white' : 'adm-muted'}`}>Nhập mã thủ công</button>
+            </div>
+          )}
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <input
+              type="text"
+              autoFocus
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={mode === 'qr' ? 'Quét QR token...' : 'Nhập mã vé (VD: GLX849201)...'}
+              className={`${ADM_INPUT_CLS} min-w-[200px] flex-1 py-2.5 text-sm`}
+            />
+            <button type="submit" disabled={checkinMutation.isPending} className={`${ADM_BTN_PRIMARY} px-5 py-2.5 text-sm`}>
+              {checkinMutation.isPending ? 'Đang kiểm tra...' : 'Soát vé'}
+            </button>
+          </div>
+          {mode === 'qr' && role === 'STAFF' && <p className="adm-muted text-xs">STAFF chỉ được soát bằng QR hợp lệ.</p>}
+          {mode === 'manual' && (
+            <input
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              placeholder="Lý do nhập mã thủ công, tối thiểu 5 ký tự"
+              className={`${ADM_INPUT_CLS} py-2.5 text-sm`}
+            />
+          )}
+        </form>
+
+        {result?.kind === 'valid' && (
+          <div className="space-y-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-sm">
+            <div className="flex items-center gap-2 text-base font-extrabold text-emerald-600">
+              <CheckCircle2 className="h-6 w-6 shrink-0" /> VÉ HỢP LỆ — MỜI KHÁCH VÀO RẠP
+            </div>
+            <p><strong>Phim:</strong> {result.data.movieName}</p>
+            <p><strong>Rạp / Phòng:</strong> {formatRoomDisplay(result.data.cinemaName, result.data.roomName, result.data.format).primary}</p>
+            <p className="tabular-nums"><strong>Suất chiếu:</strong> {result.data.showTime} ({formatDateVN(result.data.showDate)})</p>
+            <p><strong>Ghế:</strong> <span className="font-mono font-bold text-[#034EA2]">{sortSeatsNatural(result.data.seats).join(', ')}</span></p>
+            <p className="text-xs font-semibold text-emerald-600">Soát lúc: {formatDateTimeVn(result.data.checkedInAt)}</p>
+          </div>
+        )}
+
+        {result?.kind === 'already' && (
+          <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-5 text-sm">
+            <AlertTriangle className="h-6 w-6 shrink-0 text-amber-500" />
+            <div>
+              <p className="font-extrabold text-amber-600">VÉ ĐÃ ĐƯỢC SOÁT TRƯỚC ĐÓ</p>
+              <p className="mt-1 text-xs">{result.message}</p>
+            </div>
+          </div>
+        )}
+
+        {result?.kind === 'invalid' && (
+          <div className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-5 text-sm">
+            <XCircle className="h-6 w-6 shrink-0 text-red-500" />
+            <div>
+              <p className="font-extrabold text-red-600">VÉ KHÔNG HỢP LỆ</p>
+              <p className="mt-1 text-xs">{result.message}</p>
+            </div>
+          </div>
+        )}
       </div>
-
-      {role === 'ADMIN' && (
-        <div className="flex gap-2 text-xs font-bold">
-          <button type="button" onClick={() => setMode('qr')} className={`rounded px-3 py-1.5 ${mode === 'qr' ? 'bg-[#034ea2] text-white' : 'bg-neutral-100 text-neutral-600'}`}>Quét QR</button>
-          <button type="button" onClick={() => setMode('manual')} className={`rounded px-3 py-1.5 ${mode === 'manual' ? 'bg-[#034ea2] text-white' : 'bg-neutral-100 text-neutral-600'}`}>Nhập mã thủ công</button>
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="flex gap-2">
-        <input
-          type="text"
-          autoFocus
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={mode === 'qr' ? 'Quét QR token...' : 'Nhập mã vé (VD: GLX849201)...'}
-          className="flex-1 rounded border border-neutral-300 px-3.5 py-2.5 text-sm outline-none focus:border-[#034ea2]"
-        />
-        <Button type="submit" disabled={checkinMutation.isPending}>
-          {checkinMutation.isPending ? 'Đang kiểm tra...' : 'Soát vé'}
-        </Button>
-      </form>
-      {mode === 'qr' && role === 'STAFF' && <p className="text-xs text-neutral-500">STAFF chỉ được soát bằng QR hợp lệ.</p>}
-      {mode === 'manual' && (
-        <input
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-          placeholder="Lý do nhập mã thủ công, tối thiểu 5 ký tự"
-          className="w-full rounded border border-neutral-300 px-3.5 py-2.5 text-sm outline-none focus:border-[#034ea2]"
-        />
-      )}
-
-      {result?.kind === 'valid' && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-5 space-y-2 text-sm text-emerald-900">
-          <div className="flex items-center gap-2 text-base font-extrabold text-emerald-700">
-            <CheckCircle2 className="h-6 w-6" /> VÉ HỢP LỆ — MỜI KHÁCH VÀO RẠP
-          </div>
-          <p><strong>Phim:</strong> {result.data.movieName}</p>
-          <p><strong>Rạp / Phòng:</strong> {result.data.cinemaName} — {result.data.roomName} ({result.data.format})</p>
-          <p><strong>Suất chiếu:</strong> {result.data.showTime} ({result.data.showDate})</p>
-          <p><strong>Ghế:</strong> {sortSeatsNatural(result.data.seats).join(', ')}</p>
-          <p className="text-xs text-emerald-700">Soát lúc: {formatDateTimeVn(result.data.checkedInAt)}</p>
-        </div>
-      )}
-
-      {result?.kind === 'already' && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-5 flex items-start gap-3 text-sm text-amber-900">
-          <AlertTriangle className="h-6 w-6 shrink-0 text-amber-600" />
-          <div>
-            <p className="font-extrabold text-amber-800">VÉ ĐÃ ĐƯỢC SOÁT TRƯỚC ĐÓ</p>
-            <p className="mt-1 text-xs">{result.message}</p>
-          </div>
-        </div>
-      )}
-
-      {result?.kind === 'invalid' && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-5 flex items-start gap-3 text-sm text-red-900">
-          <XCircle className="h-6 w-6 shrink-0 text-red-600" />
-          <div>
-            <p className="font-extrabold text-red-700">VÉ KHÔNG HỢP LỆ</p>
-            <p className="mt-1 text-xs">{result.message}</p>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

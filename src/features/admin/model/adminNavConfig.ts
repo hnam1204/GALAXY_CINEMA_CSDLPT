@@ -55,3 +55,11 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     ],
   },
 ];
+
+export function resolveAdminBreadcrumb(pathname: string): { group: string; page: string } {
+  for (const group of ADMIN_NAV_GROUPS) {
+    const found = group.items.find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
+    if (found) return { group: group.label, page: found.label };
+  }
+  return { group: 'TỔNG QUAN', page: 'Tổng quan Cinema' };
+}

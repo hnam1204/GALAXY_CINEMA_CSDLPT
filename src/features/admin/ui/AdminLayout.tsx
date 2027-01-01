@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { Activity, Menu, Moon, ShieldAlert, Sun } from 'lucide-react';
+import { Activity, ChevronRight, Menu, Moon, ShieldAlert, Sun } from 'lucide-react';
 import { useCurrentUser, type MemberUser } from '@/features/auth';
 import { ROUTES } from '@/shared/config/constants';
 import { useDocumentMeta } from '@/shared/lib/useDocumentMeta';
 import { Button } from '@/shared/ui/Button';
 import { QueryLoadingState } from '@/shared/ui/QueryState';
+import { resolveAdminBreadcrumb } from '../model/adminNavConfig';
+import { useAdminStats } from '../model/useAdminQueries';
 import { useAdminTheme } from '../model/useAdminTheme';
 import { AdminActivityDrawer } from './AdminActivityDrawer';
 import { AdminSidebar } from './AdminSidebar';
+import './kit/adminTheme.css';
 
 export interface AdminOutletContext {
   user: MemberUser;
@@ -23,6 +26,8 @@ export function AdminLayout() {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const isAdminUser = user?.role === 'ADMIN';
+  const { data: stats } = useAdminStats(Boolean(isAdminUser));
 
   if (isLoading) return <QueryLoadingState />;
 
@@ -46,14 +51,11 @@ export function AdminLayout() {
   }
 
   const isAdmin = user.role === 'ADMIN';
-  const rootClass = isDark ? 'bg-slate-950 text-slate-100' : 'bg-[#F9F9F9] text-[#333333]';
-  const topbarClass = isDark ? 'border-slate-800 bg-slate-900 text-slate-100' : 'border-neutral-200 bg-white text-[#333333]';
-  const iconBtn = isDark
-    ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
-    : 'border-neutral-200 bg-white text-[#333333] hover:bg-neutral-100';
+  const crumb = resolveAdminBreadcrumb(location.pathname);
+  const hasOpenAlerts = (stats?.openAlertsCount ?? 0) > 0;
 
   return (
-    <div data-admin-theme={theme} className={`flex min-h-screen ${rootClass}`}>
+    <div data-admin-theme={theme} className="flex min-h-screen">
       <AdminSidebar
         isAdmin={isAdmin}
         isDark={isDark}
@@ -64,40 +66,47 @@ export function AdminLayout() {
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className={`flex h-14 items-center justify-between gap-3 border-b px-4 ${topbarClass}`}>
-          <div className="flex items-center gap-2.5">
+        <header className="adm-surface sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b px-4">
+          <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Mở menu quản trị"
-              className={`rounded border p-1.5 lg:hidden ${iconBtn}`}
+              className="adm-subtle adm-row rounded-lg border p-1.5 lg:hidden"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <span className="text-sm font-extrabold tracking-wide">QUẢN TRỊ HỆ THỐNG CINEMAVERSE</span>
+            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-xs">
+              <span className="adm-muted hidden font-semibold sm:inline">Cổng Quản Trị</span>
+              <ChevronRight className="adm-muted hidden h-3.5 w-3.5 shrink-0 sm:inline" />
+              <span className="adm-muted hidden truncate font-semibold md:inline">{crumb.group}</span>
+              <ChevronRight className="adm-muted hidden h-3.5 w-3.5 shrink-0 md:inline" />
+              <span className="truncate font-extrabold">{crumb.page}</span>
+            </nav>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {isAdmin && (
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
-                className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-bold transition-colors ${iconBtn}`}
+                className="adm-subtle adm-row relative inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors"
               >
                 <Activity className="h-3.5 w-3.5 text-[#F58020]" />
                 <span className="hidden sm:inline">Hoạt động</span>
+                {hasOpenAlerts && <span className="h-2 w-2 rounded-full bg-red-500" aria-label="Có cảnh báo mở" />}
               </button>
             )}
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={isDark ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối'}
-              className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-bold transition-colors ${iconBtn}`}
+              className="adm-subtle adm-row inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors"
             >
               {isDark ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5 text-[#034EA2]" />}
               <span className="hidden sm:inline">{isDark ? 'Sáng' : 'Tối'}</span>
             </button>
-            <span className="rounded bg-[#034EA2] px-2.5 py-1 text-xs font-bold text-white">
+            <span className={`rounded-md px-2.5 py-1 text-[11px] font-extrabold text-white ${isAdmin ? 'bg-[#034EA2]' : 'bg-slate-600'}`}>
               {user.role}
             </span>
           </div>

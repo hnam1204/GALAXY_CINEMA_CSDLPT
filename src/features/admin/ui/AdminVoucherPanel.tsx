@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { getUpcomingVnDates } from '@/shared/lib/dateVn';
 import { mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
-import { Button } from '@/shared/ui/Button';
-import { Modal } from '@/shared/ui/Modal';
-import { formatCurrency } from '@/shared/lib/format';
 import type { AdminVoucherItem } from '../api/adminApi';
 import { useCreateVoucherMutation, useToggleVoucherMutation } from '../model/useAdminQueries';
+import {
+  ADM_BTN_OUTLINE, ADM_BTN_PRIMARY, ADM_INPUT_CLS, AdminField, AdminModalFrame,
+  AdminStatusBadge, formatCurrencyVN, formatDateVN, formatVoucherUsage,
+} from './kit';
 
 interface AdminVoucherPanelProps { vouchers: AdminVoucherItem[]; }
 
@@ -18,7 +19,7 @@ export function AdminVoucherPanel({ vouchers }: AdminVoucherPanelProps) {
   const [form, setForm] = useState({ code: '', value: '20000', minOrder: '100000', maxUsage: '100', validFrom: today, validTo: today });
   const [editing, setEditing] = useState<AdminVoucherItem | null>(null);
   const [editMax, setEditMax] = useState('100');
-  const [editValidTo, setEditValidTo] = useState(today);
+  const [editValidTo, setEditValidTo] = useState('');
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   const visible = vouchers.filter((v) => scope === 'ALL' || (scope === 'PUBLIC' ? !v.ownerUserId : Boolean(v.ownerUserId)));
@@ -66,44 +67,73 @@ export function AdminVoucherPanel({ vouchers }: AdminVoucherPanelProps) {
   };
 
   return (
-    <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
-      <form onSubmit={submit} className="space-y-3">
-        <h3 className="text-sm font-bold uppercase text-[#333333]">Quản Lý Voucher</h3>
-        <div className="grid grid-cols-2 gap-2">
-          <input type="text" required placeholder="Mã (VD: TET2026)" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} className="rounded border border-neutral-300 px-3 py-2 text-xs uppercase" />
-          <input type="number" required placeholder="Giảm (đ)" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} className="rounded border border-neutral-300 px-3 py-2 text-xs" />
-          <input type="date" required value={form.validFrom} onChange={(e) => setForm({ ...form, validFrom: e.target.value })} className="rounded border border-neutral-300 px-3 py-2 text-xs" />
-          <input type="date" required value={form.validTo} onChange={(e) => setForm({ ...form, validTo: e.target.value })} className="rounded border border-neutral-300 px-3 py-2 text-xs" />
+    <div className="adm-surface space-y-5 rounded-xl border p-5">
+      <form onSubmit={submit} className="space-y-3.5">
+        <h2 className="text-sm font-extrabold uppercase">Tạo Mã Giảm Giá Mới</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <AdminField label="Mã voucher" htmlFor="vc-code" required>
+            <input id="vc-code" type="text" required placeholder="Mã (VD: TET2026)" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} className={`${ADM_INPUT_CLS} uppercase`} />
+          </AdminField>
+          <AdminField label="Mức giảm (VNĐ)" htmlFor="vc-val" required>
+            <input id="vc-val" type="number" min={1000} step={1000} required value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} className={ADM_INPUT_CLS} />
+          </AdminField>
+          <AdminField label="Ngày bắt đầu" htmlFor="vc-from" required>
+            <input id="vc-from" type="date" required value={form.validFrom} onChange={(e) => setForm({ ...form, validFrom: e.target.value })} className={ADM_INPUT_CLS} />
+          </AdminField>
+          <AdminField label="Ngày kết thúc" htmlFor="vc-to" required>
+            <input id="vc-to" type="date" required value={form.validTo} onChange={(e) => setForm({ ...form, validTo: e.target.value })} className={ADM_INPUT_CLS} />
+          </AdminField>
+          <AdminField label="Giới hạn lượt (0 = KGH)" htmlFor="vc-max" required>
+            <input id="vc-max" type="number" min={0} required value={form.maxUsage} onChange={(e) => setForm({ ...form, maxUsage: e.target.value })} className={ADM_INPUT_CLS} />
+          </AdminField>
         </div>
-        <Button type="submit" size="sm" disabled={createVoucher.isPending}>Tạo voucher</Button>
-        {feedback && <p className={`text-xs font-semibold ${feedback.ok ? 'text-emerald-600' : 'text-red-600'}`}>{feedback.text}</p>}
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="submit" disabled={createVoucher.isPending} className={ADM_BTN_PRIMARY}>Tạo voucher</button>
+          {feedback && <p className={`text-xs font-semibold ${feedback.ok ? 'text-emerald-600' : 'text-red-500'}`}>{feedback.text}</p>}
+        </div>
       </form>
-      <div className="flex flex-wrap gap-1.5 border-t border-neutral-100 pt-3">
+
+      <div className="adm-border flex flex-wrap gap-1.5 border-t pt-4">
         {([['ALL', 'Tất cả'], ['PUBLIC', 'Công khai'], ['STARS', 'Đổi từ Stars']] as const).map(([k, label]) => (
-          <button key={k} type="button" onClick={() => setScope(k)} className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${scope === k ? 'bg-[#034EA2] text-white' : 'bg-neutral-100 text-neutral-600'}`}>{label}</button>
+          <button key={k} type="button" onClick={() => setScope(k)} className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${scope === k ? 'bg-[#034EA2] text-white' : 'adm-subtle border'}`}>{label}</button>
         ))}
       </div>
-      <div className="divide-y divide-neutral-100 text-xs">
+
+      <div className="divide-y divide-[var(--adm-border-subtle)] text-xs">
         {visible.map((voucher) => (
-          <div key={voucher.code} className="flex items-center justify-between py-2">
-            <div>
-              <p className="font-bold text-[#333333]">{voucher.code} (-{formatCurrency(voucher.value)}) {voucher.ownerUserId ? <span className="ml-1 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-700">Stars</span> : null}</p>
-              <p className="text-neutral-500">Đã dùng: {voucher.usedCount}/{voucher.maxUsage} {voucher.validTo ? `· Hạn ${voucher.validTo.slice(0, 10)}` : ''}</p>
+          <div key={voucher.code} className="flex items-center justify-between gap-3 py-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <p className="font-mono font-extrabold">{voucher.code}</p>
+                <span className="font-bold tabular-nums text-[#F58020]">(-{formatCurrencyVN(voucher.value)})</span>
+                {voucher.ownerUserId && <AdminStatusBadge label="Đổi từ Stars" tone="amber" dot={false} />}
+              </div>
+              <p className="adm-muted mt-0.5 text-[11px] tabular-nums">
+                Đã dùng: {formatVoucherUsage(voucher.usedCount, voucher.maxUsage)} {voucher.validTo ? `· Hạn ${formatDateVN(voucher.validTo)}` : '· Không giới hạn ngày'}
+              </p>
             </div>
-            <div className="flex items-center gap-1.5">
-              <button type="button" aria-label={`Sửa ${voucher.code}`} onClick={() => { setEditing(voucher); setEditMax(String(voucher.maxUsage)); setEditValidTo(voucher.validTo?.slice(0, 10) ?? ''); }} className="rounded border p-1 text-neutral-600"><Pencil className="h-3.5 w-3.5" /></button>
-              <button type="button" onClick={() => handleToggle(voucher)} className={`rounded px-2.5 py-1 font-bold ${voucher.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-neutral-100 text-neutral-500'}`}>{voucher.isActive ? 'Đang bật' : 'Đã tắt'}</button>
+            <div className="flex shrink-0 items-center gap-2">
+              <button type="button" aria-label={`Sửa ${voucher.code}`} onClick={() => { setEditing(voucher); setEditMax(String(voucher.maxUsage)); setEditValidTo(voucher.validTo?.slice(0, 10) ?? ''); }} className={`${ADM_BTN_OUTLINE} p-1.5`}><Pencil className="h-3.5 w-3.5" /></button>
+              <button type="button" onClick={() => handleToggle(voucher)} className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${voucher.isActive ? 'adm-badge-emerald' : 'adm-badge-neutral'}`}>{voucher.isActive ? 'Đang bật' : 'Đã tắt'}</button>
             </div>
           </div>
         ))}
       </div>
-      <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title={editing ? `Cập nhật ${editing.code}` : ''}>
-        <form onSubmit={saveEdit} className="space-y-3 p-4 text-xs">
-          <label className="block space-y-1 font-semibold">Giới hạn lượt dùng tối đa<input type="number" min={0} required value={editMax} onChange={(e) => setEditMax(e.target.value)} className="w-full rounded border px-3 py-2" /></label>
-          <label className="block space-y-1 font-semibold">Ngày hết hạn<input type="date" value={editValidTo} onChange={(e) => setEditValidTo(e.target.value)} className="w-full rounded border px-3 py-2" /></label>
-          <div className="flex justify-end gap-2"><Button type="button" variant="outline" size="sm" onClick={() => setEditing(null)}>Hủy</Button><Button type="submit" size="sm">Lưu</Button></div>
+
+      <AdminModalFrame
+        open={Boolean(editing)} onClose={() => setEditing(null)} size="sm" isBusy={toggleVoucher.isPending}
+        title={editing ? `Cập nhật ${editing.code}` : ''}
+        footer={<><button type="button" onClick={() => setEditing(null)} className={ADM_BTN_OUTLINE}>Hủy</button><button type="submit" form="admin-edit-voucher-form" disabled={toggleVoucher.isPending} className={ADM_BTN_PRIMARY}>Lưu</button></>}
+      >
+        <form id="admin-edit-voucher-form" onSubmit={saveEdit} className="space-y-4">
+          <AdminField label="Giới hạn lượt dùng tối đa" htmlFor="ev-max" required hint="Nhập 0 nếu không giới hạn lượt dùng.">
+            <input id="ev-max" type="number" min={0} required value={editMax} onChange={(e) => setEditMax(e.target.value)} className={ADM_INPUT_CLS} />
+          </AdminField>
+          <AdminField label="Ngày hết hạn" htmlFor="ev-to" hint="Để trống nếu không thay đổi ngày hết hạn hiện tại.">
+            <input id="ev-to" type="date" value={editValidTo} onChange={(e) => setEditValidTo(e.target.value)} className={ADM_INPUT_CLS} />
+          </AdminField>
         </form>
-      </Modal>
+      </AdminModalFrame>
     </div>
   );
 }

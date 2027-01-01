@@ -60,7 +60,7 @@ export async function bookForCheckin(page: Page, showtimeId: string, seats: stri
 export async function verifyTicketRefund(page: Page, showtimeId: string) {
   const code = await bookForCheckin(page, showtimeId, ['B1', 'B2'], 10_000);
   await page.reload();
-  const card = page.locator('div.rounded.border.border-red-200.bg-white', { hasText: code });
+  const card = page.locator('div.adm-subtle.rounded-xl', { hasText: code });
   await expect(card.getByText('Dư tiền')).toBeVisible();
   await card.getByRole('button', { name: 'Hoàn tiền và hủy vé' }).click();
   const dialog = page.getByRole('alertdialog');

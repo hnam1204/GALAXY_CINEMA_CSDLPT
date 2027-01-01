@@ -10,4 +10,5 @@ tsconfig.tsbuildinfo
 *.log
 playwright-report/
 test-results/
+backup-prod-*.sql
 .DS_Store

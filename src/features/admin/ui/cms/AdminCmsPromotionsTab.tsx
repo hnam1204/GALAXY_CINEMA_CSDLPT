@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
 import { mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
-import { Modal } from '@/shared/ui/Modal';
 import type { AdminPromotionRecord } from '../../api/adminUsersCmsApi';
 import {
   useAdminPromotionsList,
@@ -9,6 +8,10 @@ import {
   useUpdatePromotionMutation,
 } from '../../model/useAdminUsersCmsQueries';
 import { AdminPaginationBar } from '../AdminPaginationBar';
+import {
+  ADM_BTN_NAVY, ADM_BTN_OUTLINE, ADM_BTN_PRIMARY, ADM_INPUT_CLS, ADM_TBODY_CLS, ADM_TEXTAREA_CLS, ADM_THEAD_CLS,
+  AdminField, AdminImageField, AdminModalFrame, AdminTableShell,
+} from '../kit';
 
 function toSlug(raw: string): string {
   return raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd')
@@ -53,51 +56,53 @@ export function AdminCmsPromotionsTab() {
     }
   };
 
+  const busy = createMut.isPending || updateMut.isPending;
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Tìm khuyến mãi..." className="w-64 rounded border border-neutral-300 bg-white px-3 py-2 text-xs text-[#333333]" />
-        <button type="button" onClick={() => openModal(null)} className="inline-flex items-center gap-1 rounded bg-[#F58020] px-3 py-2 text-xs font-bold text-white">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Tìm khuyến mãi..." aria-label="Tìm khuyến mãi" className={`${ADM_INPUT_CLS} max-w-xs`} />
+        <button type="button" onClick={() => openModal(null)} className={ADM_BTN_PRIMARY}>
           <Plus className="h-3.5 w-3.5" /> Thêm khuyến mãi
         </button>
       </div>
-      <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
-        <table className="w-full text-left text-xs text-[#333333]">
-          <thead className="border-b bg-neutral-50 text-[11px] uppercase text-neutral-500">
-            <tr><th className="px-3 py-2.5">Tiêu đề / Slug</th><th className="px-3 py-2.5">Trạng thái</th><th className="px-3 py-2.5 text-right">Thao tác</th></tr>
+      <AdminTableShell>
+        <table className="w-full text-left text-xs">
+          <thead className={ADM_THEAD_CLS}>
+            <tr><th className="px-4 py-3">Tiêu đề / Slug</th><th className="px-4 py-3">Trạng thái</th><th className="px-4 py-3 text-right">Thao tác</th></tr>
           </thead>
-          <tbody className="divide-y">
-            {isLoading && <tr><td colSpan={3} className="px-3 py-6 text-center text-neutral-400">Đang tải...</td></tr>}
+          <tbody className={ADM_TBODY_CLS}>
+            {isLoading && <tr><td colSpan={3} className="adm-muted px-4 py-6 text-center">Đang tải...</td></tr>}
             {(data?.items ?? []).map((p) => (
-              <tr key={p.id} className="hover:bg-neutral-50">
-                <td className="px-3 py-2.5"><p className="font-bold">{p.title}</p><p className="text-[11px] text-neutral-500">/{p.slug}</p></td>
-                <td className="px-3 py-2.5">
-                  <button type="button" onClick={() => updateMut.mutate({ id: p.id, payload: { isActive: !p.isActive } })} className={`rounded px-2.5 py-1 text-[11px] font-bold ${p.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-neutral-200 text-neutral-600'}`}>
+              <tr key={p.id} className="adm-row transition-colors">
+                <td className="px-4 py-3"><p className="font-bold">{p.title}</p><p className="adm-muted font-mono text-[11px]">/{p.slug}</p></td>
+                <td className="px-4 py-3">
+                  <button type="button" onClick={() => updateMut.mutate({ id: p.id, payload: { isActive: !p.isActive } })} className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${p.isActive ? 'adm-badge-emerald' : 'adm-badge-neutral'}`}>
                     {p.isActive ? 'Đang hiện' : 'Tạm ẩn'}
                   </button>
                 </td>
-                <td className="px-3 py-2.5 text-right">
-                  <button type="button" onClick={() => openModal(p)} aria-label={`Sửa ${p.title}`} className="rounded border p-1.5"><Pencil className="h-3.5 w-3.5" /></button>
+                <td className="px-4 py-3 text-right">
+                  <button type="button" onClick={() => openModal(p)} aria-label={`Sửa ${p.title}`} className={`${ADM_BTN_OUTLINE} p-1.5`}><Pencil className="h-3.5 w-3.5" /></button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+      </AdminTableShell>
       {data && <AdminPaginationBar page={data.page} limit={data.limit} total={data.total} onPageChange={setPage} />}
-      <Modal open={open} onClose={() => setOpen(false)} title={editing ? 'Sửa Khuyến Mãi' : 'Thêm Khuyến Mãi Mới'} maxWidthClass="max-w-lg" isBusy={createMut.isPending || updateMut.isPending}>
-        <form onSubmit={handleSave} className="space-y-3 p-4 text-xs text-[#333333]">
-          <input required value={title} onChange={(e) => { setTitle(e.target.value); if (!editing) setSlug(toSlug(e.target.value)); }} placeholder="Tiêu đề khuyến mãi" className="w-full rounded border px-2.5 py-2" />
-          <input required disabled={Boolean(editing)} value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} placeholder="slug-khuyen-mai" className="w-full rounded border px-2.5 py-2 disabled:bg-neutral-100" />
-          <input required value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="URL ảnh (/fallback-banner.svg)" className="w-full rounded border px-2.5 py-2" />
-          <input value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="Tóm tắt ngắn" className="w-full rounded border px-2.5 py-2" />
-          <textarea rows={3} value={content} onChange={(e) => setContent(e.target.value)} placeholder="Nội dung chi tiết" className="w-full rounded border px-2.5 py-2" />
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setOpen(false)} className="rounded border px-3 py-1.5 font-bold">Hủy</button>
-            <button type="submit" className="rounded bg-[#034EA2] px-4 py-1.5 font-bold text-white">{editing ? 'Lưu' : 'Tạo khuyến mãi'}</button>
-          </div>
+      <AdminModalFrame
+        open={open} onClose={() => setOpen(false)} size="md" isBusy={busy}
+        title={editing ? 'Sửa Khuyến Mãi' : 'Thêm Khuyến Mãi Mới'}
+        footer={<><button type="button" onClick={() => setOpen(false)} className={ADM_BTN_OUTLINE}>Hủy</button><button type="submit" form="admin-promo-form" disabled={busy} className={ADM_BTN_NAVY}>{editing ? 'Lưu' : 'Tạo khuyến mãi'}</button></>}
+      >
+        <form id="admin-promo-form" onSubmit={handleSave} className="space-y-4">
+          <AdminField label="Tiêu đề khuyến mãi" htmlFor="pr-title" required><input id="pr-title" required value={title} onChange={(e) => { setTitle(e.target.value); if (!editing) setSlug(toSlug(e.target.value)); }} placeholder="Tiêu đề khuyến mãi" className={ADM_INPUT_CLS} /></AdminField>
+          <AdminField label="Slug" htmlFor="pr-slug" required><input id="pr-slug" required disabled={Boolean(editing)} value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} placeholder="slug-khuyen-mai" className={ADM_INPUT_CLS} /></AdminField>
+          <AdminImageField label="Ảnh bìa khuyến mãi" variant="banner" required value={imageUrl} onChange={setImageUrl} />
+          <AdminField label="Tóm tắt ngắn" htmlFor="pr-sum"><input id="pr-sum" value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="Tóm tắt ngắn" className={ADM_INPUT_CLS} /></AdminField>
+          <AdminField label="Nội dung chi tiết" htmlFor="pr-cnt"><textarea id="pr-cnt" rows={3} value={content} onChange={(e) => setContent(e.target.value)} placeholder="Nội dung chi tiết" className={ADM_TEXTAREA_CLS} /></AdminField>
         </form>
-      </Modal>
+      </AdminModalFrame>
     </div>
   );
 }

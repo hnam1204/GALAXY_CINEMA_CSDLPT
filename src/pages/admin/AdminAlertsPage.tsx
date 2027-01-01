@@ -1,12 +1,14 @@
 import { useOutletContext } from 'react-router-dom';
-import { AdminPaymentAlertsPanel, type AdminOutletContext } from '@/features/admin';
-import { SectionHeading } from '@/shared/ui/SectionHeading';
+import { AdminPageHeader, AdminPaymentAlertsPanel, type AdminOutletContext } from '@/features/admin';
 
 export default function AdminAlertsPage() {
   const { isAdmin } = useOutletContext<AdminOutletContext>();
   return (
     <div className="space-y-4">
-      <SectionHeading title="CẢNH BÁO THANH TOÁN & HOÀN TIỀN" as="h1" />
+      <AdminPageHeader
+        title="Cảnh Báo Thanh Toán & Hoàn Tiền"
+        description="Hàng đợi đối soát giao dịch SePay thiếu/dư/trễ và xử lý hoàn vé."
+      />
       <AdminPaymentAlertsPanel isAdmin={isAdmin} />
     </div>
   );

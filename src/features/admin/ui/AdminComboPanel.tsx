@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
-import { Modal } from '@/shared/ui/Modal';
-import { formatCurrency } from '@/shared/lib/format';
 import { mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
+import { SafeImage } from '@/shared/ui/SafeImage';
 import type { AdminComboRecord } from '../api/adminCatalogApi';
 import { useAdminCombosList, useCreateComboMutation, useUpdateComboMutation } from '../model/useAdminCatalogQueries';
+import {
+  ADM_BTN_NAVY, ADM_BTN_OUTLINE, ADM_BTN_PRIMARY, ADM_INPUT_CLS, ADM_TEXTAREA_CLS,
+  AdminField, AdminImageField, AdminModalFrame, formatCurrencyVN, formatNumberVN,
+} from './kit';
 
 export function AdminComboPanel() {
   const { data: combos = [], isLoading } = useAdminCombosList(true);
@@ -48,33 +51,34 @@ export function AdminComboPanel() {
     }
   };
 
+  const busy = createMut.isPending || updateMut.isPending;
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-xs text-neutral-500">Tổng số: <strong>{combos.length}</strong> combo bắp nước</p>
-        <button type="button" onClick={() => openModal(null)} className="inline-flex items-center gap-1 rounded bg-[#F58020] px-3 py-2 text-xs font-bold text-white">
+        <p className="adm-muted text-xs tabular-nums">Tổng số: <strong>{formatNumberVN(combos.length)}</strong> combo bắp nước</p>
+        <button type="button" onClick={() => openModal(null)} className={ADM_BTN_PRIMARY}>
           <Plus className="h-3.5 w-3.5" /> Thêm combo
         </button>
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        {isLoading && <p className="text-xs text-neutral-400">Đang tải combo...</p>}
+        {isLoading && <p className="adm-muted text-xs">Đang tải combo...</p>}
         {combos.map((c) => (
-          <div key={c.id} className="flex items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-white p-3">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-[#333333]">{c.name}</p>
-              <p className="truncate text-xs text-neutral-500">{c.description}</p>
-              <p className="mt-1 text-xs font-extrabold text-[#F58020]">{formatCurrency(c.price)}</p>
+          <div key={c.id} className="adm-surface flex items-center justify-between gap-3 rounded-lg border p-3.5">
+            <div className="flex min-w-0 items-center gap-3">
+              <SafeImage src={c.imageUrl || '/fallback-poster.svg'} alt={c.name} kind="poster" className="h-16 w-16 shrink-0 rounded-xl object-cover shadow-xs" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold">{c.name}</p>
+                <p className="adm-muted truncate text-xs">{c.description || 'Combo bắp nước rạp chiếu phim'}</p>
+                <p className="mt-1 text-xs font-extrabold tabular-nums text-[#F58020]">{formatCurrencyVN(c.price)}</p>
+              </div>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
-              <button type="button" onClick={() => openModal(c)} aria-label={`Sửa ${c.name}`} className="rounded border p-1.5 text-neutral-600 hover:bg-neutral-50">
+              <button type="button" onClick={() => openModal(c)} aria-label={`Sửa ${c.name}`} className={`${ADM_BTN_OUTLINE} p-1.5`}>
                 <Pencil className="h-3.5 w-3.5" />
               </button>
-              <button
-                type="button"
-                onClick={() => toggleActive(c)}
-                className={`rounded px-2.5 py-1 text-xs font-bold ${c.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-neutral-200 text-neutral-600'}`}
-              >
+              <button type="button" onClick={() => toggleActive(c)} className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${c.isActive ? 'adm-badge-emerald' : 'adm-badge-neutral'}`}>
                 {c.isActive ? 'Đang bán' : 'Tạm ẩn'}
               </button>
             </div>
@@ -82,20 +86,32 @@ export function AdminComboPanel() {
         ))}
       </div>
 
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Cập nhật combo' : 'Thêm combo bắp nước'} isBusy={createMut.isPending || updateMut.isPending}>
-        <form onSubmit={handleSave} className="space-y-3 text-xs">
-          <input value={name} onChange={(e) => setName(e.target.value)} required placeholder="Tên combo (VD: iCombo 2 Big)" className="w-full rounded border px-2.5 py-2" />
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="Mô tả chi tiết" className="w-full rounded border px-2.5 py-2" />
-          <input type="number" min={1000} step={1000} value={price} onChange={(e) => setPrice(e.target.value)} required placeholder="Giá bán (VNĐ)" className="w-full rounded border px-2.5 py-2" />
-          <input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="URL ảnh combo" className="w-full rounded border px-2.5 py-2" />
-          <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setModalOpen(false)} className="rounded border px-3 py-1.5 font-bold">Hủy</button>
-            <button type="submit" disabled={createMut.isPending || updateMut.isPending} className="rounded bg-[#034EA2] px-4 py-1.5 font-bold text-white">
+      <AdminModalFrame
+        open={modalOpen} onClose={() => setModalOpen(false)} size="md" isBusy={busy}
+        title={editing ? 'Cập nhật combo' : 'Thêm combo bắp nước'}
+        subtitle="Thiết lập tên sản phẩm, mô tả, giá bán và ảnh đại diện."
+        footer={
+          <>
+            <button type="button" onClick={() => setModalOpen(false)} className={ADM_BTN_OUTLINE}>Hủy</button>
+            <button type="submit" form="admin-combo-form" disabled={busy} className={ADM_BTN_NAVY}>
               {editing ? 'Lưu' : 'Tạo combo'}
             </button>
-          </div>
+          </>
+        }
+      >
+        <form id="admin-combo-form" onSubmit={handleSave} className="space-y-4">
+          <AdminField label="Tên combo" htmlFor="cb-name" required>
+            <input id="cb-name" value={name} onChange={(e) => setName(e.target.value)} required placeholder="Tên combo (VD: iCombo 2 Big)" className={ADM_INPUT_CLS} />
+          </AdminField>
+          <AdminField label="Mô tả chi tiết" htmlFor="cb-desc">
+            <textarea id="cb-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="1 Bắp lớn + 2 Nước ngọt..." className={ADM_TEXTAREA_CLS} />
+          </AdminField>
+          <AdminField label="Giá bán (VNĐ)" htmlFor="cb-price" required>
+            <input id="cb-price" type="number" min={1000} step={1000} value={price} onChange={(e) => setPrice(e.target.value)} required className={ADM_INPUT_CLS} />
+          </AdminField>
+          <AdminImageField label="Ảnh sản phẩm" variant="square" value={imageUrl} onChange={setImageUrl} />
         </form>
-      </Modal>
+      </AdminModalFrame>
     </div>
   );
 }

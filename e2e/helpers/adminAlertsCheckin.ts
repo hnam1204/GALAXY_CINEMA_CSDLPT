@@ -9,7 +9,7 @@ export async function verifyAlertsAndQrCheckin(page: Page, showtimeId: string): 
 
   await adminNav.getByRole('link', { name: 'Cảnh báo thanh toán' }).click();
   await expect(page).toHaveURL(/\/admin\/alerts$/);
-  const alertCard = page.locator('div.rounded.border.border-red-200.bg-white', { hasText: underCode });
+  const alertCard = page.locator('div.adm-subtle.rounded-xl', { hasText: underCode });
   await expect(alertCard).toBeVisible();
   await expect(alertCard.getByText('Thiếu tiền')).toBeVisible();
   await alertCard.getByRole('button', { name: 'Đóng cảnh báo' }).click();

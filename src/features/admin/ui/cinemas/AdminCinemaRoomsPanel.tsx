@@ -1,12 +1,16 @@
 import { useState } from 'react';
+import { Pencil } from 'lucide-react';
 import { mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
-import { Button } from '@/shared/ui/Button';
 import type { AdminCinemaRecord } from '../../api/adminCatalogApi';
 import {
   useAdminCinemaRoomsList,
   useCreateRoomMutation,
   useUpdateRoomMutation,
 } from '../../model/useAdminCatalogQueries';
+import {
+  ADM_BTN_OUTLINE, ADM_BTN_PRIMARY, ADM_INPUT_CLS, ADM_SELECT_CLS,
+  AdminField, AdminStatusBadge, formatNumberVN,
+} from '../kit';
 
 const FORMATS = ['2D', '2D Phụ Đề', 'IMAX', '4DX', 'Dolby Atmos'];
 
@@ -21,11 +25,13 @@ export function AdminCinemaRoomsPanel({ cinema }: { cinema: AdminCinemaRecord | 
 
   if (!cinema) {
     return (
-      <div className="rounded-lg border border-dashed border-neutral-300 bg-white p-6 text-center text-xs text-neutral-500">
+      <div className="adm-surface adm-muted rounded-xl border border-dashed p-6 text-center text-xs">
         Chọn một cụm rạp bên trái để quản lý phòng chiếu.
       </div>
     );
   }
+
+  const totalCapacity = Math.max(0, (Number(rowsCount) || 0) * (Number(colsCount) || 0));
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,43 +44,77 @@ export function AdminCinemaRoomsPanel({ cinema }: { cinema: AdminCinemaRecord | 
     }
   };
 
-  const handleRename = async (id: string, currentName: string) => {
-    try {
-      await updateRoom.mutateAsync({ id, payload: { name: `${currentName} *` } });
-      useFeedbackStore.getState().pushToast({ tone: 'success', message: 'Đã cập nhật phòng chiếu.' });
-    } catch (err) {
-      useFeedbackStore.getState().pushToast({ tone: 'danger', message: mapApiErrorToFeedback(err).message });
-    }
+  const handleRenamePrompt = (id: string, currentName: string) => {
+    useFeedbackStore.getState().openDialog({
+      tone: 'info',
+      title: `Đổi tên phòng chiếu`,
+      message: `Nhập tên mới cho phòng "${currentName}" thuộc ${cinema.name}.`,
+      confirmLabel: 'Lưu tên phòng',
+      cancelLabel: 'Hủy',
+      inputConfig: { label: 'Tên phòng mới', placeholder: currentName, minLength: 2 },
+      onConfirm: async (nextName) => {
+        try {
+          await updateRoom.mutateAsync({ id, payload: { name: nextName?.trim() || currentName } });
+          useFeedbackStore.getState().pushToast({ tone: 'success', message: 'Đã cập nhật tên phòng chiếu.' });
+        } catch (err) {
+          useFeedbackStore.getState().pushToast({ tone: 'danger', message: mapApiErrorToFeedback(err).message });
+        }
+      },
+    });
   };
 
   return (
-    <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-4 text-xs text-[#333333]">
+    <div className="adm-surface space-y-4 rounded-xl border p-4 text-xs">
       <div>
         <h3 className="text-sm font-extrabold uppercase text-[#034EA2]">Phòng chiếu — {cinema.name}</h3>
-        <p className="text-[11px] text-neutral-500">{cinema.address}</p>
+        <p className="adm-muted mt-0.5 text-[11px]">{cinema.address}</p>
       </div>
 
-      <form onSubmit={handleAdd} className="grid grid-cols-2 gap-2 rounded border border-neutral-200 bg-neutral-50 p-3">
-        <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Tên phòng (VD: Phòng 6)" className="col-span-2 rounded border border-neutral-300 bg-white px-2.5 py-1.5" />
-        <select value={format} onChange={(e) => setFormat(e.target.value)} className="rounded border border-neutral-300 bg-white px-2.5 py-1.5">
-          {FORMATS.map((f) => <option key={f} value={f}>{f}</option>)}
-        </select>
-        <div className="flex gap-1">
-          <input type="number" min={4} max={14} value={rowsCount} onChange={(e) => setRowsCount(e.target.value)} aria-label="Số hàng" className="w-1/2 rounded border border-neutral-300 bg-white px-2 py-1.5" />
-          <input type="number" min={6} max={16} value={colsCount} onChange={(e) => setColsCount(e.target.value)} aria-label="Số cột" className="w-1/2 rounded border border-neutral-300 bg-white px-2 py-1.5" />
+      <form onSubmit={handleAdd} className="adm-subtle space-y-3 rounded-xl border p-3.5">
+        <AdminField label="Tên phòng chiếu" htmlFor="rm-name" required>
+          <input id="rm-name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: Phòng 6 - IMAX" className={ADM_INPUT_CLS} />
+        </AdminField>
+        <AdminField label="Định dạng chiếu" htmlFor="rm-fmt" required>
+          <select id="rm-fmt" value={format} onChange={(e) => setFormat(e.target.value)} className={ADM_SELECT_CLS}>
+            {FORMATS.map((f) => <option key={f} value={f}>{f}</option>)}
+          </select>
+        </AdminField>
+        <div className="grid grid-cols-2 gap-2.5">
+          <AdminField label="Số hàng ghế" htmlFor="rm-rows" required>
+            <input id="rm-rows" type="number" min={4} max={14} required value={rowsCount} onChange={(e) => setRowsCount(e.target.value)} className={ADM_INPUT_CLS} />
+          </AdminField>
+          <AdminField label="Số cột ghế" htmlFor="rm-cols" required>
+            <input id="rm-cols" type="number" min={6} max={16} required value={colsCount} onChange={(e) => setColsCount(e.target.value)} className={ADM_INPUT_CLS} />
+          </AdminField>
         </div>
-        <Button type="submit" size="sm" disabled={createRoom.isPending} className="col-span-2">Thêm phòng chiếu</Button>
+        <p className="adm-muted text-[11px] font-semibold tabular-nums">
+          Sức chứa dự kiến: <strong className="text-[#034EA2]">{formatNumberVN(totalCapacity)} ghế</strong> ({Number(rowsCount) >= 9 ? 'Có hàng Sweetbox' : 'Sơ đồ tiêu chuẩn'})
+        </p>
+        <button type="submit" disabled={createRoom.isPending} className={`${ADM_BTN_PRIMARY} w-full`}>
+          Thêm phòng chiếu
+        </button>
       </form>
 
-      {isLoading ? <p className="text-neutral-500">Đang tải phòng...</p> : (
-        <div className="divide-y divide-neutral-100">
+      {isLoading ? <p className="adm-muted">Đang tải danh sách phòng...</p> : (
+        <div className="divide-y divide-[var(--adm-border-subtle)]">
           {rooms.map((r) => (
-            <div key={r.id} className="flex items-center justify-between py-2">
-              <div>
-                <p className="font-bold">{r.name} <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] text-[#034EA2]">{r.format}</span></p>
-                <p className="text-[11px] text-neutral-500">{r.rowsCount} hàng × {r.colsCount} cột ({r.totalSeats} ghế · {r.rowsCount >= 9 ? 'Có Sweetbox' : 'Tiêu chuẩn'})</p>
+            <div key={r.id} className="flex items-center justify-between gap-2 py-2.5">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <p className="font-bold">{r.name}</p>
+                  <AdminStatusBadge label={r.format} tone="blue" dot={false} />
+                </div>
+                <p className="adm-muted mt-0.5 text-[11px] tabular-nums">
+                  {r.rowsCount} hàng × {r.colsCount} cột ({formatNumberVN(r.totalSeats)} ghế · {r.rowsCount >= 9 ? 'Có Sweetbox' : 'Tiêu chuẩn'})
+                </p>
               </div>
-              <button type="button" onClick={() => void handleRename(r.id, r.name)} className="rounded border border-neutral-300 px-2 py-1 text-[11px] font-semibold hover:bg-neutral-50">Đánh dấu</button>
+              <button
+                type="button"
+                onClick={() => handleRenamePrompt(r.id, r.name)}
+                className={`${ADM_BTN_OUTLINE} shrink-0 px-2.5 py-1 text-[11px]`}
+              >
+                <Pencil className="h-3 w-3" /> Đổi tên
+              </button>
             </div>
           ))}
         </div>
