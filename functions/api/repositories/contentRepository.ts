@@ -10,7 +10,7 @@ interface ArticleRow { id: string; title: string; slug: string; image: string; l
 interface BannerRow { id: string; title: string; image_url: string; link_url: string; trailer?: string; }
 
 export async function listCombos(db: D1Database): Promise<ComboRecord[]> {
-  return queryAll<ComboRecord>(db, 'SELECT id, name, description, price, image FROM combos WHERE is_active = 1 ORDER BY name');
+  return queryAll<ComboRecord>(db, 'SELECT id, name, description, price, image FROM combos WHERE is_active = 1 ORDER BY sort_order ASC, name ASC');
 }
 
 export async function listPromotions(db: D1Database): Promise<PromotionRecord[]> {

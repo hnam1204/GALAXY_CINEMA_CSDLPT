@@ -5,13 +5,19 @@ import { useBookingStore } from '../model/bookingStore';
 import { loadShowtimeHold } from '../model/holdStorage';
 import { useShowtimeSeats } from '../model/useBookingQueries';
 
-function getSeatMeta(row: string, p: { basePrice: number; vipPrice: number; sweetboxPrice: number }) {
+function getSeatMeta(row: string, p: { basePrice: number; vipPrice: number; sweetboxPrice: number; seatConfig?: { vipRows: string[]; sweetboxRows: string[] } | null }) {
+  if (p.seatConfig) {
+    if (p.seatConfig.sweetboxRows.includes(row)) return { type: 'couple' as const, price: Math.round(p.sweetboxPrice / 2) };
+    if (p.seatConfig.vipRows.includes(row)) return { type: 'vip' as const, price: p.vipPrice };
+    return { type: 'standard' as const, price: p.basePrice };
+  }
   if (row === 'I') return { type: 'couple' as const, price: Math.round(p.sweetboxPrice / 2) };
   if (row >= 'D' && row <= 'H') return { type: 'vip' as const, price: p.vipPrice };
   return { type: 'standard' as const, price: p.basePrice };
 }
 
-function getSeatStyle(isSold: boolean, isHeld: boolean, isSelected: boolean, type: 'standard' | 'vip' | 'couple') {
+function getSeatStyle(isDisabled: boolean, isSold: boolean, isHeld: boolean, isSelected: boolean, type: 'standard' | 'vip' | 'couple') {
+  if (isDisabled) return 'cursor-not-allowed border-red-200 bg-red-50 text-red-400';
   if (isSold) return 'cursor-not-allowed border-neutral-300 bg-neutral-300 text-neutral-500';
   if (isHeld) return 'cursor-not-allowed border-amber-300 bg-amber-100 text-amber-700';
   if (isSelected) return 'border-[#f58020] bg-[#f58020] font-bold text-white';
@@ -49,23 +55,19 @@ export function Step2SeatMap() {
   }, [seatMap, selectedSeats.length, toggleSeat]);
 
   if (isLoading) return <QueryLoadingState />;
-  if (isError || !seatMap) {
-    return (
-      <QueryErrorState message="Không thể tải sơ đồ ghế suất chiếu." onRetry={() => refetch()} />
-    );
-  }
+  if (isError || !seatMap) return <QueryErrorState message="Không thể tải sơ đồ ghế suất chiếu." onRetry={() => refetch()} />;
 
+  const disabledSet = new Set(seatMap.disabledSeats ?? []);
   const soldSet = new Set(seatMap.soldSeats);
   const heldSet = new Set(seatMap.heldSeats);
-  const blockedSet = new Set([...seatMap.soldSeats, ...seatMap.heldSeats]);
+  const blockedSet = new Set([...seatMap.soldSeats, ...seatMap.heldSeats, ...disabledSet]);
 
   const handleSeatClick = (row: string, col: number) => {
     const id = `${row}${col}`;
     const targetIds = getSweetboxPair(id) ?? [id];
     if (targetIds.some((seatId) => blockedSet.has(seatId))) return;
     const selectedIds = selectedSeats.map((seat) => seat.id);
-    const removing = targetIds.every((seatId) => selectedIds.includes(seatId));
-    if (removing) {
+    if (targetIds.every((seatId) => selectedIds.includes(seatId))) {
       toggleSeat({ id, row, col, ...getSeatMeta(row, seatMap) });
       setSeatError('');
       return;
@@ -104,6 +106,7 @@ export function Step2SeatMap() {
                   const id = `${row}${col}`;
                   const sweetboxPair = getSweetboxPair(id);
                   const pairBlocked = sweetboxPair?.some((seatId) => blockedSet.has(seatId)) ?? false;
+                  const isDisabled = disabledSet.has(id);
                   const isSold = soldSet.has(id) || pairBlocked;
                   const isHeld = heldSet.has(id) || pairBlocked;
                   const isSelected = selectedSeats.some((seat) => seat.id === id);
@@ -112,11 +115,12 @@ export function Step2SeatMap() {
                     <button
                       key={id}
                       type="button"
-                      disabled={isSold || isHeld}
+                      disabled={isDisabled || isSold || isHeld}
+                      title={isDisabled ? `Ghế ${id} đang bảo trì` : undefined}
                       onClick={() => handleSeatClick(row, col)}
-                      className={`h-7 w-7 rounded border text-[11px] transition ${getSeatStyle(isSold, isHeld, isSelected, meta.type)}`}
+                      className={`h-7 w-7 rounded border text-[11px] transition-colors ${getSeatStyle(isDisabled, isSold, isHeld, isSelected, meta.type)}`}
                     >
-                      {col}
+                      {isDisabled ? '×' : col}
                     </button>
                   );
                 })}
@@ -128,19 +132,16 @@ export function Step2SeatMap() {
       </div>
       <div className="mx-auto max-w-md pt-2">
         <div className="h-1.5 w-full rounded-full bg-[#f58020]/70" />
-        <p className="mt-1.5 text-center text-xs font-semibold uppercase tracking-widest text-neutral-400">
-          Màn hình
-        </p>
+        <p className="mt-1.5 text-center text-xs font-semibold uppercase tracking-widest text-neutral-400">Màn hình</p>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-4 border-t border-neutral-100 pt-4 text-xs text-neutral-600">
         <span>◼ Đã bán</span>
         <span className="text-amber-600">◼ Đang giữ</span>
         <span className="text-[#f58020]">◼ Đang chọn</span>
+        {disabledSet.size > 0 && <span className="text-red-500">× Bảo trì</span>}
         <span>□ Thường ({Math.round(seatMap.basePrice / 1000)}k)</span>
         <span className="text-[#034ea2]">□ VIP ({Math.round(seatMap.vipPrice / 1000)}k)</span>
-        {seatMap.rows.includes('I') && (
-          <span className="text-pink-700">□ Sweetbox ({Math.round(seatMap.sweetboxPrice / 1000)}k)</span>
-        )}
+        {seatMap.rows.includes('I') && <span className="text-pink-700">□ Sweetbox ({Math.round(seatMap.sweetboxPrice / 1000)}k)</span>}
       </div>
     </div>
   );

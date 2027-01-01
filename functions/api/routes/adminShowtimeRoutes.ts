@@ -5,6 +5,7 @@ import { enforceAuthRateLimit } from '../lib/rateLimit';
 import { ApiError, success } from '../lib/response';
 import { requireAuth, requireRole } from '../middleware/auth';
 import { createAdminShowtimesBatch } from '../repositories/adminShowtimeBatchRepository';
+import { getAdminShowtimeSeatMap } from '../repositories/adminRoomSeatMapRepository';
 import { listAdminShowtimes, updateAdminShowtimeStatus } from '../repositories/adminShowtimeListRepository';
 import { cleanupShowtimeOverlaps, scanShowtimeOverlaps } from '../repositories/adminShowtimeOverlapRepository';
 import { assertShowtimeDateIsValid, getAuditActorMeta, parseJson } from './adminRouteShared';
@@ -31,8 +32,13 @@ const batchShowtimeSchema = z.object({
   times: z.array(z.string().trim().regex(timeRe)).min(1).max(10),
   format: z.string().trim().min(2).max(60).default('2D Phụ Đề'),
   basePrice: z.number().int().min(10000).max(1000000).default(95000),
+  vipPrice: z.number().int().min(10000).max(1000000).optional(),
+  sweetboxPrice: z.number().int().min(10000).max(1000000).optional(),
   skipConflicts: z.boolean().default(true),
-});
+}).refine(
+  (v) => (v.vipPrice === undefined || v.vipPrice >= v.basePrice) && (v.sweetboxPrice === undefined || v.sweetboxPrice >= v.basePrice),
+  'Giá VIP và Sweetbox không được thấp hơn giá Thường',
+);
 
 const updateStatusSchema = z.object({
   status: z.enum(['OPEN', 'CLOSED', 'CANCELLED']),
@@ -63,6 +69,10 @@ export function registerAdminShowtimeRoutes(app: Hono<AppEnv>) {
     const isAdmin = context.get('user')?.role === 'ADMIN';
     return success(context, await listAdminShowtimes(context.env.DB, query, isAdmin));
   });
+
+  app.get('/admin/showtimes/:id/seat-map', requireAuth, requireRole(['ADMIN', 'STAFF']), async (context) => (
+    success(context, await getAdminShowtimeSeatMap(context.env.DB, context.req.param('id')))
+  ));
 
   app.get('/admin/showtimes/overlaps', ...adminOnly, async (context) => {
     const query = cleanQuery(context.req.query(), overlapQuerySchema);

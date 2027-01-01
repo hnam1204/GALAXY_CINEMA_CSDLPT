@@ -28,6 +28,21 @@ export function buildCompatStatements(snapshot) {
   if (!snapshot.cinemaCols.has('is_active')) {
     stmts.push('ALTER TABLE cinemas ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1');
   }
+  if (snapshot.roomCols && !snapshot.roomCols.has('seat_config_json')) {
+    stmts.push('ALTER TABLE rooms ADD COLUMN seat_config_json TEXT NULL');
+  }
+  if (snapshot.roomCols && !snapshot.roomCols.has('disabled_seats_json')) {
+    stmts.push("ALTER TABLE rooms ADD COLUMN disabled_seats_json TEXT NOT NULL DEFAULT '[]'");
+  }
+  if (snapshot.voucherCols && !snapshot.voucherCols.has('max_discount')) {
+    stmts.push('ALTER TABLE vouchers ADD COLUMN max_discount INTEGER NULL');
+  }
+  if (snapshot.comboCols && !snapshot.comboCols.has('category')) {
+    stmts.push("ALTER TABLE combos ADD COLUMN category TEXT NOT NULL DEFAULT 'COMBO'");
+  }
+  if (snapshot.comboCols && !snapshot.comboCols.has('sort_order')) {
+    stmts.push('ALTER TABLE combos ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0');
+  }
   if (snapshot.legacyEndedCount > 0) {
     stmts.push("UPDATE movies SET is_ended = 1, status = 'showing' WHERE status = 'ended'");
   }
@@ -48,6 +63,9 @@ export function applySchemaCompatSqlite(db) {
   const stmts = buildCompatStatements({
     movieCols: colSet('movies'),
     cinemaCols: colSet('cinemas'),
+    roomCols: colSet('rooms'),
+    voucherCols: colSet('vouchers'),
+    comboCols: colSet('combos'),
     indexes,
     legacyEndedCount: Number(legacyRow?.n ?? 0),
   });
@@ -75,6 +93,9 @@ function main() {
   const stmts = buildCompatStatements({
     movieCols: colSet('movies'),
     cinemaCols: colSet('cinemas'),
+    roomCols: colSet('rooms'),
+    voucherCols: colSet('vouchers'),
+    comboCols: colSet('combos'),
     indexes,
     legacyEndedCount: Number(legacy[0]?.n ?? 0),
   });

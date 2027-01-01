@@ -12,6 +12,7 @@ import {
   updateAdminCinema,
   updateAdminRoom,
 } from '../repositories/adminCinemaRepository';
+import { updateAdminRoomSeatMap } from '../repositories/adminRoomSeatMapRepository';
 import { getAuditActorMeta, parseJson } from './adminRouteShared';
 
 const createCinemaSchema = z.object({
@@ -50,6 +51,14 @@ const updateRoomSchema = z.object({
   colsCount: z.number().int().min(6).max(16).optional(),
 });
 
+const seatMapPatchSchema = z.object({
+  disabledSeats: z.array(z.string().trim().regex(/^[A-Z]\d{1,2}$/)).max(200).optional(),
+  seatConfig: z.object({
+    vipRows: z.array(z.string().trim().regex(/^[A-Z]$/)).max(14),
+    sweetboxRows: z.array(z.string().trim().regex(/^[A-Z]$/)).max(14),
+  }).nullable().optional(),
+});
+
 export function registerAdminCinemaRoutes(app: Hono<AppEnv>) {
   const adminOnly = [requireAuth, requireRole(['ADMIN'])] as const;
 
@@ -85,5 +94,12 @@ export function registerAdminCinemaRoutes(app: Hono<AppEnv>) {
     await enforceAuthRateLimit(context.env.DB, `admin-catalog:${audit.actorUserId}`, 60, 15);
     const input = await parseJson(context.req.raw, updateRoomSchema);
     return success(context, await updateAdminRoom(context.env.DB, context.req.param('id'), input, audit));
+  });
+
+  app.patch('/admin/rooms/:id/seat-map', ...adminOnly, async (context) => {
+    const audit = getAuditActorMeta(context);
+    await enforceAuthRateLimit(context.env.DB, `admin-catalog:${audit.actorUserId}`, 60, 15);
+    const input = await parseJson(context.req.raw, seatMapPatchSchema);
+    return success(context, await updateAdminRoomSeatMap(context.env.DB, context.req.param('id'), input, audit));
   });
 }

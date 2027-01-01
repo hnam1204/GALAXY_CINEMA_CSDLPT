@@ -58,7 +58,7 @@ export async function findVoucherByCode(
 ): Promise<VoucherRecord | null> {
   return queryFirst<VoucherRecord>(
     db,
-    `SELECT code, discount_type, value, min_order, max_usage, used_count, valid_from, valid_to, is_active, owner_user_id
+    `SELECT code, discount_type, value, min_order, max_usage, used_count, valid_from, valid_to, is_active, owner_user_id, max_discount
      FROM vouchers WHERE upper(code) = upper(?) LIMIT 1`,
     code,
   );

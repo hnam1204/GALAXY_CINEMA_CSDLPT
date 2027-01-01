@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { Grid3X3, Pencil } from 'lucide-react';
 import { mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
-import type { AdminCinemaRecord } from '../../api/adminCatalogApi';
+import type { AdminCinemaRecord, AdminRoomRecord } from '../../api/adminCatalogApi';
 import {
   useAdminCinemaRoomsList,
   useCreateRoomMutation,
@@ -11,6 +11,7 @@ import {
   ADM_BTN_OUTLINE, ADM_BTN_PRIMARY, ADM_INPUT_CLS, ADM_SELECT_CLS,
   AdminField, AdminStatusBadge, formatNumberVN,
 } from '../kit';
+import { AdminRoomSeatMapModal } from './AdminRoomSeatMapModal';
 
 const FORMATS = ['2D', '2D Phụ Đề', 'IMAX', '4DX', 'Dolby Atmos'];
 
@@ -22,6 +23,7 @@ export function AdminCinemaRoomsPanel({ cinema }: { cinema: AdminCinemaRecord | 
   const [format, setFormat] = useState('2D');
   const [rowsCount, setRowsCount] = useState('9');
   const [colsCount, setColsCount] = useState('10');
+  const [seatMapRoom, setSeatMapRoom] = useState<AdminRoomRecord | null>(null);
 
   if (!cinema) {
     return (
@@ -103,22 +105,25 @@ export function AdminCinemaRoomsPanel({ cinema }: { cinema: AdminCinemaRecord | 
                 <div className="flex flex-wrap items-center gap-1.5">
                   <p className="font-bold">{r.name}</p>
                   <AdminStatusBadge label={r.format} tone="blue" dot={false} />
+                  {r.disabledSeats?.length > 0 && <AdminStatusBadge label={`${r.disabledSeats.length} bảo trì`} tone="red" dot={false} />}
                 </div>
                 <p className="adm-muted mt-0.5 text-[11px] tabular-nums">
                   {r.rowsCount} hàng × {r.colsCount} cột ({formatNumberVN(r.totalSeats)} ghế · {r.rowsCount >= 9 ? 'Có Sweetbox' : 'Tiêu chuẩn'})
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => handleRenamePrompt(r.id, r.name)}
-                className={`${ADM_BTN_OUTLINE} shrink-0 px-2.5 py-1 text-[11px]`}
-              >
-                <Pencil className="h-3 w-3" /> Đổi tên
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button type="button" onClick={() => setSeatMapRoom(r)} className="inline-flex items-center gap-1 rounded-lg border border-[#034EA2] px-2.5 py-1 text-[11px] font-bold text-[#034EA2] transition-colors hover:bg-[#034EA2]/10">
+                  <Grid3X3 className="h-3 w-3" /> Sơ đồ ghế
+                </button>
+                <button type="button" onClick={() => handleRenamePrompt(r.id, r.name)} className={`${ADM_BTN_OUTLINE} px-2 py-1 text-[11px]`} aria-label={`Đổi tên ${r.name}`}>
+                  <Pencil className="h-3 w-3" />
+                </button>
+              </div>
             </div>
           ))}
         </div>
       )}
+      <AdminRoomSeatMapModal room={seatMapRoom} cinemaName={cinema.name} onClose={() => setSeatMapRoom(null)} />
     </div>
   );
 }

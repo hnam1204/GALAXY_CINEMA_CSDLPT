@@ -22,11 +22,14 @@ const voucherQuerySchema = z.object({
   isActive: z.enum(['true', 'false', '1', '0']).optional(),
   q: z.string().trim().max(64).optional(),
 });
+const comboCategoryEnum = z.enum(['COMBO', 'POPCORN', 'DRINK', 'SNACK']);
 const createComboSchema = z.object({
   name: z.string().trim().min(2).max(120),
   description: z.string().trim().max(400).default(''),
   price: z.number().int().min(1000).max(5000000),
   imageUrl: z.string().trim().max(300).default(''),
+  category: comboCategoryEnum.default('COMBO'),
+  sortOrder: z.number().int().min(0).max(999).default(0),
   isActive: z.boolean().default(true),
 });
 const updateComboSchema = z.object({
@@ -34,6 +37,8 @@ const updateComboSchema = z.object({
   description: z.string().trim().max(400).optional(),
   price: z.number().int().min(1000).max(5000000).optional(),
   imageUrl: z.string().trim().max(300).optional(),
+  category: comboCategoryEnum.optional(),
+  sortOrder: z.number().int().min(0).max(999).optional(),
   isActive: z.boolean().optional(),
 });
 

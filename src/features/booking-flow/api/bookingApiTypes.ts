@@ -10,6 +10,8 @@ export interface ShowtimeSeatsResponse {
   soldSeats: string[];
   heldSeats: string[];
   myHeldSeats: string[];
+  disabledSeats?: string[];
+  seatConfig?: { vipRows: string[]; sweetboxRows: string[] } | null;
 }
 
 export interface HoldSeatsResponse {

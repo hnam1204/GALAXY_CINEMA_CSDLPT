@@ -37,6 +37,8 @@ async function buildQuote(db: D1Database, userId: string, input: QuoteInput) {
   const seatMap = await getShowtimeSeatMap(db, input.showtimeId);
   if (!seatMap) throw new ApiError(404, 'SHOWTIME_NOT_FOUND', 'Không tìm thấy suất chiếu');
   assertSeatCodesExist(seatMap.rows, seatMap.cols, seats);
+  const disabledSet = new Set(seatMap.disabledSeats);
+  if (seats.some((s) => disabledSet.has(s))) throw new ApiError(400, 'SEAT_DISABLED', 'Ghế bạn chọn đang tạm khóa bảo trì');
   const [comboCatalog, voucher, balance] = await Promise.all([
     loadActiveCombos(db),
     input.voucherCode ? findVoucherByCode(db, input.voucherCode) : Promise.resolve(null),
@@ -48,7 +50,7 @@ async function buildQuote(db: D1Database, userId: string, input: QuoteInput) {
   if (input.voucherCode) await assertVoucherNotUsedByUser(db, userId, input.voucherCode);
   return calculateBookingQuote({
     seats,
-    seatPrices: prices,
+    seatPrices: { ...prices, seatConfig: seatMap.seatConfig },
     requestedCombos: input.combos,
     comboCatalog,
     voucher,

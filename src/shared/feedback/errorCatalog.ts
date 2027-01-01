@@ -66,6 +66,7 @@ export const ERROR_CATALOG: Readonly<Record<string, MappedFeedback>> = {
   DB_UNAVAILABLE: warning('Không thể tải dữ liệu lúc này. Vui lòng thử lại sau.'),
   INVALID_SEAT_CODE: warning('Mã ghế không hợp lệ. Vui lòng chọn lại ghế.'),
   INVALID_SEAT: warning('Ghế không có trong phòng chiếu này. Vui lòng chọn lại.'),
+  SEAT_DISABLED: warning('Ghế này đang tạm khóa bảo trì. Vui lòng chọn ghế khác.'),
   ORPHAN_SEAT: warning('Không được để trống 1 ghế lẻ giữa hàng hoặc sát lối đi.'),
   INVALID_VOUCHER: warning('Mã ưu đãi không tồn tại hoặc không còn khả dụng.'),
   VOUCHER_INACTIVE: warning('Mã ưu đãi đã ngừng áp dụng.'),
@@ -98,4 +99,5 @@ export const ERROR_CATALOG: Readonly<Record<string, MappedFeedback>> = {
   BANNER_NOT_FOUND: warning('Không tìm thấy banner yêu cầu.'),
   PROMOTION_SLUG_EXISTS: warning('Slug khuyến mãi đã tồn tại. Vui lòng chọn slug khác.'),
   ARTICLE_SLUG_EXISTS: warning('Slug bài viết đã tồn tại. Vui lòng chọn slug khác.'),
+  SEAT_HAS_ACTIVE_BOOKING: warning('Ghế đang có vé đã thanh toán hoặc chờ thanh toán, không thể khóa bảo trì.'),
 };

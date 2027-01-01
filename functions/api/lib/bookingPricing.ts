@@ -22,6 +22,12 @@ export const MIN_PAYABLE_AMOUNT = 10_000;
 
 export function priceSeat(seatCode: string, prices: SeatPriceConfig): PricedSeat {
   const row = seatCode.charAt(0).toUpperCase();
+  const cfg = prices.seatConfig;
+  if (cfg) {
+    if (cfg.sweetboxRows.includes(row)) return { seatCode, seatType: 'couple', price: Math.round(prices.sweetboxPrice / 2) };
+    if (cfg.vipRows.includes(row)) return { seatCode, seatType: 'vip', price: prices.vipPrice };
+    return { seatCode, seatType: 'standard', price: prices.basePrice };
+  }
   if (row === 'I' && getSweetboxPair(seatCode)) {
     return { seatCode, seatType: 'couple', price: Math.round(prices.sweetboxPrice / 2) };
   }

@@ -1,3 +1,8 @@
+export interface RoomSeatConfig {
+  vipRows: string[];
+  sweetboxRows: string[];
+}
+
 export interface ShowtimeSeatMap {
   showtimeId: string;
   format: string;
@@ -10,4 +15,6 @@ export interface ShowtimeSeatMap {
   soldSeats: string[];
   heldSeats: string[];
   myHeldSeats: string[];
+  disabledSeats: string[];
+  seatConfig: RoomSeatConfig | null;
 }

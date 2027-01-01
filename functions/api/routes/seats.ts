@@ -8,33 +8,21 @@ import { assertSeatCodesExist } from '../lib/seatValidation';
 import { optionalAuth, requireAuth } from '../middleware/auth';
 import { findActivePendingBooking, throwActivePendingBooking } from '../repositories/bookingLifecycleRepository';
 import { assertBookableShowtime } from '../repositories/bookingRepository';
-import {
-  getShowtimeSeatMap,
-  holdSeatsAtomic,
-  releaseSeatHold,
-} from '../repositories/seatHoldRepository';
+import { getShowtimeSeatMap, holdSeatsAtomic, releaseSeatHold } from '../repositories/seatHoldRepository';
 
 const holdSeatsSchema = z.object({
-  seats: z
-    .array(z.string().trim().regex(/^[A-Z]\d{1,2}$/, 'Mã ghế không hợp lệ'))
-    .min(1, 'Vui lòng chọn ít nhất 1 ghế')
-    .max(8, 'Mỗi lượt đặt tối đa 8 ghế'),
+  seats: z.array(z.string().trim().regex(/^[A-Z]\d{1,2}$/, 'Mã ghế không hợp lệ')).min(1, 'Vui lòng chọn ít nhất 1 ghế').max(8, 'Mỗi lượt đặt tối đa 8 ghế'),
   holdToken: z.string().trim().min(8).max(128).optional(),
 });
 
-const releaseSchema = z.object({
-  holdToken: z.string().trim().min(8).max(128),
-});
+const releaseSchema = z.object({ holdToken: z.string().trim().min(8).max(128) });
 
 export function registerSeatRoutes(app: Hono<AppEnv>) {
   app.get('/showtimes/:id/seats', optionalAuth, async (context) => {
     const showtimeId = context.req.param('id');
     const holdToken = context.req.query('holdToken') || undefined;
-    const userId = context.get('user')?.id;
-    const seatMap = await getShowtimeSeatMap(context.env.DB, showtimeId, holdToken, userId);
-    if (!seatMap) {
-      throw new ApiError(404, 'SHOWTIME_NOT_FOUND', 'Không tìm thấy suất chiếu');
-    }
+    const seatMap = await getShowtimeSeatMap(context.env.DB, showtimeId, holdToken, context.get('user')?.id);
+    if (!seatMap) throw new ApiError(404, 'SHOWTIME_NOT_FOUND', 'Không tìm thấy suất chiếu');
     return success(context, seatMap);
   });
 
@@ -73,7 +61,12 @@ export function registerSeatRoutes(app: Hono<AppEnv>) {
 
     assertSeatCodesExist(seatMap.rows, seatMap.cols, uniqueSeats, 'INVALID_SEAT');
 
-    const occupiedByOthers = new Set([...seatMap.soldSeats, ...seatMap.heldSeats]);
+    const disabledSet = new Set(seatMap.disabledSeats);
+    for (const seat of uniqueSeats) {
+      if (disabledSet.has(seat)) throw new ApiError(400, 'SEAT_DISABLED', `Ghế ${seat} đang tạm khóa bảo trì`);
+    }
+
+    const occupiedByOthers = new Set([...seatMap.soldSeats, ...seatMap.heldSeats, ...seatMap.disabledSeats]);
     for (const seat of uniqueSeats) {
       if (occupiedByOthers.has(seat)) {
         throw new ApiError(409, 'SEAT_UNAVAILABLE', `Ghế ${seat} đã có người giữ hoặc đặt`);

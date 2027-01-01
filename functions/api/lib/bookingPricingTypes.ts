@@ -2,6 +2,7 @@ export interface SeatPriceConfig {
   basePrice: number;
   vipPrice: number;
   sweetboxPrice: number;
+  seatConfig?: { vipRows: string[]; sweetboxRows: string[] } | null;
 }
 
 export interface PricedSeat {

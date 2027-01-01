@@ -17,7 +17,9 @@ import { getAuditActorMeta, parseJson } from './adminRouteShared';
 const dateRe = /^\d{4}-\d{2}-\d{2}$/;
 const statusEnum = z.enum(['showing', 'comingSoon', 'coming_soon', 'ended']);
 const imgPath = z.string().trim().min(1).max(500).refine((v) => v.startsWith('/') || /^https?:\/\//i.test(v), 'Đường dẫn ảnh không hợp lệ');
+const trailerUrl = z.string().trim().max(300).refine((v) => v === '' || /^https?:\/\//i.test(v), 'URL trailer phải bắt đầu bằng http:// hoặc https://');
 
+const strList = z.array(z.string().trim().min(1).max(80)).max(20);
 const createMovieFullSchema = z.object({
   slug: z.string().trim().min(2).max(120).regex(/^[a-z0-9-]+$/, 'Slug chỉ gồm chữ thường, số và dấu gạch ngang'),
   name: z.string().trim().min(2).max(180),
@@ -27,9 +29,15 @@ const createMovieFullSchema = z.object({
   startDate: z.string().trim().regex(dateRe).default(() => getVnNowDate()),
   status: statusEnum.default('showing'),
   isFeatured: z.boolean().default(false),
+  isImax: z.boolean().default(false),
+  country: z.string().trim().max(80).default(''),
+  directors: strList.default([]),
+  actors: strList.default([]),
+  categories: strList.default([]),
+  producers: strList.default([]),
   imagePortrait: imgPath.default('/fallback-poster.svg'),
   imageLandscape: imgPath.default('/fallback-banner.svg'),
-  trailer: z.string().trim().max(300).default(''),
+  trailer: trailerUrl.default(''),
   description: z.string().max(2000).default(''),
 });
 
@@ -41,9 +49,15 @@ const updateMovieSchema = z.object({
   startDate: z.string().trim().regex(dateRe).optional(),
   status: statusEnum.optional(),
   isFeatured: z.boolean().optional(),
+  isImax: z.boolean().optional(),
+  country: z.string().trim().max(80).optional(),
+  directors: strList.optional(),
+  actors: strList.optional(),
+  categories: strList.optional(),
+  producers: strList.optional(),
   imagePortrait: imgPath.optional(),
   imageLandscape: imgPath.optional(),
-  trailer: z.string().trim().max(300).optional(),
+  trailer: trailerUrl.optional(),
   description: z.string().max(2000).optional(),
 });
 

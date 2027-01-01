@@ -36,7 +36,7 @@ function parseQuery<T>(raw: Record<string, string>, schema: z.ZodType<T>): T {
   }
   const parsed = schema.safeParse(cleaned);
   if (!parsed.success) {
-    throw new ApiError(400, 'INVALID_QUERY', parsed.error.issues[0]?.message || 'Tham số truy vấn không hợp lệ');
+    throw new ApiError(400, 'INVALID_QUERY', 'Tham số truy vấn không hợp lệ.');
   }
   return parsed.data;
 }

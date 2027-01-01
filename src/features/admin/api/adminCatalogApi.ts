@@ -1,39 +1,14 @@
 import { httpClient } from '@/shared/api/httpClient';
 import type { PaginatedAdminList } from './adminApiTypes';
+import type {
+  AdminCinemaRecord, AdminComboRecord, AdminMovieRecord, AdminRoomRecord,
+  AdminShowtimeRecord, AdminShowtimeSeatMapResponse, OverlapScanResult, RoomSeatConfig,
+} from './adminCatalogApiTypes';
 
-export interface AdminMovieRecord {
-  id: string; slug: string; name: string; age: string; duration: number; startDate: string;
-  status: 'showing' | 'comingSoon' | 'ended'; isFeatured: boolean;
-  imagePortrait: string; imageLandscape: string; trailer: string; description: string;
-  openShowtimesCount: number;
-}
-
-export interface AdminCinemaRecord {
-  id: string; slug: string; name: string; region: string; address: string;
-  lat: number | null; lng: number | null; isActive: boolean;
-  roomsCount: number; openShowtimesCount: number;
-}
-
-export interface AdminRoomRecord {
-  id: string; cinemaId: string; name: string; format: string;
-  rowsCount: number; colsCount: number; totalSeats: number;
-}
-
-export interface AdminShowtimeRecord {
-  id: string; movieId: string; movieName: string; cinemaId: string; cinemaName: string;
-  roomId: string; roomName: string; showDate: string; showTime: string; format: string;
-  status: 'OPEN' | 'CLOSED' | 'CANCELLED'; soldSeatsCount: number; pendingSeatsCount: number;
-  totalSeats: number; basePrice?: number; vipPrice?: number; sweetboxPrice?: number;
-}
-
-export interface AdminComboRecord {
-  id: string; name: string; description: string; price: number; imageUrl: string; isActive: boolean;
-}
-
-export interface OverlapScanResult {
-  totalOverlapPairs: number; cleanableCount: number; protectedCount: number;
-  samples: { roomName: string; cinemaName: string; keepId: string; keepSlot: string; conflictId: string; conflictSlot: string; canClean: boolean }[];
-}
+export type {
+  AdminCinemaRecord, AdminComboCategory, AdminComboRecord, AdminMovieRecord, AdminRoomRecord,
+  AdminShowtimeRecord, AdminShowtimeSeatMapResponse, OverlapScanResult, RoomSeatConfig,
+} from './adminCatalogApiTypes';
 
 function toQs(params: Record<string, string | number | boolean | undefined>): string {
   const qs = new URLSearchParams();
@@ -73,10 +48,21 @@ export function createAdminRoomReq(payload: Record<string, unknown>) {
 export function updateAdminRoomReq(id: string, payload: Record<string, unknown>) {
   return httpClient<{ id: string; updated: true }>(`/api/admin/rooms/${encodeURIComponent(id)}`, { method: 'PATCH', json: payload });
 }
+export function updateAdminRoomSeatMapReq(id: string, payload: { disabledSeats: string[]; seatConfig: RoomSeatConfig | null }) {
+  return httpClient<{ id: string; disabledSeats: string[]; seatConfig: RoomSeatConfig | null }>(
+    `/api/admin/rooms/${encodeURIComponent(id)}/seat-map`, { method: 'PATCH', json: payload },
+  );
+}
 export function fetchAdminShowtimesPaged(params: { page: number; limit?: number; cinemaId?: string; roomId?: string; movieId?: string; dateFrom?: string; dateTo?: string; status?: string }, signal?: AbortSignal) {
   return httpClient<PaginatedAdminList<AdminShowtimeRecord>>(`/api/admin/showtimes${toQs({ ...params })}`, { signal });
 }
-export function batchCreateShowtimesReq(payload: { movieId: string; cinemaId: string; roomId: string; dates: string[]; times: string[]; format: string; basePrice: number; skipConflicts: boolean }) {
+export function fetchAdminShowtimeSeatMap(showtimeId: string, signal?: AbortSignal) {
+  return httpClient<AdminShowtimeSeatMapResponse>(`/api/admin/showtimes/${encodeURIComponent(showtimeId)}/seat-map`, { signal });
+}
+export function batchCreateShowtimesReq(payload: {
+  movieId: string; cinemaId: string; roomId: string; dates: string[]; times: string[]; format: string;
+  basePrice: number; vipPrice?: number; sweetboxPrice?: number; skipConflicts: boolean;
+}) {
   return httpClient<{ createdCount: number; skippedConflicts: { showDate: string; showTime: string; reason: string }[] }>('/api/admin/showtimes/batch', { method: 'POST', json: payload });
 }
 export function updateShowtimeStatusReq(id: string, payload: { status: 'OPEN' | 'CLOSED' | 'CANCELLED'; reason?: string }) {

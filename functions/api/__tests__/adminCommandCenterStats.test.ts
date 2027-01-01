@@ -24,7 +24,7 @@ it('returns Cinema Command Center metrics for ADMIN and strictly strips financia
 
   // Isolate today's showtime to 'show' so occupancy ratePercent > 0 is deterministic
   sql.prepare("UPDATE showtimes SET status = 'CANCELLED' WHERE show_date = ? AND id != 'show'").run(todayVn);
-  sql.prepare("UPDATE showtimes SET show_date = ?, status = 'OPEN' WHERE id = 'show'").run(todayVn);
+  sql.prepare("UPDATE showtimes SET show_date = ?, show_time = '23:55', status = 'OPEN' WHERE id = 'show'").run(todayVn);
   const comboRow = sql.prepare('SELECT id FROM combos WHERE is_active = 1 LIMIT 1').get() as { id: string } | undefined;
   expect(comboRow?.id).toBeTruthy();
 

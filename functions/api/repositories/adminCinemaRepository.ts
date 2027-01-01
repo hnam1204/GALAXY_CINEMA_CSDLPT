@@ -2,6 +2,8 @@ import { queryAll, queryFirst } from '../lib/db';
 import { ApiError } from '../lib/response';
 import type { AuditActorMeta } from '../routes/adminRouteShared';
 import { buildAuditLogStatement } from './auditLogRepository';
+import { parseDisabledSeats, parseSeatConfig } from './seatHoldQueryRepository';
+import type { RoomSeatConfig } from './seatHoldTypes';
 
 export interface AdminCinemaItem {
   id: string; slug: string; name: string; region: string; address: string;
@@ -9,6 +11,7 @@ export interface AdminCinemaItem {
 }
 export interface AdminRoomItem {
   id: string; cinemaId: string; name: string; format: string; rowsCount: number; colsCount: number; totalSeats: number;
+  disabledSeats: string[]; seatConfig: RoomSeatConfig | null;
 }
 
 const ACTIVE_BOOKING_SQL = (col: 'cinema_id' | 'room_id') =>
@@ -34,9 +37,7 @@ export async function listAdminCinemas(db: D1Database): Promise<AdminCinemaItem[
 }
 
 export async function createAdminCinema(
-  db: D1Database,
-  input: { slug: string; name: string; region: string; address: string; lat?: number | null; lng?: number | null; isActive: boolean },
-  audit: AuditActorMeta,
+  db: D1Database, input: { slug: string; name: string; region: string; address: string; lat?: number | null; lng?: number | null; isActive: boolean }, audit: AuditActorMeta,
 ): Promise<{ id: string; slug: string }> {
   const id = `glx-${crypto.randomUUID().slice(0, 8)}`;
   try {
@@ -53,9 +54,7 @@ export async function createAdminCinema(
 }
 
 export async function updateAdminCinema(
-  db: D1Database, id: string,
-  input: Partial<{ name: string; region: string; address: string; lat: number | null; lng: number | null; isActive: boolean }>,
-  audit: AuditActorMeta,
+  db: D1Database, id: string, input: Partial<{ name: string; region: string; address: string; lat: number | null; lng: number | null; isActive: boolean }>, audit: AuditActorMeta,
 ): Promise<{ id: string; updated: true }> {
   const prev = await queryFirst<{ id: string; name: string; region: string; address: string; lat: number | null; lng: number | null; is_active: number }>(
     db, 'SELECT id, name, region, address, lat, lng, is_active FROM cinemas WHERE id = ? LIMIT 1', id,
@@ -75,10 +74,13 @@ export async function updateAdminCinema(
 }
 
 export async function listAdminCinemaRooms(db: D1Database, cinemaId: string): Promise<AdminRoomItem[]> {
-  const rows = await queryAll<{ id: string; cinema_id: string; name: string; format: string; rows_count: number; cols_count: number }>(
-    db, 'SELECT id, cinema_id, name, format, rows_count, cols_count FROM rooms WHERE cinema_id = ? ORDER BY name, id', cinemaId,
+  const rows = await queryAll<{ id: string; cinema_id: string; name: string; format: string; rows_count: number; cols_count: number; disabled_seats_json: string | null; seat_config_json: string | null }>(
+    db, 'SELECT id, cinema_id, name, format, rows_count, cols_count, disabled_seats_json, seat_config_json FROM rooms WHERE cinema_id = ? ORDER BY name, id', cinemaId,
   );
-  return rows.map((r) => ({ id: r.id, cinemaId: r.cinema_id, name: r.name, format: r.format, rowsCount: r.rows_count, colsCount: r.cols_count, totalSeats: r.rows_count * r.cols_count }));
+  return rows.map((r) => ({
+    id: r.id, cinemaId: r.cinema_id, name: r.name, format: r.format, rowsCount: r.rows_count, colsCount: r.cols_count,
+    totalSeats: r.rows_count * r.cols_count, disabledSeats: parseDisabledSeats(r.disabled_seats_json), seatConfig: parseSeatConfig(r.seat_config_json),
+  }));
 }
 
 export async function createAdminRoom(
@@ -92,7 +94,7 @@ export async function createAdminRoom(
       .bind(id, input.cinemaId, input.name, input.format, input.rowsCount, input.colsCount),
     buildAuditLogStatement(db, { ...audit, action: 'ROOM_CREATED', targetType: 'room', targetId: id, after: { id, ...input } }),
   ]);
-  return { id, ...input, totalSeats: input.rowsCount * input.colsCount };
+  return { id, ...input, totalSeats: input.rowsCount * input.colsCount, disabledSeats: [], seatConfig: null };
 }
 
 export async function updateAdminRoom(

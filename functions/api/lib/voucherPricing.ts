@@ -3,7 +3,7 @@ import { ApiError } from './response';
 export interface VoucherRecord {
   code: string; discount_type: 'FIXED' | 'PERCENT'; value: number; min_order: number;
   max_usage: number; used_count: number; valid_from: string | null; valid_to: string | null;
-  is_active: number; owner_user_id?: string | null;
+  is_active: number; owner_user_id?: string | null; max_discount?: number | null;
 }
 
 // Date-only campaigns use whole Vietnamese calendar days. D1 timestamps are UTC.
@@ -23,5 +23,7 @@ export function computeVoucherDiscount(voucher: VoucherRecord | null, subtotal: 
   if (voucher.max_usage > 0 && voucher.used_count >= voucher.max_usage) throw new ApiError(400, 'VOUCHER_EXHAUSTED', 'Mã khuyến mãi đã hết lượt sử dụng');
   if (subtotal < voucher.min_order) throw new ApiError(400, 'VOUCHER_MIN_ORDER', `Đơn hàng tối thiểu ${voucher.min_order.toLocaleString('vi-VN')} đ để dùng mã này`);
   const raw = voucher.discount_type === 'PERCENT' ? Math.floor((subtotal * voucher.value) / 100) : voucher.value;
-  return Math.min(subtotal, Math.max(0, raw));
+  const capped = voucher.discount_type === 'PERCENT' && voucher.max_discount && voucher.max_discount > 0
+    ? Math.min(raw, voucher.max_discount) : raw;
+  return Math.min(subtotal, Math.max(0, capped));
 }

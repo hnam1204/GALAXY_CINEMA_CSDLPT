@@ -56,6 +56,7 @@ export function createAdminVoucherRequest(payload: {
   discountType: 'FIXED' | 'PERCENT';
   value: number;
   minOrder: number;
+  maxDiscount?: number | null;
   maxUsage: number;
   validFrom: string;
   validTo: string;

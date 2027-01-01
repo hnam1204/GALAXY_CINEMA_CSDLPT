@@ -9,7 +9,7 @@ export interface AdminShowtimeListFilters {
 }
 
 export interface AdminShowtimeListItem {
-  id: string; movieId: string; movieName: string; cinemaId: string; cinemaName: string;
+  id: string; movieId: string; movieName: string; movieDuration: number; cinemaId: string; cinemaName: string;
   roomId: string; roomName: string; showDate: string; showTime: string; format: string;
   status: string; soldSeatsCount: number; pendingSeatsCount: number; totalSeats: number;
   basePrice?: number; vipPrice?: number; sweetboxPrice?: number;
@@ -28,13 +28,13 @@ export async function listAdminShowtimes(db: D1Database, filters: AdminShowtimeL
   const [countRow, rows] = await Promise.all([
     queryFirst<{ total: number }>(db, `SELECT COUNT(*) AS total FROM showtimes s ${where}`, ...params),
     queryAll<{
-      id: string; movie_id: string; movie_name: string; cinema_id: string; cinema_name: string;
+      id: string; movie_id: string; movie_name: string; movie_duration: number; cinema_id: string; cinema_name: string;
       room_id: string; room_name: string; show_date: string; show_time: string; format: string;
       status: string; base_price: number; vip_price: number; sweetbox_price: number;
       rows_count: number; cols_count: number; sold_seats: number; pending_seats: number;
     }>(
       db,
-      `SELECT s.id, s.movie_id, m.name AS movie_name, s.cinema_id, c.name AS cinema_name,
+      `SELECT s.id, s.movie_id, m.name AS movie_name, m.duration AS movie_duration, s.cinema_id, c.name AS cinema_name,
          s.room_id, r.name AS room_name, s.show_date, s.show_time, s.format, s.status,
          s.base_price, s.vip_price, s.sweetbox_price, r.rows_count, r.cols_count,
          (SELECT COUNT(*) FROM booking_seats bs INNER JOIN bookings b ON b.id = bs.booking_id WHERE bs.showtime_id = s.id AND b.status = 'PAID') AS sold_seats,
@@ -47,7 +47,7 @@ export async function listAdminShowtimes(db: D1Database, filters: AdminShowtimeL
   return {
     items: rows.map((r): AdminShowtimeListItem => {
       const base: AdminShowtimeListItem = {
-        id: r.id, movieId: r.movie_id, movieName: r.movie_name, cinemaId: r.cinema_id, cinemaName: r.cinema_name,
+        id: r.id, movieId: r.movie_id, movieName: r.movie_name, movieDuration: Number(r.movie_duration ?? 120), cinemaId: r.cinema_id, cinemaName: r.cinema_name,
         roomId: r.room_id, roomName: r.room_name, showDate: r.show_date, showTime: r.show_time, format: r.format,
         status: r.status, soldSeatsCount: Number(r.sold_seats ?? 0), pendingSeatsCount: Number(r.pending_seats ?? 0),
         totalSeats: r.rows_count * r.cols_count,

@@ -60,6 +60,7 @@ export const createVoucherSchema = z.object({
   value: z.number().int().positive(),
   minOrder: z.number().int().min(0),
   maxUsage: z.number().int().min(0),
+  maxDiscount: z.number().int().min(0).nullable().optional(),
   validFrom: dateSchema,
   validTo: dateSchema,
 });

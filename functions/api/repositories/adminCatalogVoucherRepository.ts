@@ -5,18 +5,18 @@ import type { AdminVoucherItem } from './adminTypes';
 import type { AuditActorMeta } from '../routes/adminRouteShared';
 
 export interface AdminVoucherRichItem extends AdminVoucherItem {
-  validFrom: string | null; validTo: string | null; ownerUserId: string | null;
+  validFrom: string | null; validTo: string | null; ownerUserId: string | null; maxDiscount: number | null;
 }
 
 export async function listAdminVouchers(db: D1Database): Promise<AdminVoucherRichItem[]> {
   const rows = await queryAll<{
     code: string; discount_type: 'FIXED' | 'PERCENT'; value: number; min_order: number; max_usage: number;
-    used_count: number; is_active: number; valid_from: string | null; valid_to: string | null; owner_user_id: string | null;
-  }>(db, 'SELECT code, discount_type, value, min_order, max_usage, used_count, is_active, valid_from, valid_to, owner_user_id FROM vouchers ORDER BY code');
+    used_count: number; is_active: number; valid_from: string | null; valid_to: string | null; owner_user_id: string | null; max_discount: number | null;
+  }>(db, 'SELECT code, discount_type, value, min_order, max_usage, used_count, is_active, valid_from, valid_to, owner_user_id, max_discount FROM vouchers ORDER BY code');
   return rows.map((row) => ({
     code: row.code, discountType: row.discount_type, value: row.value, minOrder: row.min_order,
     maxUsage: row.max_usage, usedCount: row.used_count, isActive: row.is_active === 1,
-    validFrom: row.valid_from, validTo: row.valid_to, ownerUserId: row.owner_user_id,
+    validFrom: row.valid_from, validTo: row.valid_to, ownerUserId: row.owner_user_id, maxDiscount: row.max_discount ?? null,
   }));
 }
 
@@ -35,28 +35,29 @@ export async function listAdminVouchersPaginated(
     queryFirst<{ total: number }>(db, `SELECT COUNT(*) AS total FROM vouchers ${where}`, ...params),
     queryAll<{
       code: string; discount_type: 'FIXED' | 'PERCENT'; value: number; min_order: number; max_usage: number;
-      used_count: number; is_active: number; valid_from: string | null; valid_to: string | null; owner_user_id: string | null;
-    }>(db, `SELECT code, discount_type, value, min_order, max_usage, used_count, is_active, valid_from, valid_to, owner_user_id FROM vouchers ${where} ORDER BY is_active DESC, code ASC LIMIT ? OFFSET ?`, ...params, limit, (page - 1) * limit),
+      used_count: number; is_active: number; valid_from: string | null; valid_to: string | null; owner_user_id: string | null; max_discount: number | null;
+    }>(db, `SELECT code, discount_type, value, min_order, max_usage, used_count, is_active, valid_from, valid_to, owner_user_id, max_discount FROM vouchers ${where} ORDER BY is_active DESC, code ASC LIMIT ? OFFSET ?`, ...params, limit, (page - 1) * limit),
   ]);
   return {
     items: rows.map((row): AdminVoucherRichItem => ({
       code: row.code, discountType: row.discount_type, value: row.value, minOrder: row.min_order,
       maxUsage: row.max_usage, usedCount: row.used_count, isActive: row.is_active === 1,
-      validFrom: row.valid_from, validTo: row.valid_to, ownerUserId: row.owner_user_id,
+      validFrom: row.valid_from, validTo: row.valid_to, ownerUserId: row.owner_user_id, maxDiscount: row.max_discount ?? null,
     })),
     page, limit, total: Number(countRow?.total ?? 0),
   };
 }
 
 export interface CreateVoucherInput {
-  code: string; discountType: 'FIXED' | 'PERCENT'; value: number; minOrder: number; maxUsage: number; validFrom: string; validTo: string;
+  code: string; discountType: 'FIXED' | 'PERCENT'; value: number; minOrder: number; maxUsage: number; validFrom: string; validTo: string; maxDiscount?: number | null;
 }
 
 export async function createAdminVoucher(db: D1Database, input: CreateVoucherInput, audit?: AuditActorMeta): Promise<AdminVoucherItem> {
   const code = input.code.toUpperCase();
+  const maxDiscount = input.discountType === 'PERCENT' && input.maxDiscount && input.maxDiscount > 0 ? input.maxDiscount : null;
   const insertStmt = db.prepare(
-    `INSERT INTO vouchers (code, discount_type, value, min_order, max_usage, used_count, valid_from, valid_to, is_active) VALUES (?, ?, ?, ?, ?, 0, ?, ?, 1)`,
-  ).bind(code, input.discountType, input.value, input.minOrder, input.maxUsage, input.validFrom, input.validTo);
+    `INSERT INTO vouchers (code, discount_type, value, min_order, max_usage, used_count, valid_from, valid_to, is_active, max_discount) VALUES (?, ?, ?, ?, ?, 0, ?, ?, 1, ?)`,
+  ).bind(code, input.discountType, input.value, input.minOrder, input.maxUsage, input.validFrom, input.validTo, maxDiscount);
   try {
     if (audit) {
       await db.batch([insertStmt, buildAuditLogStatement(db, { ...audit, action: 'VOUCHER_CREATED', targetType: 'voucher', targetId: code, after: { code, discountType: input.discountType, value: input.value, maxUsage: input.maxUsage } })]);

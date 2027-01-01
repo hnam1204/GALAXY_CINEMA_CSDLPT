@@ -20,7 +20,7 @@ export async function fixture() {
   }
   sql.exec(`
     INSERT INTO stars_ledger(id, user_id, delta, type, idempotency_key) VALUES ('welcome','user',100,'EARN','welcome:user');
-    INSERT INTO rooms VALUES ('hall','glx-nguyen-du','Test','2D',10,14);
+    INSERT INTO rooms(id, cinema_id, name, format, rows_count, cols_count) VALUES ('hall','glx-nguyen-du','Test','2D',10,14);
     UPDATE movies SET duration = 121 WHERE slug = 'david';
     INSERT INTO showtimes(id, movie_id, cinema_id, room_id, show_date, show_time, format, base_price, vip_price, sweetbox_price)
       SELECT 'show', id, 'glx-nguyen-du', 'hall', date('now','+3 days'), '10:05', '2D', 100000,120000,200000

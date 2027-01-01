@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, Plus, Star } from 'lucide-react';
-import { mapApiErrorToFeedback } from '@/shared/feedback';
+import { mapApiErrorToFeedback, useFeedbackStore } from '@/shared/feedback';
 import { QueryErrorState, QueryLoadingState } from '@/shared/ui/QueryState';
 import { SafeImage } from '@/shared/ui/SafeImage';
 import type { AdminMovieRecord } from '../../api/adminCatalogApi';
-import { useAdminMoviesPaged } from '../../model/useAdminCatalogQueries';
+import { useAdminMoviesPaged, useUpdateMovieMutation } from '../../model/useAdminCatalogQueries';
 import { AdminPaginationBar } from '../AdminPaginationBar';
 import {
   ADM_BTN_OUTLINE, ADM_BTN_PRIMARY, ADM_INPUT_CLS, ADM_TBODY_CLS, ADM_THEAD_CLS,
@@ -25,6 +25,16 @@ export function AdminMoviesView() {
   const { data, isLoading, isError, error, refetch } = useAdminMoviesPaged({
     page, status, isFeatured: onlyFeatured ? true : undefined, q: q.trim() || undefined,
   });
+  const updateMovie = useUpdateMovieMutation();
+
+  const toggleFeatured = async (m: AdminMovieRecord) => {
+    try {
+      await updateMovie.mutateAsync({ id: m.id, payload: { isFeatured: !m.isFeatured } });
+      useFeedbackStore.getState().pushToast({ tone: 'success', message: m.isFeatured ? `Đã bỏ nổi bật "${m.name}".` : `Đã bật nổi bật ★ "${m.name}".` });
+    } catch (err) {
+      useFeedbackStore.getState().pushToast({ tone: 'danger', message: mapApiErrorToFeedback(err).message });
+    }
+  };
 
   const chips = [
     { id: 'ALL', label: `Tất cả (${formatNumberVN(data?.statusCounts?.ALL ?? 0)})` },
@@ -49,31 +59,13 @@ export function AdminMoviesView() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {chips.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => { setStatus(c.id); setOnlyFeatured(false); setPage(1); }}
-              className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${!onlyFeatured && status === c.id ? 'bg-[#F58020] text-white' : 'adm-surface border'}`}
-            >
-              {c.label}
-            </button>
+            <button key={c.id} type="button" onClick={() => { setStatus(c.id); setOnlyFeatured(false); setPage(1); }} className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${!onlyFeatured && status === c.id ? 'bg-[#F58020] text-white' : 'adm-surface border'}`}>{c.label}</button>
           ))}
-          <button
-            type="button"
-            onClick={() => { setOnlyFeatured((v) => !v); setPage(1); }}
-            className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${onlyFeatured ? 'bg-[#034EA2] text-white' : 'adm-surface border'}`}
-          >
+          <button type="button" onClick={() => { setOnlyFeatured((v) => !v); setPage(1); }} className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${onlyFeatured ? 'bg-[#034EA2] text-white' : 'adm-surface border'}`}>
             <Star className="h-3 w-3" /> Nổi bật ({formatNumberVN(data?.statusCounts?.featured ?? 0)})
           </button>
         </div>
-        <input
-          type="text"
-          value={q}
-          onChange={(e) => { setQ(e.target.value); setPage(1); }}
-          placeholder="Tìm theo tên phim hoặc slug..."
-          aria-label="Tìm theo tên phim hoặc slug"
-          className={`${ADM_INPUT_CLS} max-w-xs`}
-        />
+        <input type="text" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Tìm theo tên phim hoặc slug..." aria-label="Tìm theo tên phim hoặc slug" className={`${ADM_INPUT_CLS} max-w-xs`} />
       </div>
 
       {isLoading ? <QueryLoadingState /> : isError ? (
@@ -108,8 +100,12 @@ export function AdminMoviesView() {
                           <div className="flex flex-wrap items-center gap-1.5">
                             <p className="font-bold">{m.name}</p>
                             {m.isFeatured && <AdminStatusBadge label="Nổi bật" tone="amber" dot={false} />}
+                            {m.isImax && <AdminStatusBadge label="IMAX" tone="blue" dot={false} />}
                           </div>
-                          <p className="adm-muted mt-0.5 font-mono text-[11px]">{m.slug}</p>
+                          <p className="adm-muted mt-0.5 text-[11px]">
+                            <span className="font-mono">{m.slug}</span>
+                            {m.categories?.length > 0 ? ` · ${m.categories.slice(0, 2).join(', ')}` : ''}
+                          </p>
                         </div>
                       </div>
                     </td>
@@ -123,12 +119,13 @@ export function AdminMoviesView() {
                     <td className="px-4 py-3 font-extrabold tabular-nums text-[#034EA2]">{formatNumberVN(m.openShowtimesCount)}</td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex items-center gap-1.5">
+                        <button type="button" disabled={updateMovie.isPending} onClick={() => void toggleFeatured(m)} aria-label={m.isFeatured ? `Bỏ nổi bật ${m.name}` : `Bật nổi bật ${m.name}`} title="Bật/tắt nổi bật" className={`rounded-lg border p-1.5 transition-colors ${m.isFeatured ? 'border-amber-500/40 bg-amber-500/15 text-amber-500' : 'adm-surface adm-muted hover:text-amber-500'}`}>
+                          <Star className={`h-3.5 w-3.5 ${m.isFeatured ? 'fill-current' : ''}`} />
+                        </button>
                         <Link to={`/admin/showtimes?movieId=${encodeURIComponent(m.id)}`} className={`${ADM_BTN_OUTLINE} px-2.5 py-1 text-[11px]`}>
                           <CalendarDays className="h-3.5 w-3.5" /> Lịch chiếu
                         </Link>
-                        <button type="button" onClick={() => { setEditing(m); setModalOpen(true); }} className="rounded-lg border border-[#034EA2] px-2.5 py-1 text-[11px] font-bold text-[#034EA2] transition-colors hover:bg-[#034EA2]/10">
-                          Sửa
-                        </button>
+                        <button type="button" onClick={() => { setEditing(m); setModalOpen(true); }} className="rounded-lg border border-[#034EA2] px-2.5 py-1 text-[11px] font-bold text-[#034EA2] transition-colors hover:bg-[#034EA2]/10">Sửa</button>
                       </div>
                     </td>
                   </tr>

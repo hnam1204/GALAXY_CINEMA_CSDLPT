@@ -6,7 +6,8 @@ import { buildAuditLogStatement } from './auditLogRepository';
 
 export interface BatchShowtimeInput {
   movieId: string; cinemaId: string; roomId: string;
-  dates: string[]; times: string[]; format: string; basePrice: number; skipConflicts: boolean;
+  dates: string[]; times: string[]; format: string; basePrice: number;
+  vipPrice?: number; sweetboxPrice?: number; skipConflicts: boolean;
 }
 export interface BatchConflictItem { showDate: string; showTime: string; reason: string; }
 
@@ -64,7 +65,8 @@ export async function createAdminShowtimesBatch(
   }
   if (toCreate.length === 0) return { createdCount: 0, skippedConflicts };
 
-  const vipPrice = input.basePrice + 20_000, sweetboxPrice = input.basePrice + 35_000;
+  const vipPrice = input.vipPrice ?? input.basePrice + 20_000;
+  const sweetboxPrice = input.sweetboxPrice ?? input.basePrice + 35_000;
   if (!input.skipConflicts) {
     const stmts: D1PreparedStatement[] = toCreate.map((slot) => {
       const ts = `${slot.showDate} ${slot.showTime}`;
