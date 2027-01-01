@@ -65,7 +65,7 @@ export function registerAdminMovieRoutes(app: Hono<AppEnv>) {
     const cleaned: Record<string, string> = {};
     for (const [k, v] of Object.entries(raw)) if (v.trim() !== '') cleaned[k] = v.trim();
     const parsed = listQuerySchema.safeParse(cleaned);
-    if (!parsed.success) throw new ApiError(400, 'INVALID_QUERY', parsed.error.issues[0]?.message || 'Tham số phim không hợp lệ');
+    if (!parsed.success) throw new ApiError(400, 'INVALID_QUERY', 'Tham số truy vấn không hợp lệ.');
     const isFeatured = parsed.data.isFeatured === undefined ? undefined : parsed.data.isFeatured === 'true' || parsed.data.isFeatured === '1';
     return success(context, await listAdminMoviesPaginated(context.env.DB, {
       page: parsed.data.page, limit: parsed.data.limit, status: parsed.data.status, isFeatured, q: parsed.data.q,

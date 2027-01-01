@@ -43,7 +43,7 @@ export function registerAdminUserRoutes(app: Hono<AppEnv>) {
     const cleaned: Record<string, string> = {};
     for (const [k, v] of Object.entries(raw)) if (v.trim() !== '') cleaned[k] = v.trim();
     const parsed = listUsersQuerySchema.safeParse(cleaned);
-    if (!parsed.success) throw new ApiError(400, 'INVALID_QUERY', parsed.error.issues[0]?.message || 'Tham số không hợp lệ');
+    if (!parsed.success) throw new ApiError(400, 'INVALID_QUERY', 'Tham số truy vấn không hợp lệ.');
     return success(context, await listAdminUsers(context.env.DB, parsed.data));
   });
 

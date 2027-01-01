@@ -16,9 +16,11 @@ it('records audit_logs for admin writes, webhook_logs for SePay outcomes, and en
   const { request, sql, env } = await fixture();
 
   // 1. Voucher create + toggle -> audit_logs
+  const todayStr = String((sql.prepare("SELECT date('now') AS d").get() as { d: string }).d);
+  const nextYearStr = String((sql.prepare("SELECT date('now', '+365 days') AS d").get() as { d: string }).d);
   const vRes = await request('/admin/vouchers', 'admin', {
     code: 'AUD20', discountType: 'FIXED', value: 20000, minOrder: 50000,
-    maxUsage: 10, validFrom: '2026-01-01', validTo: '2030-12-31',
+    maxUsage: 10, validFrom: todayStr, validTo: nextYearStr,
   }, { 'CF-Connecting-IP': '10.20.30.40' });
   expect(vRes.status).toBe(201);
   const patchRes = await apiApp.request('http://localhost/api/admin/vouchers/AUD20', {

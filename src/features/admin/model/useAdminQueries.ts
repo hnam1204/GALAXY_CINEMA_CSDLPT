@@ -46,6 +46,7 @@ export function useCheckinMutation() {
     onSuccess: () => Promise.all([
       qc.invalidateQueries({ queryKey: ['admin'] }),
       qc.invalidateQueries({ queryKey: ['member'] }),
+      qc.invalidateQueries({ queryKey: ['booking-detail'] }),
     ]),
   });
 }

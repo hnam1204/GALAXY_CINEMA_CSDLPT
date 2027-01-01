@@ -24,7 +24,9 @@ export async function createPendingBookingAtomic(
            id, booking_code, user_id, showtime_id, subtotal, voucher_code, voucher_discount,
            stars_used, stars_discount, total_amount, payment_method, status, expires_at
          ) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', datetime('now', '+8 minutes')
-           WHERE NOT EXISTS (SELECT 1 FROM bookings
+           WHERE EXISTS (SELECT 1 FROM showtimes s INNER JOIN movies m ON m.id = s.movie_id INNER JOIN cinemas c ON c.id = s.cinema_id
+             WHERE s.id = ? AND s.status = 'OPEN' AND m.status = 'showing' AND m.is_ended = 0 AND c.is_active = 1)
+           AND NOT EXISTS (SELECT 1 FROM bookings
              WHERE user_id = ? AND status = 'PENDING' AND expires_at > datetime('now'))
            AND (? = 0 OR ? <= (SELECT COALESCE(SUM(delta), 0) FROM stars_ledger
              WHERE user_id = ? AND (expires_at IS NULL OR expires_at > datetime('now'))))
@@ -49,6 +51,7 @@ export async function createPendingBookingAtomic(
         quote.starsDiscount,
         quote.totalAmount,
         input.paymentMethod,
+        input.showtimeId,
         input.userId, quote.starsUsed, quote.starsUsed, input.userId,
         quote.voucherCode, quote.voucherCode, input.userId, input.userId,
       ),

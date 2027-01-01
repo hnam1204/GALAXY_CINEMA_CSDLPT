@@ -12,7 +12,8 @@ export async function listAdminMovies(db: D1Database): Promise<AdminMovieItem[]>
     duration: number;
     start_date: string;
     status: string;
-  }>(db, 'SELECT id, slug, name, age, duration, start_date, status FROM movies ORDER BY created_at DESC');
+    is_ended: number;
+  }>(db, 'SELECT id, slug, name, age, duration, start_date, status, is_ended FROM movies ORDER BY created_at DESC');
   return rows.map((row) => ({
     id: row.id,
     slug: row.slug,
@@ -20,7 +21,7 @@ export async function listAdminMovies(db: D1Database): Promise<AdminMovieItem[]>
     age: row.age,
     duration: row.duration,
     startDate: row.start_date,
-    status: row.status,
+    status: row.is_ended === 1 ? 'ended' : row.status,
   }));
 }
 

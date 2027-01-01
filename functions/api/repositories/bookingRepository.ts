@@ -11,18 +11,25 @@ interface ShowtimeBookingRow {
   show_time: string;
   showtime_status: string;
   movie_status: 'showing' | 'comingSoon';
+  movie_is_ended: number;
+  cinema_is_active: number;
 }
 
 export async function assertBookableShowtime(db: D1Database, showtimeId: string): Promise<SeatPriceConfig> {
   const row = await queryFirst<ShowtimeBookingRow>(
     db,
     `SELECT s.base_price, s.vip_price, s.sweetbox_price, s.show_date, s.show_time,
-            s.status AS showtime_status, m.status AS movie_status
-     FROM showtimes s INNER JOIN movies m ON m.id = s.movie_id WHERE s.id = ? LIMIT 1`,
+            s.status AS showtime_status, m.status AS movie_status, m.is_ended AS movie_is_ended, c.is_active AS cinema_is_active
+     FROM showtimes s INNER JOIN movies m ON m.id = s.movie_id INNER JOIN cinemas c ON c.id = s.cinema_id WHERE s.id = ? LIMIT 1`,
     showtimeId,
   );
   if (!row) throw new ApiError(404, 'SHOWTIME_NOT_FOUND', 'Không tìm thấy suất chiếu');
-  if (row.movie_status !== 'showing') throw new ApiError(400, 'MOVIE_NOT_SHOWING', 'Phim chưa mở bán');
+  if (row.movie_is_ended === 1 || row.movie_status !== 'showing') {
+    throw new ApiError(400, 'MOVIE_NOT_SHOWING', 'Phim đã ngừng chiếu hoặc chưa mở bán');
+  }
+  if (row.cinema_is_active !== 1) {
+    throw new ApiError(400, 'CINEMA_INACTIVE', 'Cụm rạp đang tạm ngưng hoạt động');
+  }
   if (row.showtime_status !== 'OPEN' || !isShowtimeBookable(row.show_date, row.show_time)) {
     throw new ApiError(400, 'SHOWTIME_CLOSED', 'Suất chiếu đã đóng bán hoặc đã quá giờ');
   }

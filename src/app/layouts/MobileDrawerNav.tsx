@@ -8,7 +8,7 @@ type GroupId = 'phim' | 'corner' | 'event' | 'cinemas';
 
 interface MobileDrawerNavProps {
   cinemaGroups: CinemaGroup[];
-  user: { name: string; stars: number } | null | undefined;
+  user: { name: string; stars: number; role: string } | null | undefined;
   onNavigate: () => void;
 }
 
@@ -96,11 +96,15 @@ export function MobileDrawerNav({ cinemaGroups, user, onNavigate }: MobileDrawer
         Hỏi Đáp &amp; Chính Sách
       </Link>
 
-      {user && (
+      {user && (user.role === 'ADMIN' || user.role === 'STAFF' ? (
+        <Link to={user.role === 'ADMIN' ? '/admin/dashboard' : '/admin/checkin'} onClick={onNavigate} className="mt-2 block rounded bg-blue-50 px-3 py-2.5 font-semibold text-[#034EA2]">
+          Vào Cổng Quản Trị ({user.role})
+        </Link>
+      ) : (
         <Link to={ROUTES.member} onClick={onNavigate} className="mt-2 block rounded bg-blue-50 px-3 py-2.5 font-semibold text-[#034EA2]">
           Tài khoản {user.name} ({user.stars} ★)
         </Link>
-      )}
+      ))}
     </nav>
   );
 }

@@ -22,6 +22,7 @@ const FaqPage = lazy(() => import('@/pages/FaqPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 
 const AdminShellPage = lazy(() => import('@/pages/admin/AdminShellPage'));
+const AdminLoginPage = lazy(() => import('@/pages/admin/AdminLoginPage'));
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
 const AdminOrdersPage = lazy(() => import('@/pages/admin/AdminOrdersPage'));
 const AdminRevenuePage = lazy(() => import('@/pages/admin/AdminRevenuePage'));
@@ -47,6 +48,10 @@ export const router = createBrowserRouter([
     element: <RootShell />,
     errorElement: <RouteErrorFallback />,
     children: [
+      {
+        path: '/admin/login',
+        element: withSuspense(<AdminLoginPage />),
+      },
       {
         path: ROUTES.admin,
         element: withSuspense(<AdminShellPage />),

@@ -97,6 +97,7 @@ export function registerBookingWriteRoutes(app: Hono<AppEnv>) {
     assertBookingCancelAccess(row.user_id, user);
     if (row.status !== 'PENDING') throw new ApiError(409, 'BOOKING_NOT_PENDING', 'Chỉ có thể hủy đơn đang chờ thanh toán');
     if (user.role === 'ADMIN' && row.user_id !== user.id) {
+      await enforceAuthRateLimit(context.env.DB, `admin-cancel:${user.id}`, 30, 15);
       return success(context, await adminCancelPendingOrder(context.env.DB, row.booking_code, 'Admin hủy qua endpoint đơn hàng', getAuditActorMeta(context)));
     }
     await cancelPendingBooking(context.env.DB, row.id);

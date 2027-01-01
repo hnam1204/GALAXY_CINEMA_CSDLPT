@@ -1,3 +1,20 @@
+import type {
+  AdminCatalogSummary,
+  AdminRevenueSplit7d,
+  AdminTodayOccupancy,
+  AdminTopMovie7d,
+  AdminUpcomingShowtime,
+} from './adminStatsTypes';
+
+export type {
+  AdminCatalogSummary,
+  AdminRevenueSplit7d,
+  AdminTodayOccupancy,
+  AdminTopMovie7d,
+  AdminUpcomingShowtime,
+  StaffCatalogSummary,
+} from './adminStatsTypes';
+
 export interface AdminMovieItem {
   id: string;
   slug: string;
@@ -51,6 +68,11 @@ export interface AdminStats {
   recentWebhooksErrorCount: number;
   dailyRevenue7d: DailyRevenuePoint[];
   recentBookings: AdminRecentBooking[];
+  catalogSummary: AdminCatalogSummary;
+  todayOccupancy: AdminTodayOccupancy;
+  revenueSplit7d: AdminRevenueSplit7d;
+  topMovies7d: AdminTopMovie7d[];
+  upcomingShowtimesToday: AdminUpcomingShowtime[];
 }
 
 export interface CheckinBookingInfo {

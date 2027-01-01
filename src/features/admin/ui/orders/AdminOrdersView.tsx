@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Download } from 'lucide-react';
 import { useCinemaGroups } from '@/features/showtime';
 import { ApiError } from '@/shared/api/httpClient';
@@ -19,17 +20,16 @@ const STATUS_CHIPS: { id: OrderStatusFilter; label: string }[] = [
 ];
 
 export function AdminOrdersView({ isAdmin }: { isAdmin: boolean }) {
+  const [searchParams] = useSearchParams();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<OrderStatusFilter>('ALL');
   const [cinemaId, setCinemaId] = useState('');
   const [movieId, setMovieId] = useState('');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [q, setQ] = useState('');
+  const [dateFrom, setDateFrom] = useState(''); const [dateTo, setDateTo] = useState('');
+  const [q, setQ] = useState(() => searchParams.get('q') ?? '');
   const [showExtraCols, setShowExtraCols] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
-
   const { data: cinemaGroups = [] } = useCinemaGroups();
   const { data: movies = [] } = useAdminMovies(isAdmin);
   const cinemas = cinemaGroups.flatMap((g) => g.cinemas);
@@ -45,11 +45,10 @@ export function AdminOrdersView({ isAdmin }: { isAdmin: boolean }) {
       const res = await fetch(url, { credentials: 'include' });
       if (!res.ok) {
         const json = await res.json().catch(() => null) as { error?: { code?: string; message?: string } } | null;
-        throw new ApiError(res.status, json?.error?.code || 'INTERNAL_ERROR', json?.error?.message || 'Không thể xuất file CSV.');
+        throw new ApiError(res.status, json?.error?.message || 'Không thể xuất file CSV.', json?.error?.code || 'INTERNAL_ERROR');
       }
       const objUrl = URL.createObjectURL(await res.blob());
-      const a = document.createElement('a');
-      a.href = objUrl; a.download = 'cinemaverse-orders.csv'; a.click(); URL.revokeObjectURL(objUrl);
+      const a = document.createElement('a'); a.href = objUrl; a.download = 'cinemaverse-orders.csv'; a.click(); URL.revokeObjectURL(objUrl);
       useFeedbackStore.getState().pushToast({ tone: 'success', message: 'Đã tải xuống file CSV đối soát.' });
     } catch (err) {
       useFeedbackStore.getState().pushToast({ tone: 'danger', message: mapApiErrorToFeedback(err).message });

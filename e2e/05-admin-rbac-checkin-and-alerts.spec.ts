@@ -6,8 +6,10 @@ import { verifyAlertsAndQrCheckin } from './helpers/adminAlertsCheckin';
 import { verifyAdminOrdersCsvCancelAndRevenue, verifyStaffOrdersAndRevenueBlocked } from './helpers/adminOrders';
 import { verifyAdminPhase3CatalogFlow, verifyStaffCatalogRestrictions } from './helpers/adminCatalog';
 import { verifyAdminUsersAndCmsFlow, verifyStaffUsersAndCmsBlocked } from './helpers/adminUsersCms';
+import { verifyAdminDashboardResponsive, verifyAdminPortalRoleSeparation } from './helpers/adminPortalFlow';
 
-test('05 - Admin RBAC, AdminLayout, KPI, voucher, alerts, webhooks, audit & QR check-in', async ({ page }) => {
+test('05 - Admin RBAC, Portal Login, Command Center, catalog, alerts & QR check-in', async ({ page }) => {
+  test.setTimeout(120_000);
   const email = `e2e_admin_${Date.now()}@galaxy.vn`;
   const voucherCode = `E2E${String(Date.now()).slice(-5)}`;
 
@@ -44,21 +46,22 @@ test('05 - Admin RBAC, AdminLayout, KPI, voucher, alerts, webhooks, audit & QR c
   await verifyStaffCatalogRestrictions(page);
   await verifyStaffUsersAndCmsBlocked(page);
 
-  // 2. Promote to ADMIN -> UserMenuDropdown -> /admin -> /admin/dashboard
-  setupUser('admin', email);
-  await page.goto('/');
-  const userMenuBtn = page.locator('header button', { hasText: 'E2E Admin Tester' });
-  await expect(userMenuBtn).toBeVisible();
-  await userMenuBtn.hover();
-  await page.getByRole('link', { name: 'Quản trị hệ thống' }).click();
-  await expect(page).toHaveURL(/\/admin\/dashboard$/);
+  // 1c. Logout -> test /admin/login guest redirect, MEMBER rejection, STAFF/ADMIN auto-redirect & Header role separation
+  await page.goto('/admin/dashboard');
+  await page.locator('aside').getByRole('button', { name: 'Đăng xuất' }).click();
+  await expect(page).toHaveURL(/\/admin\/login$/);
+  setupUser('member', email);
+  await verifyAdminPortalRoleSeparation(page, email);
 
-  // 3. Dashboard KPI + 7-day SVG chart visible
+  // 2. Command Center Dashboard KPI, Catalog Strip, Chart & Responsive check
   await expect(page.getByText('Tổng doanh thu')).toBeVisible();
-  await expect(page.getByText('Đơn đã thanh toán')).toBeVisible();
+  await expect(page.getByText('Đơn PAID & Combo F&B')).toBeVisible();
+  await expect(page.getByText('Top Phim 7 Ngày')).toBeVisible();
+  await expect(page.getByText('Đơn đặt vé gần đây')).toBeVisible();
   await expect(page.getByRole('img', { name: 'Biểu đồ doanh thu 7 ngày gần nhất' })).toBeVisible();
+  await verifyAdminDashboardResponsive(page);
 
-  // 4. Catalog route: create voucher -> toggle off -> reload -> confirm off
+  // 3. Catalog route: create voucher -> toggle off -> reload -> confirm off
   await adminNav.getByRole('link', { name: 'Combo & Voucher' }).click();
   await expect(page).toHaveURL(/\/admin\/catalog$/);
   await page.getByPlaceholder('Mã (VD: TET2026)').fill(voucherCode);
@@ -80,7 +83,7 @@ test('05 - Admin RBAC, AdminLayout, KPI, voucher, alerts, webhooks, audit & QR c
   await verifyAdminPhase3CatalogFlow(page);
   await verifyAdminUsersAndCmsFlow(page);
 
-  // 5. Audit & Webhooks routes (including direct reload + JSON diff modal)
+  // 4. Audit & Webhooks routes
   await adminNav.getByRole('link', { name: 'Nhật ký Audit' }).click();
   await expect(page).toHaveURL(/\/admin\/audit$/);
   await page.reload();
@@ -95,11 +98,14 @@ test('05 - Admin RBAC, AdminLayout, KPI, voucher, alerts, webhooks, audit & QR c
   await page.reload();
   await expect(page.getByText(paidCode).first()).toBeVisible();
 
-  // 6. Dark theme scoped to AdminLayout; Storefront "/" stays white
+  // 5. Dark theme scoped to AdminLayout; Storefront "/" stays white + ADMIN badge in Header
   await page.getByRole('button', { name: 'Chuyển giao diện tối' }).click();
   await expect(page.locator('[data-admin-theme="dark"]')).toBeVisible();
-  await page.getByRole('link', { name: 'Về trang khách' }).click();
+  await page.locator('aside').getByRole('link', { name: 'Trang khách' }).click();
   await expect(page).toHaveURL(/\/$/);
+  const adminBtn = page.locator('header button', { hasText: 'E2E Admin Tester' });
+  await expect(adminBtn).toContainText('ADMIN');
+  await expect(adminBtn).not.toContainText('★');
   await expect(page.locator('header img[src="/logo-cinemaverse.png"]').first()).toBeVisible();
   await expect(page.locator('div.min-h-screen.bg-white').first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
 });

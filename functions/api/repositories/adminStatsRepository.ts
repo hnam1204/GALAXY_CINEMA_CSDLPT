@@ -1,5 +1,6 @@
 import { queryAll, queryFirst } from '../lib/db';
 import { getVnNowDate } from '../lib/time';
+import { getCinemaCommandMetrics } from './adminStatsCinemaRepository';
 import type { AdminStats, DailyRevenuePoint } from './adminTypes';
 
 const ALERT_STATUSES = "'LATE_PAYMENT_NEEDS_REFUND', 'UNDERPAID', 'OVERPAID_MATCHED', 'UNMATCHED'";
@@ -17,7 +18,8 @@ function buildLast7VnDates(): string[] {
 export async function getAdminStats(db: D1Database): Promise<AdminStats> {
   const dates = buildLast7VnDates();
   const startDate = dates[0];
-  const [kpi, ops, dailyRows, recentRows] = await Promise.all([
+  const todayVn = dates[dates.length - 1];
+  const [kpi, ops, dailyRows, recentRows, cinemaMetrics] = await Promise.all([
     queryFirst<{
       total_revenue: number; paid_count: number; today_count: number; checked_in_count: number;
       today_paid_revenue: number; today_paid_count: number; today_checkins: number;
@@ -58,6 +60,7 @@ export async function getAdminStats(db: D1Database): Promise<AdminStats> {
       s.show_date, s.show_time, b.total_amount, b.status, b.checked_in_at, b.created_at
       FROM bookings b INNER JOIN showtimes s ON s.id = b.showtime_id INNER JOIN movies m ON m.id = s.movie_id
       INNER JOIN cinemas c ON c.id = s.cinema_id ORDER BY b.created_at DESC LIMIT 10`),
+    getCinemaCommandMetrics(db, todayVn, startDate),
   ]);
 
   const byDate = new Map(dailyRows.map((r) => [r.vn_date, r]));
@@ -89,5 +92,6 @@ export async function getAdminStats(db: D1Database): Promise<AdminStats> {
       totalAmount: row.total_amount, status: row.status, checkedInAt: row.checked_in_at,
       createdAt: row.created_at,
     })),
+    ...cinemaMetrics,
   };
 }

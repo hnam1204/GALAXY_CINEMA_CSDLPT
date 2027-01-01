@@ -10,7 +10,7 @@ export interface AdminUserDetail extends AdminUserItem {
   gender: string | null; birthDate: string | null; availableStars: number;
   recentBookings: { id: string; bookingCode: string; movieName: string; date: string; time: string; totalAmount: number; status: string }[];
   starsHistory: { id: string; displayRef: string; delta: number; type: string; createdAt: string }[];
-  redeemedVouchers: { code: string; discountValue: number; minOrder: number; expiresAt: string; isUsed: boolean; isExpired: boolean }[];
+  redeemedVouchers: { code: string; discountValue: number; minOrder: number; expiresAt: string | null; isActive: boolean; isUsed: boolean; isExpired: boolean }[];
 }
 export interface AdminBannerRecord { id: string; title: string; imageUrl: string; linkUrl: string; sortOrder: number; isActive: boolean; }
 export interface AdminPromotionRecord { id: string; slug: string; title: string; imageUrl: string; summary: string; content: string; validFrom: string | null; validTo: string | null; isActive: boolean; }

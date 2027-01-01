@@ -2,7 +2,7 @@ import { queryAll, queryFirst } from '../lib/db';
 
 const SENSITIVE_KEY = /(password|token|secret|cookie|authorization|apikey)/i;
 const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
-const PHONE_RE = /\b0\d{9}\b/g;
+const PHONE_RE = /(?<![\d+])(?:\+?84|0)(?:[\s.-]?\d){9}(?!\d)/g;
 
 export interface AuditLogEntryInput {
   actorUserId: string; actorRole: 'ADMIN' | 'STAFF'; action: string; targetType: string; targetId: string;
@@ -16,18 +16,32 @@ export interface AuditLogListFilters {
   page: number; limit: number; action?: string; targetType?: string; actorRole?: 'ADMIN' | 'STAFF'; q?: string;
 }
 
+function expandIpv6(ip: string): string[] | null {
+  const clean = ip.split('%')[0];
+  const halves = clean.split('::');
+  if (halves.length > 2) return null;
+  const left = halves[0] ? halves[0].split(':') : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  const missing = halves.length === 2 ? 8 - (left.length + right.length) : 0;
+  if (missing < 0 || (halves.length === 1 && left.length !== 8)) return null;
+  const groups = [...left, ...Array.from({ length: missing }, () => '0'), ...right];
+  if (groups.length !== 8 || !groups.every((g) => /^[0-9a-fA-F]{1,4}$/.test(g))) return null;
+  return groups.map((g) => parseInt(g, 16).toString(16));
+}
+
 export function maskIpPrefix(rawIp?: string | null): string | null {
   const ip = rawIp?.trim();
   if (!ip) return null;
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) {
-    const parts = ip.split('.');
+    const parts = ip.split('.').map(Number);
+    if (parts.some((n) => n < 0 || n > 255)) return null;
     return `${parts[0]}.${parts[1]}.${parts[2]}.0/24`;
   }
   if (ip.includes(':')) {
-    const groups = ip.split(':').filter(Boolean).slice(0, 3);
-    return groups.length > 0 ? `${groups.join(':')}::/48` : '::/48';
+    const groups = expandIpv6(ip);
+    return groups ? `${groups[0]}:${groups[1]}:${groups[2]}::/48` : null;
   }
-  return ip.slice(0, 16);
+  return null;
 }
 
 export function sanitizeAuditValue(value: unknown, depth = 0): unknown {

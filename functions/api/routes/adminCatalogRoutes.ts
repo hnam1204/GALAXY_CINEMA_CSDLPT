@@ -7,7 +7,7 @@ import { requireAuth, requireRole } from '../middleware/auth';
 import { createAdminShowtime, createAdminVoucher, listAdminVouchers, toggleAdminVoucher } from '../repositories/adminCatalogRepository';
 import { listAdminVouchersPaginated } from '../repositories/adminCatalogVoucherRepository';
 import { createAdminCombo, listAdminCombos, updateAdminCombo } from '../repositories/adminComboRepository';
-import { assertShowtimeDateIsValid, assertVoucherDates, createShowtimeSchema, createVoucherSchema, getAuditActorMeta, parseJson } from './adminRouteShared';
+import { assertCalendarDate, assertShowtimeDateIsValid, assertVoucherDates, createShowtimeSchema, createVoucherSchema, getAuditActorMeta, parseJson } from './adminRouteShared';
 
 const dateRe = /^\d{4}-\d{2}-\d{2}$/;
 const patchVoucherSchema = z.object({
@@ -77,6 +77,7 @@ export function registerAdminCatalogRoutes(app: Hono<AppEnv>) {
     const audit = getAuditActorMeta(context);
     await enforceAuthRateLimit(context.env.DB, `admin-catalog:${audit.actorUserId}`, 60, 15);
     const patch = await parseJson(context.req.raw, patchVoucherSchema);
+    if (patch.validTo) assertCalendarDate(patch.validTo, 'INVALID_VOUCHER_DATES', 'Ngày kết thúc voucher không hợp lệ.');
     return success(context, await toggleAdminVoucher(context.env.DB, context.req.param('code'), patch, audit));
   });
   app.get('/admin/combos', ...guard, async (context) => success(context, await listAdminCombos(context.env.DB)));

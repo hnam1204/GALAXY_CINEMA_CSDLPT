@@ -22,16 +22,17 @@ export async function updateAdminUserStatus(
   const reason = input.reason?.trim() || null;
 
   if (input.isActive) {
-    await db.batch([
-      db.prepare('UPDATE users SET is_active = 1, disabled_at = NULL, disabled_reason = NULL WHERE id = ?').bind(userId),
-      buildAuditLogStatement(db, {
-        ...audit, action: 'USER_ENABLED', targetType: 'user', targetId: userId,
-        before: { isActive: target.is_active === 1, role: target.role }, after: { isActive: true, role: target.role, reason },
-      }),
-    ]);
+    if (target.is_active === 1) throw new ApiError(409, 'USER_STATUS_UNCHANGED', 'Tài khoản đang hoạt động rồi.');
+    const res = await db.prepare('UPDATE users SET is_active = 1, disabled_at = NULL, disabled_reason = NULL WHERE id = ? AND is_active = 0').bind(userId).run();
+    if (Number(res.meta.changes ?? 0) !== 1) throw new ApiError(409, 'USER_STATUS_UNCHANGED', 'Tài khoản đã được mở khóa trước đó.');
+    await buildAuditLogStatement(db, {
+      ...audit, action: 'USER_ENABLED', targetType: 'user', targetId: userId,
+      before: { isActive: false, role: target.role }, after: { isActive: true, role: target.role, reason },
+    }).run();
     return { id: userId, isActive: true };
   }
 
+  if (target.is_active === 0) throw new ApiError(409, 'USER_STATUS_UNCHANGED', 'Tài khoản đã bị khóa trước đó.');
   const [updated] = await db.batch([
     db.prepare(
       `UPDATE users SET is_active = 0, disabled_at = datetime('now'), disabled_reason = ?
@@ -39,16 +40,18 @@ export async function updateAdminUserStatus(
          AND (role != 'ADMIN' OR (SELECT COUNT(*) FROM users WHERE role = 'ADMIN' AND is_active = 1 AND id != ?) >= 1)`,
     ).bind(reason, userId, userId),
     db.prepare('DELETE FROM sessions WHERE user_id = ? AND EXISTS (SELECT 1 FROM users WHERE id = ? AND is_active = 0)').bind(userId, userId),
-    buildConditionalAuditLogStatement(
-      db,
-      { ...audit, action: 'USER_DISABLED', targetType: 'user', targetId: userId, before: { isActive: true, role: target.role }, after: { isActive: false, role: target.role, reason } },
-      'EXISTS (SELECT 1 FROM users WHERE id = ? AND is_active = 0)',
-      [userId],
-    ),
   ]);
-  if (Number(updated.meta.changes ?? 0) !== 1 && target.is_active === 1) {
-    throw new ApiError(409, 'LAST_ADMIN_PROTECTED', 'Không thể khóa hoặc hạ quyền quản trị viên hoạt động cuối cùng.');
+  if (Number(updated.meta.changes ?? 0) !== 1) {
+    const fresh = await queryFirst<{ role: string; is_active: number }>(db, 'SELECT role, is_active FROM users WHERE id = ? LIMIT 1', userId);
+    if (fresh?.role === 'ADMIN' && fresh.is_active === 1) {
+      throw new ApiError(409, 'LAST_ADMIN_PROTECTED', 'Không thể khóa hoặc hạ quyền quản trị viên hoạt động cuối cùng.');
+    }
+    throw new ApiError(409, 'USER_STATUS_UNCHANGED', 'Tài khoản đã bị khóa trước đó.');
   }
+  await buildAuditLogStatement(db, {
+    ...audit, action: 'USER_DISABLED', targetType: 'user', targetId: userId,
+    before: { isActive: true, role: target.role }, after: { isActive: false, role: target.role, reason },
+  }).run();
   return { id: userId, isActive: false };
 }
 

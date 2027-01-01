@@ -24,13 +24,13 @@ export function useAdminMoviesPaged(params: { page: number; status?: string; isF
 }
 export function useCreateMovieMutation() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: createAdminMovieReq, onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['movies'] })]) });
+  return useMutation({ mutationFn: createAdminMovieReq, onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['movies'] }), qc.invalidateQueries({ queryKey: ['movie-detail'] })]) });
 }
 export function useUpdateMovieMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { id: string; payload: Record<string, unknown> }) => updateAdminMovieReq(v.id, v.payload),
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['movies'] })]),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['movies'] }), qc.invalidateQueries({ queryKey: ['movie-detail'] })]),
   });
 }
 
@@ -77,14 +77,14 @@ export function useBatchShowtimesMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: batchCreateShowtimesReq,
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'showtimes-paged'] }), qc.invalidateQueries({ queryKey: ['showtimes'] })]),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['showtimes'] }), qc.invalidateQueries({ queryKey: ['showtime-seats'] })]),
   });
 }
 export function useUpdateShowtimeStatusMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { id: string; status: 'OPEN' | 'CLOSED' | 'CANCELLED'; reason?: string }) => updateShowtimeStatusReq(v.id, { status: v.status, reason: v.reason }),
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'showtimes-paged'] }), qc.invalidateQueries({ queryKey: ['showtimes'] })]),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['showtimes'] }), qc.invalidateQueries({ queryKey: ['showtime-seats'] })]),
   });
 }
 export function useScanOverlapsMutation() {
@@ -94,7 +94,7 @@ export function useCleanupOverlapsMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: cleanupShowtimeOverlapsReq,
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'showtimes-paged'] }), qc.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })]),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['showtimes'] }), qc.invalidateQueries({ queryKey: ['showtime-seats'] })]),
   });
 }
 

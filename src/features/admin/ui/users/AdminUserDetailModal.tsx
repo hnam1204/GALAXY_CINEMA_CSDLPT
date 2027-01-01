@@ -133,8 +133,8 @@ export function AdminUserDetailModal({ userId, currentUserId, onClose }: Props) 
               {data.redeemedVouchers.length === 0 && <p className="text-center text-neutral-400 py-3">Chưa có E-Voucher cá nhân.</p>}
               {data.redeemedVouchers.map((v) => (
                 <div key={v.code} className="flex items-center justify-between rounded border px-2.5 py-1.5">
-                  <div><p className="font-bold">{v.code} (-{formatCurrency(v.discountValue)})</p><p className="text-[10px] text-neutral-400">Đơn tối thiểu {formatCurrency(v.minOrder)} • HSD {v.expiresAt?.slice(0, 10)}</p></div>
-                  <span className={`rounded px-2 py-0.5 text-[10px] font-bold ${v.isUsed ? 'bg-neutral-100 text-neutral-500' : v.isExpired ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'}`}>{v.isUsed ? 'Đã dùng' : v.isExpired ? 'Hết hạn' : 'Khả dụng'}</span>
+                  <div><p className="font-bold">{v.code} (-{formatCurrency(v.discountValue)})</p><p className="text-[10px] text-neutral-400">Đơn tối thiểu {formatCurrency(v.minOrder)} • {v.expiresAt ? `HSD ${v.expiresAt.slice(0, 10)}` : 'Không giới hạn'}</p></div>
+                  <span className={`rounded px-2 py-0.5 text-[10px] font-bold ${!v.isActive ? 'bg-neutral-100 text-neutral-500' : v.isUsed ? 'bg-neutral-100 text-neutral-500' : v.isExpired ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'}`}>{!v.isActive ? 'Đã tắt' : v.isUsed ? 'Đã dùng' : v.isExpired ? 'Hết hạn' : 'Khả dụng'}</span>
                 </div>
               ))}
             </div>

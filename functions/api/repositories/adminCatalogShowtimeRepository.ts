@@ -11,18 +11,24 @@ export interface CreateShowtimeInput {
 export async function createAdminShowtime(
   db: D1Database, input: CreateShowtimeInput, audit?: AuditActorMeta,
 ): Promise<{ id: string }> {
-  const movie = await queryFirst<{ id: string }>(db, 'SELECT id FROM movies WHERE id = ? LIMIT 1', input.movieId);
+  const movie = await queryFirst<{ id: string; is_ended: number }>(
+    db, 'SELECT id, is_ended FROM movies WHERE id = ? LIMIT 1', input.movieId,
+  );
   if (!movie) throw new ApiError(400, 'MOVIE_NOT_FOUND', 'Không tìm thấy phim');
+  if (movie.is_ended === 1) throw new ApiError(400, 'MOVIE_NOT_SHOWING', 'Phim đã ngừng chiếu, không thể lập lịch mới');
   const { roomId } = input;
-  const room = await queryFirst<{ cinema_id: string }>(db, 'SELECT cinema_id FROM rooms WHERE id = ?', roomId);
+  const room = await queryFirst<{ cinema_id: string; cinema_active: number }>(
+    db, 'SELECT r.cinema_id, c.is_active AS cinema_active FROM rooms r INNER JOIN cinemas c ON c.id = r.cinema_id WHERE r.id = ?', roomId,
+  );
   if (!room) throw new ApiError(400, 'ROOM_NOT_FOUND', 'Không tìm thấy phòng chiếu');
   if (room.cinema_id !== input.cinemaId) throw new ApiError(400, 'ROOM_CINEMA_MISMATCH', 'Phòng chiếu không thuộc rạp đã chọn');
+  if (room.cinema_active !== 1) throw new ApiError(400, 'CINEMA_INACTIVE', 'Cụm rạp đang tạm đóng, không thể lập lịch mới');
   const id = `st-${crypto.randomUUID().slice(0, 8)}`;
   const insertStmt = db.prepare(
     `INSERT INTO showtimes (id, movie_id, cinema_id, room_id, show_date, show_time, format, base_price, vip_price, sweetbox_price, status)
      SELECT ?, m.id, r.cinema_id, r.id, ?, ?, ?, ?, ?, ?, 'OPEN'
-     FROM movies m JOIN rooms r ON r.id = ? AND r.cinema_id = ?
-     WHERE m.id = ? AND NOT EXISTS (
+     FROM movies m JOIN rooms r ON r.id = ? AND r.cinema_id = ? JOIN cinemas c ON c.id = r.cinema_id
+     WHERE m.id = ? AND m.is_ended = 0 AND c.is_active = 1 AND NOT EXISTS (
        SELECT 1 FROM showtimes s JOIN movies other ON other.id = s.movie_id
        WHERE s.room_id = r.id AND s.status = 'OPEN'
          AND unixepoch(s.show_date || ' ' || s.show_time) < unixepoch(?) + (m.duration + 15) * 60

@@ -29,11 +29,11 @@ export function useCancelAdminOrderMutation() {
   return useMutation({
     mutationFn: (vars: { code: string; reason: string }) => cancelAdminOrderRequest(vars.code, vars.reason),
     onSuccess: () => Promise.all([
-      qc.invalidateQueries({ queryKey: ['admin', 'orders'] }),
-      qc.invalidateQueries({ queryKey: ['admin', 'order-detail'] }),
-      qc.invalidateQueries({ queryKey: ['admin', 'stats'] }),
-      qc.invalidateQueries({ queryKey: ['admin', 'revenue'] }),
-      qc.invalidateQueries({ queryKey: ['admin', 'audit-logs'] }),
+      qc.invalidateQueries({ queryKey: ['admin'] }),
+      qc.invalidateQueries({ queryKey: ['booking-detail'] }),
+      qc.invalidateQueries({ queryKey: ['showtimes'] }),
+      qc.invalidateQueries({ queryKey: ['showtime-seats'] }),
+      qc.invalidateQueries({ queryKey: ['member'] }),
     ]),
   });
 }
@@ -44,11 +44,11 @@ export function useRefundAdminOrderMutation() {
     mutationFn: (vars: { code: string; reason: string; refundReference?: string }) =>
       refundAdminOrderRequest(vars.code, { reason: vars.reason, refundReference: vars.refundReference }),
     onSuccess: () => Promise.all([
-      qc.invalidateQueries({ queryKey: ['admin', 'orders'] }),
-      qc.invalidateQueries({ queryKey: ['admin', 'order-detail'] }),
-      qc.invalidateQueries({ queryKey: ['admin', 'stats'] }),
-      qc.invalidateQueries({ queryKey: ['admin', 'revenue'] }),
-      qc.invalidateQueries({ queryKey: ['admin', 'audit-logs'] }),
+      qc.invalidateQueries({ queryKey: ['admin'] }),
+      qc.invalidateQueries({ queryKey: ['booking-detail'] }),
+      qc.invalidateQueries({ queryKey: ['showtimes'] }),
+      qc.invalidateQueries({ queryKey: ['showtime-seats'] }),
+      qc.invalidateQueries({ queryKey: ['member'] }),
     ]),
   });
 }

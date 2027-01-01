@@ -81,10 +81,11 @@ export async function toggleAdminVoucher(
   if (patch.validTo && prev.valid_from && patch.validTo < prev.valid_from.slice(0, 10)) {
     throw new ApiError(400, 'INVALID_VOUCHER_DATES', 'Ngày kết thúc voucher phải lớn hơn hoặc bằng ngày bắt đầu.');
   }
+  const activeUsageExpr = `(used_count + (SELECT COUNT(*) FROM bookings WHERE upper(voucher_code) = upper(vouchers.code) AND status = 'PENDING' AND expires_at > datetime('now')))`;
   const stmts: D1PreparedStatement[] = [
     db.prepare(
       nextMax > 0
-        ? 'UPDATE vouchers SET is_active = ?, max_usage = ?, valid_to = ? WHERE upper(code) = upper(?) AND used_count <= ?'
+        ? `UPDATE vouchers SET is_active = ?, max_usage = ?, valid_to = ? WHERE upper(code) = upper(?) AND ${activeUsageExpr} <= ?`
         : 'UPDATE vouchers SET is_active = ?, max_usage = ?, valid_to = ? WHERE upper(code) = upper(?)',
     ).bind(...(nextMax > 0 ? [nextActive ? 1 : 0, nextMax, nextTo, code, nextMax] : [nextActive ? 1 : 0, nextMax, nextTo, code])),
   ];
@@ -92,13 +93,13 @@ export async function toggleAdminVoucher(
     stmts.push(buildConditionalAuditLogStatement(
       db,
       { ...audit, action: 'VOUCHER_TOGGLED', targetType: 'voucher', targetId: code.toUpperCase(), before: { isActive: prev.is_active === 1, maxUsage: prev.max_usage, validTo: prev.valid_to }, after: { isActive: nextActive, maxUsage: nextMax, validTo: nextTo } },
-      nextMax > 0 ? 'EXISTS (SELECT 1 FROM vouchers WHERE upper(code) = upper(?) AND used_count <= ?)' : 'EXISTS (SELECT 1 FROM vouchers WHERE upper(code) = upper(?))',
+      nextMax > 0 ? `EXISTS (SELECT 1 FROM vouchers WHERE upper(code) = upper(?) AND ${activeUsageExpr} <= ?)` : 'EXISTS (SELECT 1 FROM vouchers WHERE upper(code) = upper(?))',
       nextMax > 0 ? [code, nextMax] : [code],
     ));
   }
   const [updated] = await db.batch(stmts);
   if (Number(updated.meta.changes ?? 0) !== 1) {
-    throw new ApiError(400, 'INVALID_VOUCHER_VALUE', 'Giới hạn lượt dùng tối đa không được nhỏ hơn số lượt đã sử dụng.');
+    throw new ApiError(400, 'INVALID_VOUCHER_VALUE', 'Giới hạn lượt dùng tối đa không được nhỏ hơn tổng lượt đã sử dụng và đang giữ chỗ.');
   }
   return { code: code.toUpperCase(), isActive: nextActive };
 }

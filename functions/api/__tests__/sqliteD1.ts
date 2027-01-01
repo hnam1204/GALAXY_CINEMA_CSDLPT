@@ -19,9 +19,11 @@ class Statement {
 }
 
 // Real SQLite constraints and rollback. This implements just the D1 calls used by the API.
-export function sqliteD1(sql: DatabaseSync) {
-  for (const name of readdirSync('migrations').filter((file) => file.endsWith('.sql')).sort()) {
-    sql.exec(readFileSync('migrations/' + name, 'utf8'));
+export function sqliteD1(sql: DatabaseSync, skipMigrations = false) {
+  if (!skipMigrations) {
+    for (const name of readdirSync('migrations').filter((file) => file.endsWith('.sql')).sort()) {
+      sql.exec(readFileSync('migrations/' + name, 'utf8'));
+    }
   }
   return {
     prepare: (source: string) => new Statement(sql, source),

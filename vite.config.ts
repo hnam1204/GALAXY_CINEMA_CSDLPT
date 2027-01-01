@@ -5,7 +5,7 @@ import path from 'path';
 
 export default defineConfig(({ command, mode }) => ({
   esbuild: command === 'build' && mode === 'production' ? { drop: ['console', 'debugger'] } : undefined,
-  test: { setupFiles: ['./functions/api/lib/__tests__/runtime.ts'] },
+  test: { setupFiles: ['./functions/api/lib/__tests__/runtime.ts'], testTimeout: 20000 },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

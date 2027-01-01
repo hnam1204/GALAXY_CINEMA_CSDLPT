@@ -61,10 +61,20 @@ export async function listAdminShowtimes(db: D1Database, filters: AdminShowtimeL
 export async function updateAdminShowtimeStatus(
   db: D1Database, id: string, status: 'OPEN' | 'CLOSED' | 'CANCELLED', reason: string | undefined, audit: AuditActorMeta,
 ): Promise<{ id: string; status: string }> {
-  const prev = await queryFirst<{ id: string; status: string; room_id: string; movie_id: string; show_date: string; show_time: string }>(
-    db, 'SELECT id, status, room_id, movie_id, show_date, show_time FROM showtimes WHERE id = ? LIMIT 1', id,
+  const prev = await queryFirst<{
+    id: string; status: string; room_id: string; movie_id: string; show_date: string; show_time: string;
+    movie_is_ended: number; cinema_is_active: number;
+  }>(
+    db,
+    `SELECT s.id, s.status, s.room_id, s.movie_id, s.show_date, s.show_time, m.is_ended AS movie_is_ended, c.is_active AS cinema_is_active
+     FROM showtimes s INNER JOIN movies m ON m.id = s.movie_id INNER JOIN cinemas c ON c.id = s.cinema_id WHERE s.id = ? LIMIT 1`,
+    id,
   );
   if (!prev) throw new ApiError(404, 'SHOWTIME_NOT_FOUND', 'Không tìm thấy suất chiếu');
+  if (status === 'OPEN') {
+    if (prev.movie_is_ended === 1) throw new ApiError(400, 'MOVIE_NOT_SHOWING', 'Phim đã ngừng chiếu, không thể mở lại suất chiếu');
+    if (prev.cinema_is_active !== 1) throw new ApiError(400, 'CINEMA_INACTIVE', 'Cụm rạp đang tạm đóng, không thể mở lại suất chiếu');
+  }
   if (status === 'CANCELLED') {
     if (!reason || reason.trim().length < 5) throw new ApiError(400, 'ADMIN_REASON_REQUIRED', 'Vui lòng nhập lý do hủy suất tối thiểu 5 ký tự');
     const active = await queryFirst<{ n: number }>(
@@ -77,7 +87,10 @@ export async function updateAdminShowtimeStatus(
     const [updated] = await db.batch([
       db.prepare(
         `UPDATE showtimes SET status = 'OPEN'
-         WHERE id = ? AND status <> 'OPEN' AND NOT EXISTS (
+         WHERE id = ? AND status <> 'OPEN'
+           AND EXISTS (SELECT 1 FROM movies m WHERE m.id = showtimes.movie_id AND m.is_ended = 0)
+           AND EXISTS (SELECT 1 FROM cinemas c WHERE c.id = showtimes.cinema_id AND c.is_active = 1)
+           AND NOT EXISTS (
            SELECT 1 FROM showtimes s JOIN movies other ON other.id = s.movie_id JOIN movies cur ON cur.id = ?
            WHERE s.room_id = ? AND s.id <> ? AND s.status = 'OPEN'
              AND unixepoch(s.show_date || ' ' || s.show_time) < unixepoch(?) + (cur.duration + 15) * 60

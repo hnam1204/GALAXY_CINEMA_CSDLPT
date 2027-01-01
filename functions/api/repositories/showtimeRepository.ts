@@ -38,7 +38,7 @@ export interface ShowtimeFilters {
 }
 
 export async function listShowtimes(db: D1Database, filters: ShowtimeFilters): Promise<ShowtimeRecord[]> {
-  const clauses = ["s.status = 'OPEN'"];
+  const clauses = ["s.status = 'OPEN'", 'm.is_ended = 0', 'c.is_active = 1'];
   const values: unknown[] = [];
   const hasPrimaryFilter = Boolean(filters.movieSlug || filters.date
     || (filters.cinemaId && filters.cinemaId !== 'all-cinemas'));

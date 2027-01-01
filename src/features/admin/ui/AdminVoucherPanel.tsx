@@ -56,8 +56,10 @@ export function AdminVoucherPanel({ vouchers }: AdminVoucherPanelProps) {
   const saveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
+    const origValidTo = editing.validTo?.slice(0, 10) ?? '';
+    const nextValidTo = editValidTo && editValidTo !== origValidTo ? editValidTo : undefined;
     try {
-      await toggleVoucher.mutateAsync({ code: editing.code, maxUsage: Number(editMax), validTo: editValidTo || undefined });
+      await toggleVoucher.mutateAsync({ code: editing.code, maxUsage: Number(editMax), validTo: nextValidTo });
       useFeedbackStore.getState().pushToast({ tone: 'success', message: `Đã cập nhật voucher ${editing.code}.` });
       setEditing(null);
     } catch (err) { useFeedbackStore.getState().pushToast({ tone: 'danger', message: mapApiErrorToFeedback(err).message }); }
@@ -89,7 +91,7 @@ export function AdminVoucherPanel({ vouchers }: AdminVoucherPanelProps) {
               <p className="text-neutral-500">Đã dùng: {voucher.usedCount}/{voucher.maxUsage} {voucher.validTo ? `· Hạn ${voucher.validTo.slice(0, 10)}` : ''}</p>
             </div>
             <div className="flex items-center gap-1.5">
-              <button type="button" aria-label={`Sửa ${voucher.code}`} onClick={() => { setEditing(voucher); setEditMax(String(voucher.maxUsage)); setEditValidTo(voucher.validTo?.slice(0, 10) ?? today); }} className="rounded border p-1 text-neutral-600"><Pencil className="h-3.5 w-3.5" /></button>
+              <button type="button" aria-label={`Sửa ${voucher.code}`} onClick={() => { setEditing(voucher); setEditMax(String(voucher.maxUsage)); setEditValidTo(voucher.validTo?.slice(0, 10) ?? ''); }} className="rounded border p-1 text-neutral-600"><Pencil className="h-3.5 w-3.5" /></button>
               <button type="button" onClick={() => handleToggle(voucher)} className={`rounded px-2.5 py-1 font-bold ${voucher.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-neutral-100 text-neutral-500'}`}>{voucher.isActive ? 'Đang bật' : 'Đã tắt'}</button>
             </div>
           </div>

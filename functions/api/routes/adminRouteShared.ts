@@ -91,12 +91,18 @@ export function assertShowtimeDateIsValid(showDate: string): void {
   }
 }
 
+export function assertCalendarDate(dateStr: string, code = 'INVALID_VOUCHER_DATES', message = 'Ngày không hợp lệ'): void {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (Number.isNaN(dt.getTime()) || dt.toISOString().slice(0, 10) !== dateStr) {
+    throw new ApiError(400, code, message);
+  }
+}
+
 export function assertVoucherDates(validFrom: string, validTo: string): void {
-  const [fromYear, fromMonth, fromDay] = validFrom.split('-').map(Number);
-  const [toYear, toMonth, toDay] = validTo.split('-').map(Number);
-  const from = new Date(Date.UTC(fromYear, fromMonth - 1, fromDay));
-  const to = new Date(Date.UTC(toYear, toMonth - 1, toDay));
-  if (from.toISOString().slice(0, 10) !== validFrom || to.toISOString().slice(0, 10) !== validTo || validFrom > validTo) {
+  assertCalendarDate(validFrom, 'INVALID_VOUCHER_DATES', 'Khoảng thời gian voucher không hợp lệ');
+  assertCalendarDate(validTo, 'INVALID_VOUCHER_DATES', 'Khoảng thời gian voucher không hợp lệ');
+  if (validFrom > validTo) {
     throw new ApiError(400, 'INVALID_VOUCHER_DATES', 'Khoảng thời gian voucher không hợp lệ');
   }
 }

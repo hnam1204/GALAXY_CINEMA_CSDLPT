@@ -11,6 +11,7 @@ export interface RedeemedVoucherItem {
   discountValue: number;
   minOrder: number;
   expiresAt: string | null;
+  isActive: boolean;
   isUsed: boolean;
   isExpired: boolean;
 }
@@ -44,9 +45,10 @@ export async function getUserRedeemedVouchers(
     max_usage: number;
     used_count: number;
     valid_to: string | null;
+    is_active: number;
   }>(
     db,
-    `SELECT code, value, min_order, max_usage, used_count, valid_to
+    `SELECT code, value, min_order, max_usage, used_count, valid_to, is_active
      FROM vouchers WHERE owner_user_id = ? ORDER BY rowid DESC`,
     userId,
   );
@@ -56,6 +58,7 @@ export async function getUserRedeemedVouchers(
     discountValue: row.value,
     minOrder: row.min_order,
     expiresAt: row.valid_to,
+    isActive: row.is_active === 1,
     isUsed: row.max_usage > 0 && row.used_count >= row.max_usage,
     isExpired: Boolean(row.valid_to && voucherBoundary(row.valid_to, true) <= nowMs),
   }));

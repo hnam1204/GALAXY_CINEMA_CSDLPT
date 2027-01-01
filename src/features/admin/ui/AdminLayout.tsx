@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Outlet } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Activity, Menu, Moon, ShieldAlert, Sun } from 'lucide-react';
 import { useCurrentUser, type MemberUser } from '@/features/auth';
 import { ROUTES } from '@/shared/config/constants';
@@ -20,12 +20,18 @@ export function AdminLayout() {
   useDocumentMeta('Quản Trị Hệ Thống | CINEMAVERSE', 'Cổng quản trị và vận hành CINEMAVERSE.');
   const { data: user, isLoading } = useCurrentUser();
   const { theme, isDark, toggleTheme } = useAdminTheme();
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   if (isLoading) return <QueryLoadingState />;
 
-  const isStaff = user && (user.role === 'ADMIN' || user.role === 'STAFF');
+  if (!user) {
+    const next = encodeURIComponent(`${location.pathname}${location.search}`);
+    return <Navigate to={`/admin/login?next=${next}`} replace />;
+  }
+
+  const isStaff = user.role === 'ADMIN' || user.role === 'STAFF';
   if (!isStaff) {
     return (
       <div className="mx-auto max-w-lg space-y-4 px-4 py-20 text-center">

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { mapApiErrorToFeedback } from '@/shared/feedback';
 import { Button } from '@/shared/ui/Button';
 import { useLoginMutation } from '../model/useAuthQueries';
@@ -10,6 +11,7 @@ interface LoginFormProps {
 
 export function LoginForm({ onForgot, onError }: LoginFormProps) {
   const loginMutation = useLoginMutation();
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -21,7 +23,9 @@ export function LoginForm({ onForgot, onError }: LoginFormProps) {
       return;
     }
     try {
-      await loginMutation.mutateAsync({ email: email.trim(), password });
+      const user = await loginMutation.mutateAsync({ email: email.trim(), password });
+      if (user.role === 'ADMIN') navigate('/admin/dashboard', { replace: true });
+      else if (user.role === 'STAFF') navigate('/admin/checkin', { replace: true });
     } catch (error) {
       onError(mapApiErrorToFeedback(error).message);
     }

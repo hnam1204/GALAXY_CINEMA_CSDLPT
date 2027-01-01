@@ -8,7 +8,10 @@ export function registerAdminDashboardRoutes(app: Hono<AppEnv>) {
   app.get('/admin/stats', requireAuth, requireRole(['ADMIN', 'STAFF']), async (context) => {
     const stats = await getAdminStats(context.env.DB);
     if (context.get('user')?.role === 'ADMIN') return success(context, stats);
-    const { todayBookingsCount, checkedInCount, paidBookingsCount, todayCheckins, openAlertsCount } = stats;
+    const {
+      todayBookingsCount, checkedInCount, paidBookingsCount, todayCheckins,
+      openAlertsCount, catalogSummary, todayOccupancy, upcomingShowtimesToday,
+    } = stats;
     return success(context, {
       todayBookingsCount,
       todayBookings: todayBookingsCount,
@@ -16,6 +19,12 @@ export function registerAdminDashboardRoutes(app: Hono<AppEnv>) {
       paidBookingsCount,
       todayCheckins,
       openAlertsCount,
+      catalogSummary: {
+        todayShowtimesCount: catalogSummary.todayShowtimesCount,
+        activeCinemasCount: catalogSummary.activeCinemasCount,
+      },
+      todayOccupancy,
+      upcomingShowtimesToday,
       recentBookings: [],
     });
   });
