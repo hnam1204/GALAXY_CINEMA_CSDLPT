@@ -50,3 +50,16 @@ export function requireRole(roles: readonly StaffRole[]): MiddlewareHandler<AppE
     await next();
   };
 }
+
+export const requireMemberOnly: MiddlewareHandler<AppEnv> = async (context, next) => {
+  const user = context.get('user');
+  if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập để tiếp tục');
+  if (user.role === 'ADMIN' || user.role === 'STAFF') {
+    throw new ApiError(
+      403,
+      'INTERNAL_ROLE_CANNOT_BOOK',
+      'Tài khoản quản trị/nhân viên không được sử dụng chức năng đặt vé hoặc tích điểm của khách hàng.',
+    );
+  }
+  await next();
+};

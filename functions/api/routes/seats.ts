@@ -5,7 +5,7 @@ import type { AppEnv } from '../lib/db';
 import { enforceAuthRateLimit } from '../lib/rateLimit';
 import { ApiError, success } from '../lib/response';
 import { assertSeatCodesExist } from '../lib/seatValidation';
-import { optionalAuth, requireAuth } from '../middleware/auth';
+import { optionalAuth, requireAuth, requireMemberOnly } from '../middleware/auth';
 import { findActivePendingBooking, throwActivePendingBooking } from '../repositories/bookingLifecycleRepository';
 import { assertBookableShowtime } from '../repositories/bookingRepository';
 import { getShowtimeSeatMap, holdSeatsAtomic, releaseSeatHold } from '../repositories/seatHoldRepository';
@@ -26,7 +26,7 @@ export function registerSeatRoutes(app: Hono<AppEnv>) {
     return success(context, seatMap);
   });
 
-  app.post('/showtimes/:id/seats/hold', requireAuth, async (context) => {
+  app.post('/showtimes/:id/seats/hold', requireAuth, requireMemberOnly, async (context) => {
     const showtimeId = context.req.param('id');
     let raw: unknown;
     try {
@@ -90,7 +90,7 @@ export function registerSeatRoutes(app: Hono<AppEnv>) {
     return success(context, result);
   });
 
-  app.delete('/showtimes/:id/seats/hold', requireAuth, async (context) => {
+  app.delete('/showtimes/:id/seats/hold', requireAuth, requireMemberOnly, async (context) => {
     const showtimeId = context.req.param('id');
     let body: unknown;
     try {

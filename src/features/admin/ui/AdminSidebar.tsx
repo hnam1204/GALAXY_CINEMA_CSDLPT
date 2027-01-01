@@ -1,7 +1,6 @@
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { ArrowLeft, LogOut, X } from 'lucide-react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { LogOut, X } from 'lucide-react';
 import { useLogoutMutation } from '@/features/auth';
-import { ROUTES } from '@/shared/config/constants';
 import { ADMIN_NAV_GROUPS } from '../model/adminNavConfig';
 
 interface AdminSidebarProps {
@@ -73,29 +72,22 @@ export function AdminSidebar({ isAdmin, isDark, role, userName, mobileOpen, onCl
       </nav>
 
       <div className="adm-border shrink-0 space-y-2 border-t px-3 py-3">
-        <p className="truncate px-1 text-xs font-bold">{userName}</p>
-        <div className="grid grid-cols-2 gap-2">
-          <Link
-            to={ROUTES.home}
-            className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors ${
-              isDark ? 'border-slate-700 text-slate-200 hover:bg-slate-800' : 'border-slate-300 text-[#034EA2] hover:bg-blue-50'
-            }`}
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Trang khách
-          </Link>
-          <button
-            type="button"
-            disabled={logoutMutation.isPending}
-            onClick={() => void handleLogout()}
-            className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors disabled:opacity-50 ${
-              isDark
-                ? 'border-red-900/60 bg-red-950/40 text-red-300 hover:bg-red-950/70'
-                : 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100'
-            }`}
-          >
-            <LogOut className="h-3.5 w-3.5" /> Đăng xuất
-          </button>
+        <div className="flex items-center justify-between gap-2 px-1">
+          <p className="truncate text-xs font-bold">{userName}</p>
+          <span className="shrink-0 rounded bg-[#034EA2]/15 px-1.5 py-0.5 text-[10px] font-extrabold text-[#034EA2]">{role}</span>
         </div>
+        <button
+          type="button"
+          disabled={logoutMutation.isPending}
+          onClick={() => void handleLogout()}
+          className={`inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-colors disabled:opacity-50 ${
+            isDark
+              ? 'border-red-900/60 bg-red-950/40 text-red-300 hover:bg-red-950/70'
+              : 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100'
+          }`}
+        >
+          <LogOut className="h-3.5 w-3.5" /> Đăng xuất
+        </button>
       </div>
     </div>
   );

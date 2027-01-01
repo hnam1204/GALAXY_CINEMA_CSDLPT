@@ -100,4 +100,5 @@ export const ERROR_CATALOG: Readonly<Record<string, MappedFeedback>> = {
   PROMOTION_SLUG_EXISTS: warning('Slug khuyến mãi đã tồn tại. Vui lòng chọn slug khác.'),
   ARTICLE_SLUG_EXISTS: warning('Slug bài viết đã tồn tại. Vui lòng chọn slug khác.'),
   SEAT_HAS_ACTIVE_BOOKING: warning('Ghế đang có vé đã thanh toán hoặc chờ thanh toán, không thể khóa bảo trì.'),
+  INTERNAL_ROLE_CANNOT_BOOK: warning('Tài khoản quản trị/nhân viên không được sử dụng chức năng đặt vé hoặc tích điểm của khách hàng.'),
 };

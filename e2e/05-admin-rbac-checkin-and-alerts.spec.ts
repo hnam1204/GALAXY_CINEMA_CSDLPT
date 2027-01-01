@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { test } from './helpers/browser';
 import { fillRegisterForm, setupUser } from './helpers/testUtils';
-import { createCheckinShowtime } from './helpers/checkin';
+import { createCheckinShowtime, disposeMemberBuyerRequest } from './helpers/checkin';
 import { verifyAlertsAndQrCheckin } from './helpers/adminAlertsCheckin';
 import { verifyAdminOrdersCsvCancelAndRevenue, verifyStaffOrdersAndRevenueBlocked } from './helpers/adminOrders';
 import { verifyAdminPhase3CatalogFlow, verifyStaffCatalogRestrictions } from './helpers/adminCatalog';
@@ -98,14 +98,22 @@ test('05 - Admin RBAC, Portal Login, Command Center, catalog, alerts & QR check-
   await page.reload();
   await expect(page.getByText(paidCode).first()).toBeVisible();
 
-  // 5. Dark theme scoped to AdminLayout; Storefront "/" stays white + ADMIN badge in Header
+  // 5. Dark theme scoped to AdminLayout; logout returns to /admin/login, then "/" loads cleanly (0 Admin chunks)
   await page.getByRole('button', { name: 'Chuyển giao diện tối' }).click();
   await expect(page.locator('[data-admin-theme="dark"]')).toBeVisible();
-  await page.locator('aside').getByRole('link', { name: 'Trang khách' }).click();
+  await page.locator('aside').getByRole('button', { name: 'Đăng xuất' }).click();
+  await expect(page).toHaveURL(/\/admin\/login$/);
+  await page.waitForLoadState('networkidle');
+  const afterLogoutChunks: string[] = [];
+  page.on('response', (res) => {
+    const u = res.url();
+    if (u.includes('/assets/') && u.endsWith('.js') && /Admin/i.test(u)) afterLogoutChunks.push(u);
+  });
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
   await expect(page).toHaveURL(/\/$/);
-  const adminBtn = page.locator('header button', { hasText: 'E2E Admin Tester' });
-  await expect(adminBtn).toContainText('ADMIN');
-  await expect(adminBtn).not.toContainText('★');
+  expect(afterLogoutChunks).toEqual([]);
   await expect(page.locator('header img[src="/logo-cinemaverse.png"]').first()).toBeVisible();
   await expect(page.locator('div.min-h-screen.bg-white').first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await disposeMemberBuyerRequest();
 });

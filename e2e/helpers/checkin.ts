@@ -1,23 +1,46 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, request as pwRequest, type APIRequestContext, type Page } from '@playwright/test';
 import { getVnNowDateTime } from './showtimeUtils';
 import { sendSepayWebhook } from './paymentUtils';
-import { readSepaySecret } from './testUtils';
+import { DEFAULT_PASSWORD, readSepaySecret, setupUser } from './testUtils';
 import { postHeaders } from './target';
+
+let cachedBuyer: APIRequestContext | null = null;
+
+export async function getMemberBuyerRequest(page: Page): Promise<APIRequestContext> {
+  if (cachedBuyer) return cachedBuyer;
+  const baseURL = new URL(page.url()).origin;
+  const ctx = await pwRequest.newContext({ baseURL });
+  const email = `e2e_buyer_${Date.now()}@galaxy.vn`;
+  const phone = `09${String(Date.now()).slice(-8)}`;
+  setupUser('clear-limits', email);
+  const reg = await ctx.post('/api/auth/register', {
+    headers: postHeaders,
+    data: {
+      name: 'E2E Buyer Member', email, phone, password: DEFAULT_PASSWORD,
+      confirmPassword: DEFAULT_PASSWORD, gender: 'MALE', birthDate: '1999-01-01', acceptTerms: true,
+    },
+  });
+  expect(reg.status()).toBe(201);
+  cachedBuyer = ctx;
+  return ctx;
+}
+
+export async function disposeMemberBuyerRequest(): Promise<void> {
+  if (cachedBuyer) { await cachedBuyer.dispose(); cachedBuyer = null; }
+}
 
 export async function createCheckinShowtime(page: Page): Promise<string> {
   const movies = await page.request.get('/api/admin/movies');
   expect(movies.status()).toBe(200);
-  const movieRows = (await movies.json() as { data: { id: string; slug: string }[] }).data;
-  const movie = movieRows.find((m) => m.slug === 'david');
+  const movie = ((await movies.json()) as { data: { id: string; slug: string }[] }).data.find((m) => m.slug === 'david');
   expect(movie).toBeDefined();
   const cinemas = await page.request.get('/api/cinemas');
   expect(cinemas.status()).toBe(200);
-  const groups = (await cinemas.json() as { data: { cinemas: { id: string }[] }[] }).data;
-  const cinema = groups.flatMap((group) => group.cinemas).find((c) => c.id === 'glx-nguyen-du');
+  const cinema = ((await cinemas.json()) as { data: { cinemas: { id: string }[] }[] }).data.flatMap((g) => g.cinemas).find((c) => c.id === 'glx-nguyen-du');
   expect(cinema).toBeDefined();
   const rooms = await page.request.get('/api/admin/rooms', { params: { cinemaId: cinema!.id } });
   expect(rooms.status()).toBe(200);
-  const room = (await rooms.json() as { data: { id: string }[] }).data.find((r) => r.id === 'e2e-checkin');
+  const room = ((await rooms.json()) as { data: { id: string }[] }).data.find((r) => r.id === 'e2e-checkin');
   expect(room).toBeDefined();
 
   const { date, time } = getVnNowDateTime(37);
@@ -34,22 +57,19 @@ export async function createCheckinShowtime(page: Page): Promise<string> {
   });
   expect(conflict.status()).toBe(409);
   expect((await conflict.json()).error.code).toBe('SHOWTIME_CONFLICT');
-  return (await response.json() as { data: { id: string } }).data.id;
+  return ((await response.json()) as { data: { id: string } }).data.id;
 }
 
 export async function bookForCheckin(page: Page, showtimeId: string, seats: string[], adjustment = 0) {
-  const hold = await page.request.post(`/api/showtimes/${showtimeId}/seats/hold`, {
-    headers: postHeaders, data: { seats },
-  });
+  const buyer = await getMemberBuyerRequest(page);
+  const hold = await buyer.post(`/api/showtimes/${showtimeId}/seats/hold`, { headers: postHeaders, data: { seats } });
   expect(hold.status()).toBe(200);
-  const { holdToken } = (await hold.json() as { data: { holdToken: string } }).data;
-  const booking = await page.request.post('/api/bookings', {
+  const { holdToken } = ((await hold.json()) as { data: { holdToken: string } }).data;
+  const booking = await buyer.post('/api/bookings', {
     headers: postHeaders, data: { showtimeId, holdToken, seats, combos: [], paymentMethod: 'sepay' },
   });
   expect(booking.status()).toBe(201);
-  const { bookingCode, totalAmount } = (await booking.json() as {
-    data: { bookingCode: string; totalAmount: number };
-  }).data;
+  const { bookingCode, totalAmount } = ((await booking.json()) as { data: { bookingCode: string; totalAmount: number } }).data;
   const result = await sendSepayWebhook({
     txId: Date.now(), bookingCode, amount: totalAmount + adjustment, secret: readSepaySecret(),
   });
@@ -71,7 +91,7 @@ export async function verifyTicketRefund(page: Page, showtimeId: string) {
   await expect(card).toHaveCount(0);
   const detail = await page.request.get(`/api/bookings/${code}`);
   expect(detail.status()).toBe(200);
-  const ticket = (await detail.json() as { data: { status: string; seats: string[]; qrToken: string | null } }).data;
+  const ticket = ((await detail.json()) as { data: { status: string; seats: string[]; qrToken: string | null } }).data;
   expect(ticket.status).toBe('REFUNDED');
   expect(ticket.seats.sort()).toEqual(['B1', 'B2']);
   expect(ticket.qrToken === null).toBe(true);

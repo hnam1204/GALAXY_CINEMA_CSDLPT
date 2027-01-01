@@ -5,7 +5,7 @@ import { queryFirst, type AppEnv } from '../lib/db';
 import { enforceAuthRateLimit } from '../lib/rateLimit';
 import { ApiError, success } from '../lib/response';
 import { assertSeatCodesExist } from '../lib/seatValidation';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth, requireMemberOnly } from '../middleware/auth';
 import { adminCancelPendingOrder } from '../repositories/adminOrderDetailRepository';
 import { cancelPendingBooking } from '../repositories/bookingLifecycleRepository';
 import { getAuditActorMeta } from './adminRouteShared';
@@ -62,13 +62,13 @@ async function buildQuote(db: D1Database, userId: string, input: QuoteInput) {
 }
 
 export function registerBookingWriteRoutes(app: Hono<AppEnv>) {
-  app.post('/bookings/quote', requireAuth, async (context) => {
+  app.post('/bookings/quote', requireAuth, requireMemberOnly, async (context) => {
     const user = context.get('user');
     if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập để tiếp tục');
     return success(context, await buildQuote(context.env.DB, user.id, await parseJson(context.req.raw, quoteSchema)));
   });
 
-  app.post('/bookings', requireAuth, async (context) => {
+  app.post('/bookings', requireAuth, requireMemberOnly, async (context) => {
     const user = context.get('user');
     if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập để tiếp tục');
     const input = await parseJson(context.req.raw, createBookingSchema);

@@ -3,7 +3,7 @@ import { hashPassword, verifyPassword } from '../lib/crypto';
 import { queryFirst, type AppEnv } from '../lib/db';
 import { enforceAuthRateLimit } from '../lib/rateLimit';
 import { ApiError, success } from '../lib/response';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth, requireMemberOnly } from '../middleware/auth';
 import {
   getUserRedeemedVouchers,
   getUserStarsHistory,
@@ -20,7 +20,7 @@ import { parseBody } from './authRouteShared';
 import { changePasswordSchema, redeemStarsSchema, updateProfileSchema } from './authSchemas';
 
 export function registerMemberRoutes(app: Hono<AppEnv>) {
-  app.get('/member/tickets', requireAuth, async (context) => {
+  app.get('/member/tickets', requireAuth, requireMemberOnly, async (context) => {
     const user = context.get('user');
     if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập');
     const page = Number(context.req.query('page') ?? 1);
@@ -36,13 +36,13 @@ export function registerMemberRoutes(app: Hono<AppEnv>) {
     return success(context, tickets, { page, limit, total: count?.total ?? 0 });
   });
 
-  app.get('/member/stars-history', requireAuth, async (context) => {
+  app.get('/member/stars-history', requireAuth, requireMemberOnly, async (context) => {
     const user = context.get('user');
     if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập');
     return success(context, await getUserStarsHistory(context.env.DB, user.id));
   });
 
-  app.get('/member/stars', requireAuth, async (context) => {
+  app.get('/member/stars', requireAuth, requireMemberOnly, async (context) => {
     const user = context.get('user');
     if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập');
     const [history, redeemedVouchers] = await Promise.all([
@@ -52,7 +52,7 @@ export function registerMemberRoutes(app: Hono<AppEnv>) {
     return success(context, { history, redeemedVouchers });
   });
 
-  app.post('/member/stars/redeem', requireAuth, async (context) => {
+  app.post('/member/stars/redeem', requireAuth, requireMemberOnly, async (context) => {
     const user = context.get('user');
     if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập');
     await enforceAuthRateLimit(context.env.DB, `redeem:${user.id}`, 10);
@@ -75,7 +75,7 @@ export function registerMemberRoutes(app: Hono<AppEnv>) {
     return success(context, { ok: true });
   });
 
-  app.patch('/member/profile', requireAuth, async (context) => {
+  app.patch('/member/profile', requireAuth, requireMemberOnly, async (context) => {
     const user = context.get('user');
     if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập');
     const input = await parseBody(context.req.raw, updateProfileSchema);

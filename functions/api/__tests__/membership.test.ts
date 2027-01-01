@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { fixture } from './fixture';
 import { redeemStarsForVoucher } from '../repositories/starsRedeemRepository';
 import { sweepExpiredRecords } from '../repositories/seatHoldCleanupRepository';
-import { hashPassword } from '../lib/crypto';
+import { hashPassword, sha256Hex } from '../lib/crypto';
 import { getCurrentVnYearEndUtc, getVnYearRangeUtc } from '../lib/loyaltyPolicy';
 import { computeVoucherDiscount } from '../lib/voucherPricing';
 import { getUserStarsBalance } from '../repositories/userStarsRepository';
@@ -15,9 +15,11 @@ it('A7 debits 20 points once, issues one personal voucher and guards quote and c
   expect(result).toMatchObject({ remainingStars: 80, discountValue: 20000 });
   const voucher = sql.prepare('SELECT owner_user_id FROM vouchers WHERE code=?').get(result.voucherCode);
   expect(voucher?.owner_user_id).toBe('user');
+  sql.prepare("INSERT INTO users(id, email, name, password_hash, role) VALUES ('member2', 'member2@example.test', 'Member 2', 'fixture', 'MEMBER')").run();
+  sql.prepare("INSERT INTO sessions(id, user_id, token_hash, expires_at) VALUES ('member2', 'member2', ?, datetime('now','+1 day'))").run(await sha256Hex('member2'));
   const input = { showtimeId: 'show', seats: ['A1'], holdToken: 'valid-token', voucherCode: result.voucherCode };
   for (const path of ['/bookings/quote', '/bookings']) {
-    const denied = await request(path, 'staff', input);
+    const denied = await request(path, 'member2', input);
     expect(denied.status).toBe(403);
     expect(await denied.json()).toMatchObject({ error: { code: 'VOUCHER_NOT_OWNED' } });
   }

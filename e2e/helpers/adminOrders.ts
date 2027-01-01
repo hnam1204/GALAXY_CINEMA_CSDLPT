@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { getMemberBuyerRequest } from './checkin';
 import { postHeaders } from './target';
 
 export async function verifyStaffOrdersAndRevenueBlocked(page: Page): Promise<void> {
@@ -20,13 +21,14 @@ export async function verifyAdminOrdersCsvCancelAndRevenue(
 ): Promise<void> {
   const adminNav = page.getByRole('navigation', { name: 'Điều hướng quản trị' });
 
-  // Create a PENDING order so ADMIN can cancel it from /admin/orders UI
-  const holdRes = await page.request.post(`/api/showtimes/${showtimeId}/seats/hold`, {
+  // Create a PENDING order via MEMBER buyer so ADMIN can cancel it from /admin/orders UI
+  const buyer = await getMemberBuyerRequest(page);
+  const holdRes = await buyer.post(`/api/showtimes/${showtimeId}/seats/hold`, {
     headers: postHeaders, data: { seats: ['C1'] },
   });
   expect(holdRes.status()).toBe(200);
   const { data: { holdToken } } = (await holdRes.json()) as { data: { holdToken: string } };
-  const bookRes = await page.request.post('/api/bookings', {
+  const bookRes = await buyer.post('/api/bookings', {
     headers: postHeaders,
     data: { showtimeId, holdToken, seats: ['C1'], combos: [], paymentMethod: 'sepay' },
   });
@@ -56,7 +58,7 @@ export async function verifyAdminOrdersCsvCancelAndRevenue(
   // Open /admin/revenue -> 4 KPI cards + cinema/movie rankings
   await adminNav.getByRole('link', { name: 'Doanh thu' }).click();
   await expect(page).toHaveURL(/\/admin\/revenue$/);
-  await expect(page.getByText('Doanh thu đơn PAID')).toBeVisible();
+  await expect(page.getByText('Doanh thu đơn PAID', { exact: true })).toBeVisible();
   await expect(page.getByText('Tiền thực thu SePay')).toBeVisible();
   await expect(page.getByText('Giá trị đã hoàn')).toBeVisible();
   await expect(page.getByText('Doanh thu theo Cụm Rạp')).toBeVisible();

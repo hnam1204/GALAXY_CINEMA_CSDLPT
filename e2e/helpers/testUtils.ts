@@ -12,7 +12,7 @@ export function readSepaySecret(): string {
 
 export const DEFAULT_PASSWORD = 'Password123';
 
-export function setupUser(action: 'admin' | 'staff' | 'member' | 'stars', email: string): void {
+export function setupUser(action: 'admin' | 'staff' | 'member' | 'stars' | 'clear-limits', email: string): void {
   execFileSync(process.execPath, ['e2e/helpers/testUsers.mjs', action, email], { stdio: 'pipe' });
 }
 

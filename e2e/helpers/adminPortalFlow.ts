@@ -30,19 +30,13 @@ export async function verifyAdminPortalRoleSeparation(page: Page, email: string)
   await expect(page.getByText('Lấp đầy ghế hôm nay')).toBeVisible();
   await expect(page.getByText('Tổng doanh thu')).toHaveCount(0);
 
-  // STAFF on storefront "/" -> role badge visible, NO "★", NO "Tài khoản", NO "Lịch sử đặt vé"
+  // Strict Portal Lock for STAFF: visiting "/", "/tai-khoan" immediately redirects to /admin/checkin
   await page.goto('/');
-  const staffBtn = page.locator('header button', { hasText: 'E2E Admin Tester' });
-  await expect(staffBtn).toBeVisible();
-  await expect(staffBtn).toContainText('STAFF');
-  await expect(staffBtn).not.toContainText('★');
-  await staffBtn.hover();
-  await expect(page.getByRole('link', { name: 'Vào Cổng Quản Trị' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Lịch sử đặt vé/ })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/admin\/checkin$/);
+  await page.goto('/tai-khoan');
+  await expect(page).toHaveURL(/\/admin\/checkin$/);
 
   // Logout via AdminSidebar -> navigates to /admin/login
-  await page.getByRole('link', { name: 'Vào Cổng Quản Trị' }).click();
-  await expect(page).toHaveURL(/\/admin\/checkin$/);
   await page.locator('aside').getByRole('button', { name: 'Đăng xuất' }).click();
   await expect(page).toHaveURL(/\/admin\/login$/);
 
@@ -53,6 +47,15 @@ export async function verifyAdminPortalRoleSeparation(page: Page, email: string)
   await page.getByPlaceholder('Nhập Email').fill(email);
   await page.getByPlaceholder('Tối thiểu 6 ký tự').fill(DEFAULT_PASSWORD);
   await page.locator('[role="dialog"]').getByRole('button', { name: 'Đăng Nhập' }).click();
+  await expect(page).toHaveURL(/\/admin\/dashboard$/);
+
+  // Strict Portal Lock for ADMIN: sidebar has NO "Trang khách" link; "/", "/dat-ve", "/tai-khoan" redirect to /admin/dashboard
+  await expect(page.locator('aside').getByRole('link', { name: /Trang khách/i })).toHaveCount(0);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/admin\/dashboard$/);
+  await page.goto('/dat-ve');
+  await expect(page).toHaveURL(/\/admin\/dashboard$/);
+  await page.goto('/tai-khoan');
   await expect(page).toHaveURL(/\/admin\/dashboard$/);
 }
 
